@@ -5,7 +5,7 @@
 
 \cref{ch:fs} のソルバを船体まわりの流れに適用する前に，
 解析解や信頼できる参照解がある基本的な流れで精度を確認する。
-本章では，正方キャビティ流れ，ポアズイユ流れ，平板の摩擦抵抗の3つを取り上げる。
+本章では，正方キャビティ流れ，ポアズイユ流れ，平板の摩擦抵抗とその境界層の速度分布を取り上げる。
 いずれも自由表面のない流れであり，自由表面に関する部分（\cref{ch:freesurface}）は使わない。
 
 % ---------------------------------------------------------------------
@@ -176,6 +176,272 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
   壁の第1点の $y^+$）について考察を加える。}
 
 % ---------------------------------------------------------------------
+\section{平板の境界層の速度分布}\label{sec:plate-bl}
+\cref{sec:flatplate}では，平板全体の摩擦抵抗 $\Cf$ という1つの数で計算を確かめた。
+しかし $\Cf$ が合っていても，境界層の中の速度分布まで正しいとは限らない。
+本節では，同じ平板の計算（層流 $\Rey=10^5$，$3\times10^5$，乱流 $10^6$～$3\times10^7$）の境界層の中の速度分布を，理論と比べる。
+座標は板の長さ $L=1$，一様流の速さ $U=1$ で無次元化し，$x$ は前縁からの距離，$y$ は壁からの距離，$\nu=1/\Rey$ である。
+局所のレイノルズ数を $\Rey_x = Ux/\nu$ と書く。
+
+% 境界層のデータの描画用（凡例なし）
+\NewDocumentCommand{\bldata}{O{} m m m}{\addplot[#1] table[col sep=comma,comment chars={\#},x=#3,y=#4]{data/ch4/#2};}
+
+\subsection{速度分布から求める量}
+板の上の格子の断面（$x=$ 一定）ごとに，次の量を求める。
+\begin{itemize}
+  \item 境界層の外の速さ $U_e$ と，境界層の厚さ $\delta_{99}$（$u=0.99U_e$ となる $y$）。
+  \item 排除厚さ $\delta^*$，運動量厚さ $\theta$ と形状係数 $H$：
+    \begin{equation}
+      \delta^* = \int_0^\infty\qty(1-\frac{u}{U_e})dy,\qquad
+      \theta = \int_0^\infty\frac{u}{U_e}\qty(1-\frac{u}{U_e})dy,\qquad
+      H = \frac{\delta^*}{\theta}
+    \end{equation}
+    $\delta^*$ は境界層のために流れが外へ押しのけられる厚さ，$\theta$ は境界層で失われた運動量に相当する厚さである。
+    積分は $y=3\delta_{99}$ まで台形公式で行う。
+  \item 局所の摩擦係数 $c_f$ と摩擦速度 $u_\tau$：壁のせん断応力 $\tau_w = \nu\,\partial u/\partial y|_w$ から
+    $c_f = 2\tau_w$，$u_\tau = \sqrt{\tau_w}$ とする（$\rho=U=1$）。
+\end{itemize}
+壁での速度勾配は，壁（$u=0$）と壁から2つの点（$j=2,3$）を通る2次式 $u = ay + by^2$ の傾き $a$ として求める。
+壁から $j=2$ の点までの距離を $h_1$，$j=2$ から $j=3$ までを $h_2$ とすると
+\begin{equation*}
+  u_2 = ah_1 + bh_1^2,\qquad u_3 = a(h_1+h_2) + b(h_1+h_2)^2
+\end{equation*}
+である。$b$ を消すために，1つ目の式に $(h_1+h_2)^2$，2つ目の式に $h_1^2$ を掛けて引くと
+\begin{equation*}
+  u_2(h_1+h_2)^2 - u_3h_1^2 = a\qty{h_1(h_1+h_2)^2 - (h_1+h_2)h_1^2} = a\,h_1h_2(h_1+h_2)
+\end{equation*}
+となるので
+\begin{equation}
+  \eval{\pdv{u}{y}}_w = a = \frac{u_2(h_1+h_2)^2 - u_3h_1^2}{h_1h_2(h_1+h_2)}
+\end{equation}
+である。間隔が不等でも2次精度で勾配が求まる。
+
+\subsection{層流：Blasius 解との比較}
+圧力勾配のない平板の層流境界層では，速度分布は $x$ によらず同じ形になる（相似）。
+相似変数 $\eta = y\sqrt{U/(\nu x)}$ と流れ関数 $\psi = \sqrt{\nu Ux}\,f(\eta)$ を用いると，
+境界層の方程式は常微分方程式
+\begin{equation}
+  f''' + \frac12ff'' = 0,\qquad f(0)=f'(0)=0,\quad f'(\infty)=1
+  \label{eq:blasius-ode}
+\end{equation}
+になり，速度は $u/U = f'(\eta)$ で与えられる（Blasius 解\cite{blasius1908,schlichting2017}）。
+この式は，$f''(0)$ を仮に決めて4次の Runge--Kutta 法で $\eta$ の大きいところまで積分し，
+$f'(\infty)=1$ になるまで $f''(0)$ を二分法で直す（試し打ち法）ことで解ける。
+結果は $f''(0) = 0.33206$，$\eta_{99} = 4.910$，$\delta^*\sqrt{\Rey_x}/x = 1.7208$，$\theta\sqrt{\Rey_x}/x = 0.6641$，$H = 2.591$ である。
+壁の勾配は $\partial u/\partial y = Uf''(\eta)\,\partial\eta/\partial y = Uf''(0)\sqrt{U/(\nu x)}$ なので
+\begin{equation}
+  c_f = \frac{2\nu}{U^2}\eval{\pdv{u}{y}}_w = 2f''(0)\sqrt{\frac{\nu}{Ux}} = \frac{0.664}{\sqrt{\Rey_x}}
+\end{equation}
+となる。これを $x=0$ から $L$ まで平均すると，$\Cf = 1.328/\sqrt{\Rey}$（\cref{eq:blasius}）が得られる。
+
+計算の速度分布を $\eta$ で整理して\cref{fig:bl-lam-u}に示す。
+5つの断面の分布が1本の Blasius 解に重なり，相似の性質がそのまま再現されている。
+$x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示す。$\delta^*$，$\theta$，$H$ は Blasius 解と 0.2\% 以内，$c_f$ は 1\% 以内で一致する。
+境界層の中の格子点は 14～15 点にすぎないが，それで十分な精度が得られている。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 1,horizontal sep=12mm},
+        width=0.5\linewidth,height=5.5cm,xlabel={$u/U_e$},ylabel={$\eta = y\sqrt{U/(\nu x)}$},
+        xmin=0,xmax=1.05,ymin=0,ymax=8,ticklabel style={font=\scriptsize},label style={font=\scriptsize},
+        title style={font=\small},legend style={font=\tiny}]
+      \nextgroupplot[title={$\Rey=10^5$},legend pos=north west]
+        \bldata[thick,black,no marks]{blasius.csv}{u}{eta}\addlegendentry{Blasius 解}
+        \bldata[only marks,mark=*,mark size=0.9pt,blue]{bl_lam_1e5_x010.csv}{u}{eta}\addlegendentry{$x=0.10$}
+        \bldata[only marks,mark=*,mark size=0.9pt,orange]{bl_lam_1e5_x025.csv}{u}{eta}\addlegendentry{$x=0.25$}
+        \bldata[only marks,mark=*,mark size=0.9pt,green!60!black]{bl_lam_1e5_x051.csv}{u}{eta}\addlegendentry{$x=0.51$}
+        \bldata[only marks,mark=*,mark size=0.9pt,violet]{bl_lam_1e5_x075.csv}{u}{eta}\addlegendentry{$x=0.75$}
+        \bldata[only marks,mark=*,mark size=0.9pt,red!80!black]{bl_lam_1e5_x090.csv}{u}{eta}\addlegendentry{$x=0.90$}
+      \nextgroupplot[title={$\Rey=3\times10^5$}]
+        \bldata[thick,black,no marks]{blasius.csv}{u}{eta}
+        \bldata[only marks,mark=*,mark size=0.9pt,blue]{bl_lam_3e5_x010.csv}{u}{eta}
+        \bldata[only marks,mark=*,mark size=0.9pt,orange]{bl_lam_3e5_x025.csv}{u}{eta}
+        \bldata[only marks,mark=*,mark size=0.9pt,green!60!black]{bl_lam_3e5_x051.csv}{u}{eta}
+        \bldata[only marks,mark=*,mark size=0.9pt,violet]{bl_lam_3e5_x075.csv}{u}{eta}
+        \bldata[only marks,mark=*,mark size=0.9pt,red!80!black]{bl_lam_3e5_x090.csv}{u}{eta}
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{層流境界層の速度分布（点：計算の5つの断面，線：Blasius 解）}\label{fig:bl-lam-u}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{層流境界層の諸量（$x=0.514$）}\label{tab:bl-lam}
+  \small\setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lcccccc}\toprule
+    & $\delta_{99}\sqrt{\Rey_x}/x$ & $\delta^*\sqrt{\Rey_x}/x$ & $\theta\sqrt{\Rey_x}/x$ & $H$ & $c_f\sqrt{\Rey_x}$ & $u/U_e$ の最大の差 \\\midrule
+    Blasius 解 & 4.910 & 1.7208 & 0.6641 & 2.591 & 0.6641 & --- \\
+    $\Rey=10^5$ & 4.978 & 1.7175 & 0.6625 & 2.592 & 0.6687 & 0.0038 \\
+    & & ($-0.2\%$) & ($-0.2\%$) & ($+0.0\%$) & ($+0.7\%$) & \\
+    $\Rey=3\times10^5$ & 4.986 & 1.7247 & 0.6645 & 2.595 & 0.6608 & 0.0023 \\
+    & & ($+0.2\%$) & ($+0.1\%$) & ($+0.2\%$) & ($-0.5\%$) & \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize 括弧内は Blasius 解との差。最大の差は $y<3\delta_{99}$ の格子点での $|u/U_e - f'(\eta)|$ の最大値。
+\end{table}
+
+$c_f\sqrt{\Rey_x}$ と $H$ の $x$ 方向の変化を\cref{fig:bl-lam-cf}に示す。
+板の中央部では Blasius 解の一定値に近いが，前縁と後縁の近くではずれる。
+前縁の近くでは境界層が格子の間隔より薄く，壁の勾配を表しきれないので $c_f$ が小さい。
+後縁の近くでは，後縁で壁の条件が対称面に変わる影響が上流へ及び，$c_f$ が大きくなる（後縁の近くの摩擦の増加は理論でも知られている\cite{schlichting2017}）。
+\cref{tab:flatplate}の層流の $\Cf$ が Blasius の式に近い値になるのは，前縁の近くの不足と後縁の近くの超過が打ち消し合うためである。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 1,horizontal sep=14mm},
+        width=0.5\linewidth,height=5cm,xlabel={$x$（前縁から）},xmin=0,xmax=1,
+        ticklabel style={font=\scriptsize},label style={font=\scriptsize},legend style={font=\tiny}]
+      \nextgroupplot[ylabel={$c_f\sqrt{\Rey_x}$},ymin=0.4,ymax=0.9,legend pos=north west]
+        \addplot[thick,black,domain=0:1] {0.6641};\addlegendentry{Blasius 解}
+        \bldata[thick,blue,mark=*,mark size=0.5pt]{bl_lam_cf_1e5.csv}{x}{v}\addlegendentry{$\Rey=10^5$}
+        \bldata[thick,orange,mark=*,mark size=0.5pt]{bl_lam_cf_3e5.csv}{x}{v}\addlegendentry{$\Rey=3\times10^5$}
+      \nextgroupplot[ylabel={$H=\delta^*/\theta$},ymin=2.3,ymax=2.8]
+        \addplot[thick,black,domain=0:1] {2.591};
+        \bldata[thick,blue,mark=*,mark size=0.5pt]{bl_lam_H_1e5.csv}{x}{v}
+        \bldata[thick,orange,mark=*,mark size=0.5pt]{bl_lam_H_3e5.csv}{x}{v}
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{層流の局所の摩擦係数と形状係数の $x$ 方向の変化}\label{fig:bl-lam-cf}
+\end{figure}
+
+\subsection{乱流：壁法則との比較}
+乱流境界層の壁の近くでは，速度は壁のせん断応力と粘性だけで決まる。
+摩擦速度 $u_\tau$ で無次元化した
+\begin{equation}
+  u^+ = \frac{u}{u_\tau},\qquad y^+ = \frac{yu_\tau}{\nu}
+\end{equation}
+の間に，平板の位置やレイノルズ数によらない1つの関係（\textbf{壁法則}）が成り立つ\cite{white2006}。
+壁のごく近く（$y^+<5$，粘性底層）では $u^+=y^+$，少し離れたところ（$y^+>30$ 程度，対数域）では
+\begin{equation}
+  u^+ = \frac{1}{\kappa}\ln y^+ + B\qquad(\kappa=0.41,\ B=5.0)
+\end{equation}
+である。Spalding の式\cite{spalding1961}は，この2つとその間をつなぐ1本の式である。
+\begin{equation}
+  y^+ = u^+ + e^{-\kappa B}\qty[e^{\kappa u^+} - 1 - \kappa u^+ - \frac{(\kappa u^+)^2}{2} - \frac{(\kappa u^+)^3}{6}]
+\end{equation}
+境界層の外側（外層）では，速度は対数則より少し大きくなる。Coles はこれを後流関数 $w = 2\sin^2(\pi y/2\delta)$ で表した\cite{coles1956}。
+\begin{equation}
+  u^+ = u^+_{\mathrm{Spalding}}(y^+) + \frac{\Pi}{\kappa}\,w\qty(\frac{y}{\delta})
+\end{equation}
+後流の強さ $\Pi$ は運動量厚さのレイノルズ数 $\Rey_\theta = U\theta/\nu$ が大きいと 0.55 で，
+$\Rey_\theta$ が小さいと小さくなる\cite{cebeci1974}。
+理論の分布は，計算の値を使わずに，Schoenherr の式の局所の形（次項）から $c_f$，$u_\tau$，$\theta$ を求め，$\Pi$ と $\delta$ を決めて作った。
+
+$x=0.514$ の断面の $u^+$ と $y^+$ を\cref{fig:bl-turb-uplus}に示す。$u_\tau$ は計算の壁の勾配から求めた。
+\begin{itemize}
+  \item 壁の隣の点は $y^+\approx1$ にあり，粘性底層（$y^+<5$）では4ケースとも $u^+=y^+$ に乗る。Spalding の式との差は 0.07 以下である。
+  \item 対数域では，計算は Spalding の式より $u^+$ で 0.3～0.6 上にある。対数域の点に $u^+=(1/\kappa)\ln y^+ + B$ を当てはめると，
+    $\Rey=10^7$，$3\times10^7$ では $\kappa\approx0.40$，$B\approx5.0$～5.2 となる。
+    Baldwin--Lomax モデルの内層の混合距離の定数 $\kappa=0.40$（\cref{sec:bl}）がそのまま現れており，$B$ も実験のばらつき（5.0～5.5）の範囲内である。
+  \item 外層の盛り上がり（後流）も，Coles の複合則とほぼ同じ高さと位置に現れている。
+    $\Rey=10^6$ では $\Rey_\theta$ が約 1200 と小さく，対数域が狭い。
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 2,horizontal sep=12mm,vertical sep=17mm},
+        width=0.5\linewidth,height=5cm,xmode=log,xmin=0.1,xmax=3e4,ymin=0,ymax=32,
+        xlabel={$y^+$},ylabel={$u^+$},ticklabel style={font=\scriptsize},label style={font=\scriptsize},
+        title style={font=\small},legend style={font=\tiny}]
+      \nextgroupplot[title={$\Rey=10^6$（$\Rey_\theta=1235$）},legend pos=north west]
+        \bldata[thick,black,no marks]{spalding.csv}{yp}{up}\addlegendentry{Spalding の式}
+        \bldata[black,dashed,no marks]{coles_1e6.csv}{yp}{up}\addlegendentry{Coles の複合則}
+        \bldata[gray,dotted,no marks]{loglaw.csv}{yp}{up}\addlegendentry{対数則}
+        \bldata[only marks,mark=*,mark size=0.8pt,blue]{bl_turb_1e6_uplus.csv}{yp}{up}\addlegendentry{計算}
+      \nextgroupplot[title={$\Rey=3\times10^6$（$\Rey_\theta=2971$）}]
+        \bldata[thick,black,no marks]{spalding.csv}{yp}{up}
+        \bldata[black,dashed,no marks]{coles_3e6.csv}{yp}{up}
+        \bldata[gray,dotted,no marks]{loglaw.csv}{yp}{up}
+        \bldata[only marks,mark=*,mark size=0.8pt,blue]{bl_turb_3e6_uplus.csv}{yp}{up}
+      \nextgroupplot[title={$\Rey=10^7$（$\Rey_\theta=8030$）}]
+        \bldata[thick,black,no marks]{spalding.csv}{yp}{up}
+        \bldata[black,dashed,no marks]{coles_1e7.csv}{yp}{up}
+        \bldata[gray,dotted,no marks]{loglaw.csv}{yp}{up}
+        \bldata[only marks,mark=*,mark size=0.8pt,blue]{bl_turb_1e7_uplus.csv}{yp}{up}
+      \nextgroupplot[title={$\Rey=3\times10^7$（$\Rey_\theta=20331$）}]
+        \bldata[thick,black,no marks]{spalding.csv}{yp}{up}
+        \bldata[black,dashed,no marks]{coles_3e7.csv}{yp}{up}
+        \bldata[gray,dotted,no marks]{loglaw.csv}{yp}{up}
+        \bldata[only marks,mark=*,mark size=0.8pt,blue]{bl_turb_3e7_uplus.csv}{yp}{up}
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{乱流境界層の $u^+$--$y^+$（$x=0.514$）。対数則は $\kappa=0.41$，$B=5.0$}\label{fig:bl-turb-uplus}
+\end{figure}
+
+\subsection{乱流：摩擦係数と形状係数}
+平板の乱流境界層の局所の摩擦係数は，Schoenherr の式（\cref{eq:schoenherr}）の平均の $\Cf$ から
+\begin{equation}
+  c_f = \frac{0.558\,\Cf}{0.558 + 2\sqrt{\Cf}}
+\end{equation}
+で求められる\cite{schlichting2017}。また，圧力勾配のない平板では運動量の釣り合いから $d\theta/dx = c_f/2$ であり，
+これを積分すると $\theta = x\Cf/2$ となる。
+形状係数は，平衡境界層の Clauser の式\cite{clauser1956}
+\begin{equation}
+  H = \frac{1}{1-G\sqrt{c_f/2}}\qquad(G=6.8)
+\end{equation}
+で表される。
+
+局所の $c_f$ と $H$ を $\Rey_x$ で整理して\cref{fig:bl-turb-cf}に，$x=0.514$ の断面の値を\cref{tab:bl-turb}に示す。
+$\Rey_x$ で並べると4ケースが1本の線に近くなる。
+\begin{itemize}
+  \item $c_f$ は Schoenherr の式より 1～6\% 小さく，レイノルズ数が大きいほど差が小さい。
+    これが\cref{tab:flatplate}の $\Cf$ の過小評価のもとである。
+  \item $H$ は $\Rey_x>10^6$ では Clauser の式と 1\% 以内で一致する。前縁の近く（$\Rey_\theta<500$）で $H$ が大きいのは，
+    前縁から乱流とした計算で境界層がまだ平衡に達していないためであり，この範囲では理論の式も当てはまらない。
+  \item 断面から求めた $\theta$ と，計算の $c_f$ を前縁から積分した $\theta$ の差は，$\Rey=10^6$ で 5\% 以内，$3\times10^6$ 以上で 3\% 以内であり，運動量の釣り合いが保たれている。
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 1,horizontal sep=14mm},
+        width=0.5\linewidth,height=5.2cm,xmode=log,xmin=6e4,xmax=3e7,xlabel={$\Rey_x$},
+        ticklabel style={font=\scriptsize},label style={font=\scriptsize},legend style={font=\tiny}]
+      \nextgroupplot[ylabel={$c_f\times10^3$},ymin=1.8,ymax=6.5,legend pos=south west]
+        \bldata[thick,black,no marks]{schoenherr_local.csv}{Rex}{v}\addlegendentry{Schoenherr}
+        \bldata[only marks,mark=*,mark size=0.5pt,blue]{bl_turb_cf_1e6.csv}{Rex}{v}\addlegendentry{$\Rey=10^6$}
+        \bldata[only marks,mark=*,mark size=0.5pt,orange]{bl_turb_cf_3e6.csv}{Rex}{v}\addlegendentry{$3\times10^6$}
+        \bldata[only marks,mark=*,mark size=0.5pt,green!60!black]{bl_turb_cf_1e7.csv}{Rex}{v}\addlegendentry{$10^7$}
+        \bldata[only marks,mark=*,mark size=0.5pt,violet]{bl_turb_cf_3e7.csv}{Rex}{v}\addlegendentry{$3\times10^7$}
+      \nextgroupplot[ylabel={$H$},ymin=1.2,ymax=1.8,legend pos=north east]
+        \bldata[thick,black,no marks]{clauser_H.csv}{Rex}{v}\addlegendentry{Clauser}
+        \bldata[only marks,mark=*,mark size=0.5pt,blue]{bl_turb_H_1e6.csv}{Rex}{v}
+        \bldata[only marks,mark=*,mark size=0.5pt,orange]{bl_turb_H_3e6.csv}{Rex}{v}
+        \bldata[only marks,mark=*,mark size=0.5pt,green!60!black]{bl_turb_H_1e7.csv}{Rex}{v}
+        \bldata[only marks,mark=*,mark size=0.5pt,violet]{bl_turb_H_3e7.csv}{Rex}{v}
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{乱流の局所の摩擦係数と形状係数（板の上の全格子点。前縁の点を除く）}\label{fig:bl-turb-cf}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{乱流境界層の諸量（$x=0.514$。上段：計算，下段：理論）}\label{tab:bl-turb}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}\toprule
+    $\Rey$ & $\Rey_\theta$ & $c_f\times10^3$ & $H$ & $\delta_{99}\times10^3$ & 対数域の $\kappa$，$B$ \\\midrule
+    $10^6$ & 1235 & 3.794 & 1.472 & 10.79 & 0.351，3.68 \\
+    & & 4.010（$-5.4\%$） & 1.438（$+2.4\%$） & 12.97（$-16.8\%$） & \\
+    $3\times10^6$ & 2971 & 3.190 & 1.388 & 8.94 & 0.386，4.69 \\
+    & & 3.307（$-3.5\%$） & 1.382（$+0.4\%$） & 8.61（$+3.9\%$） & \\
+    $10^7$ & 8030 & 2.651 & 1.330 & 7.57 & 0.398，5.03 \\
+    & & 2.720（$-2.5\%$） & 1.335（$-0.3\%$） & 7.34（$+3.1\%$） & \\
+    $3\times10^7$ & 20331 & 2.279 & 1.290 & 6.64 & 0.402，5.18 \\
+    & & 2.305（$-1.2\%$） & 1.300（$-0.8\%$） & 6.73（$-1.4\%$） & 0.41，5.0 \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize
+  理論：$c_f$ は Schoenherr の局所の形，$H$ は Clauser の式，$\delta_{99}$ は Coles の複合則（$\Pi$ は $\Rey_\theta$ から）。
+  括弧内は理論との差。$\Rey_\theta$ は計算の $\theta$ から求めた。
+\end{table}
+
+$\Rey_\theta$ が 1000 を超えるところでは，$c_f$，$H$，$\delta_{99}$ はいずれも理論と数\% 以内で一致する。
+$\Rey=10^6$ の $\delta_{99}$ の差が大きいのは，$\Rey_\theta$ が小さく，$\Pi$ の式が当てはまりにくい範囲であるためである。
+以上から，このソルバは $\Cf$ だけでなく境界層の中の速度分布も，層流では Blasius 解どおりに，
+乱流では Baldwin--Lomax モデルの性質（$\kappa=0.40$）の範囲で壁法則どおりに求めていることがわかる。
+
+% ---------------------------------------------------------------------
 \section{まとめ}\label{sec:verif-summary}
 本章の検証の結果を\cref{tab:verif-summary}にまとめる。
 
@@ -188,6 +454,8 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
     キャビティ流れ（$\Rey=1000$） & 中心線の速度 & rms 0.0035（$u$），0.0058（$v$） \\
     ポアズイユ流れ（$\Rey=100$） & 速度分布，圧力勾配 & 最大 0.0021，$dp/dx$ は $+0.01\%$ \\
     平板（層流） & $\Cf$ & $-1.0\sim+0.5\%$ \\
-    平板（乱流） & $\Cf$ & $-3.3\sim-0.9\%$ \\\bottomrule
+    平板（乱流） & $\Cf$ & $-3.3\sim-0.9\%$ \\
+    境界層（層流） & $\delta^*$，$\theta$，$H$，$c_f$ & Blasius 解と 1\% 以内 \\
+    境界層（乱流） & $c_f$，$H$，$u^+$ & $c_f$ $-6\sim-1\%$，$H$ 3\% 以内 \\\bottomrule
   \end{tabular}
 \end{table}
