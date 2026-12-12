@@ -52,8 +52,11 @@
   \end{tabular}
 \end{table}
 
-格子はすべて同じ方法で作った標準の H 型格子（$97\times45\times27$）であり，入力パラメータも共通である
-（\cref{tab:fs-input}）。KCS の格子を\cref{fig:ship-grid}に示す。
+格子はすべて同じ方法で作った H-H 型の格子であり，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）である。
+H-H 型とは，上から見た水平面でも，船の前から見た横断面でも，格子線が H の字のように並ぶ格子のことで，
+$i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かう（\cref{sec:curvilinear}）。
+入力パラメータも全船型で共通である（\cref{tab:fs-input}）。
+Wigley 船型の格子は\cref{sec:wigley-grid}に，KCS の格子を\cref{fig:ship-grid}に示す。
 計算では，船の大きさは $\Rey$ と $\Fr$ として与えている。
 
 \placefig[0.9\linewidth]{ch6/ship_grid.pdf}{船体まわりの計算格子（KCS の例）}{fig:ship-grid}
@@ -262,6 +265,19 @@ Wigley 船型は，トランサムも船首のふくらみ（バルバスバウ�
 船尾で流れがはく離することもほとんどないので，自由表面の扱いと抵抗の計算そのものの精度を確かめるのに適している。
 本章ではフルード数を $\Fr=0.25$～0.408 の6種に変えて計算し，抵抗と波形がフルード数によってどう変わるかを実験と比べる。
 
+\subsection{計算格子}\label{sec:wigley-grid}
+Wigley 船型の計算格子を\cref{fig:wigley-grid-near,fig:wigley-grid-domain}に示す（$\Fr=0.25$ の計算の後の格子）。
+格子は H-H 型で，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）である。
+船体と水面の近くでは格子を細かくし，離れるほど粗くしている。
+水面の格子は計算した波の高さに合わせて上下に動くので（\cref{sec:movegrid}），
+\cref{fig:wigley-grid-near}の水面と船体の格子は波の形に沿って曲がっている。
+
+\placefig[0.9\linewidth]{ch6/wigley_grid_near.jpg}{Wigley 船型の船体の近くの格子（黄：船体表面，青：水面，灰：中心面（船体以外），赤：船体の中央の断面。右舷のみ）}{fig:wigley-grid-near}
+  {}
+
+\placefig[0.8\linewidth]{ch6/wigley_grid_domain.jpg}{Wigley 船型の計算領域の全体（外側の6面（入口・出口・側方・底・水面・中心面）と船体の中央の断面の格子線）}{fig:wigley-grid-domain}
+  {}
+
 % ---------------------------------------------------------------------
 \section{全抵抗}\label{sec:wigley-ct}
 全抵抗係数の計算値と実験値を\cref{tab:wigley-ct}に，フルード数に対する変化を\cref{fig:wigley-ct}に示す。
@@ -377,12 +393,14 @@ $\Fr\le0.316$ では船首の山は実験の 92～98\% に達し，船の中ほ�
 \memo{高いフルード数で船首の山が低めに出る原因（格子の解像度など）の検討を加筆する。}
 
 \subsection{波紋}
-$\Fr=0.289$ の計算の波紋を\cref{fig:wave-pattern-wigley}に示す。
-\placefig[0.95\linewidth]{ch6/wave_pattern_wigley.pdf}{Wigley 船型の波紋（$\Fr=0.289$）}{fig:wave-pattern-wigley}
-  {自由表面の高さ $z/L_{pp}\times10^3$ の等高線図（計算）。実験の図を並べる場合は出典の許諾を確認すること}
+$\Fr=0.25$ の計算の波紋（水面の波高の分布）を\cref{fig:wave-pattern-wigley}に示す。
+\placefig[0.95\linewidth]{ch6/wave_pattern_wigley.jpg}{Wigley 船型の波紋（$\Fr=0.25$，計算。水面の色と等高線は波高 $2gh/U^2$，船体の色は圧力係数 $C_p$，水面の高さは実寸）}{fig:wave-pattern-wigley}
+  {}
 
-\memo{波紋の図は計算部分だけを画像で書き出して \texttt{figures/ch6/} に置く。
-  論文の実験図をそのまま転載するには出典元の許諾が必要。}
+船首と船尾のそれぞれから，斜め後ろへ八の字に広がる波の列（発散波）と，
+その内側で船の進む向きに直角に並ぶ波（横波）が現れている。
+これは船が作る波として知られるケルビン波の模様であり，計算はこれをよく再現できている。
+船首の波の山（赤）と，その後ろの船側の谷（青）は，\cref{fig:wave-wigley}(a) の船側波形の山と谷に対応している。
 
 % ---------------------------------------------------------------------
 \section{伴流について}\label{sec:wigley-wake}
