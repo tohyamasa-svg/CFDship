@@ -1,0 +1,145 @@
+% =====================================================================
+%  第8章 濡れトランサム船型
+% =====================================================================
+\chapter{濡れトランサム船型}\label{ch:transom}
+
+船尾を垂直に切り落とした平らな面をトランサムという。
+\cref{ch:ships}の KCS と DTC は，トランサムの下端が静止水面のすぐ上にあり，水線の上に船体が張り出す形であった。
+これに対して，高速の艦艇などでは，トランサムの下端が静止水面より下にあり，船が止まっているときトランサムが水につかっている。
+本書ではこれを\textbf{濡れトランサム船型}とよぶ。
+船が走ると，トランサムの下端から流れがはがれ，その後ろの水面は複雑な形になる。
+本章では，濡れトランサム船型の代表として DTMB 5415 と ONRT を計算し，
+全抵抗，形状影響係数，波形，伴流を実験と比べる。
+
+% ---------------------------------------------------------------------
+\section{対象船型}\label{sec:transom-target}
+対象船型の主要目を\cref{tab:transom-dims}に示す。
+\begin{itemize}
+  \item \textbf{DTMB 5415}：米国海軍の水上戦闘艦の検討用船型。船首の水面下に大きなソナードームをもつ。
+    CFD の国際ワークショップで繰り返し検証に使われている。
+  \item \textbf{ONRT}（ONR Tumblehome）：舷側が水面の上で内側に傾いた（タンブルホーム）船型。
+    Tokyo 2015 CFD Workshop の対象船型の一つである。
+\end{itemize}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{濡れトランサム船型の主要目（模型）}\label{tab:transom-dims}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llccccl}\toprule
+    船型 & 模型（縮率） & $L_{pp}$ [m] & $B$ [m] & $d$ [m] & $C_B$ & 出典 \\\midrule
+    DTMB 5415 & 5415-51 & 2.78 & 0.403 & 0.120 & 0.506 & \cite{elhadad2023} \\
+    ONRT & 1/49 & 3.147\textsuperscript{*} & 0.384 & 0.112 & 0.535 & \cite{t2015gc} \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize $^*$ONRT は水線長 $L_{WL}$。
+\end{table}
+
+2隻とも，トランサムありの扱い（\cref{sec:transom}）と水面のふた（\cref{sec:lid}）を用いて計算した。
+水線より上の張り出しがないので，ふたの点は格子のくさびの部分（(b) の点）だけであり，
+その数は DTMB 5415 で 83，ONRT で 118 である。
+
+% ---------------------------------------------------------------------
+\section{全抵抗}\label{sec:transom-ct}
+全抵抗係数の計算値と実験値を\cref{tab:transom-ct}に示す。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{濡れトランサム船型の抵抗係数（$\times10^3$）}\label{tab:transom-ct}
+  \small
+  \begin{tabular}{lcccccc}\toprule
+    船型 & $\Fr$ & $C_F$ & $C_P$ & $C_T$（計算） & $C_T$（実験） & 差 $E$ \\\midrule
+    DTMB 5415 & 0.28 & 2.922 & 2.517 & 5.439 & 4.230 & $+28.6\%$ \\
+    ONRT & 0.20 & 3.612 & 2.160 & 5.773 & 4.580 & $+26.0\%$ \\\bottomrule
+  \end{tabular}
+\end{table}
+
+2隻とも $+26\%$，$+29\%$ と大きく過大評価となった。
+\cref{ch:wigley,ch:ships}の船（差の絶対値の平均 1.1\%，3.5\%）と比べて，差がひとけた大きい。
+原因は二つある。
+一つは，ふたが格子のくさびの部分だけに働き，くさびの面を乾いたトランサムのように扱うため，圧力抵抗が増えることである。
+もう一つは，2隻とも二重模型の $1+k$ がもともと大きすぎることである（\cref{sec:transom-k}）。
+
+\subsection{DTMB 5415：船長方向の格子点数の影響}
+DTMB 5415 の $1+k$ が実験より大きすぎる主な原因は，ソナードームの先端の格子が粗いことである。
+船長方向の格子点数を増やした結果を\cref{tab:dtmb-grid}に示す。
+格子を細かくすると $1+k$ と $C_T$ はともに実験に近づくが，
+$i_{\max}=193$ でも $C_T$ は $+15\%$ の過大である。そのうち約 $0.44\times10^{-3}$ は二重模型の $1+k$ の過大の分で，
+残りが造波抵抗の出過ぎ（$C_W$ は実験の約 1.2 倍）である。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{DTMB 5415 の格子の影響（実験：$C_T=4.23\times10^{-3}$，$1+k=1.15$）}\label{tab:dtmb-grid}
+  \small
+  \begin{tabular}{lcccc}\toprule
+    格子 & 船首の点の間隔 $/L_{pp}$ & $1+k$（二重模型） & $C_T\times10^3$ & 差 \\\midrule
+    標準（$i_{\max}=97$） & 0.0050 & 1.574 & 5.439 & $+28.6\%$ \\
+    $i_{\max}=193$ & 0.0025 & 1.299 & 4.868 & $+15.1\%$ \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{形状影響係数と造波抵抗}\label{sec:transom-k}
+形状影響係数 $1+k$ と造波抵抗係数 $C_W$ を\cref{tab:transom-k}に示す。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{濡れトランサム船型の形状影響係数 $1+k$ と造波抵抗係数 $C_W$（$\times10^3$）}\label{tab:transom-k}
+  \small
+  \begin{tabular}{lccccc}\toprule
+    船型 & $1+k$ 計算 & $1+k$ 実験 & 差 & $C_W$ 計算 & $C_W$ 実験 \\\midrule
+    DTMB 5415 & 1.574 & 1.150 & $+36.8\%$ & 0.760 & 0.811 \\
+    ONRT & 1.562 & --- & --- & 0.063 & $(-1.129)$ \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize
+  $1+k = C_T^{\mathrm{db}}/C_{F0}$，$C_W = C_T - C_T^{\mathrm{db}}$。実験の $C_W$ は $C_T - (1+k)C_{F0}$。
+  括弧内は実験の $1+k$ がないため計算の $1+k$ を用いた推定値。
+\end{table}
+
+2隻とも二重模型の $1+k$ が 1.56～1.57 と大きい。
+$C_B$ が 0.5 程度の痩せた船なので，\cref{ch:ships}の結果（$C_B=0.58$ の青雲丸で 1.10）からみても大きすぎる値である。
+DTMB 5415 は実験の $+37\%$ であり，主にソナードームの先端の格子の粗さによる（\cref{tab:dtmb-grid}）。
+ONRT の括弧内の $C_W$ が負になるのも，計算の $1+k$ が大きすぎるためであり，
+このように $1+k$ が大きく外れる船では $C_W$ の比較には注意を要する。
+
+% ---------------------------------------------------------------------
+\section{波形}\label{sec:transom-wave}
+DTMB 5415 の船側波形と縦切りの波形を\cref{fig:wave-dtmb}に示す
+（本書で用いた実験データには ONRT の波形の計測値がない）。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}{0.49\linewidth}\shipplot{wave_dtmb_side}{$z/L_{pp}$}{$x/L_{pp}$}{-0.55}{0.55}{実験\cite{larsson2003}}\caption{船側波形}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\shipplot{wave_dtmb_cut172}{$z/L_{pp}$}{$x/L_{pp}$}{-0.45}{1.05}{実験\cite{larsson2003}}\caption{縦切り，$y/L_{pp}=0.172$}\end{subfigure}
+  \caption{DTMB 5415 の波形（$\Fr=0.28$。船側波形の横軸は $-0.5$ が F.P.，縦切りは 0 が F.P.）}\label{fig:wave-dtmb}
+\end{figure}
+
+船首の波の山は，実験の 0.0173（$z/L_{pp}$）に対して計算は 81\% であり，実験の点での差の rms は 0.0014 である。
+\cref{ch:ships}の船（98～99\%）に比べて船首の山が低い。
+DTMB 5415 は船首の水面下にソナードームがあり，船首の格子の粗さが波の山にも影響していると考えられる。
+
+% ---------------------------------------------------------------------
+\section{伴流}\label{sec:transom-wake}
+DTMB 5415 は2軸船であり，本書で用いた実験データには円盤平均の公称伴流係数がない。
+また ONRT は伴流の計測値がない。そこで，DTMB 5415 の船尾付近（$x/L_{pp}=0.935$）の水平線（$z/L_{pp}=-0.02$）上の
+軸方向速度を実験と比べる（\cref{fig:wake-dtmb}）。
+
+\begin{figure}[!htbp]
+  \centering
+  \shipplot[south east]{wake_dtmb_u}{$u/U$}{$y/L_{pp}$}{0}{0.072}{実験\cite{larsson2003}}
+  \caption{DTMB 5415 の船尾の水平線上の軸方向速度 $u/U$（$x/L_{pp}=0.935$，$z/L_{pp}=-0.02$）}\label{fig:wake-dtmb}
+\end{figure}
+
+実験では，中心線上で $u/U\approx0.89$ と比較的速く，中心線から離れた $y/L_{pp}=0.015$～0.025 に $u/U\approx0.71$～0.73 の低速域がある。
+これに対して計算では，中心線上で 0.72 と遅く，$y/L_{pp}=0.02$ 付近まで 0.77～0.78 のほぼ平らな分布となり，
+中心線から離れた低速域は現れない。
+$y/L_{pp}>0.045$ ではどちらも $u/U\approx0.98$ となり，境界層の外側の速度は合っている。
+船尾の縦渦による局所的な低速域を捉えられないのは，\cref{ch:ships}の肥大船の伴流と同じ傾向である（\cref{sec:ship-wake}）。
+
+% ---------------------------------------------------------------------
+\section{まとめ}\label{sec:transom-summary}
+\begin{itemize}
+  \item 濡れトランサム船型（DTMB 5415，ONRT）の全抵抗は $+26\%$，$+29\%$ と大きく過大評価となった。
+  \item 原因は，ふたがくさびの面を乾いたトランサムのように扱うことと，二重模型の $1+k$ の過大（格子解像度）である。
+        このような船では，ふたは用いないほうがよい。
+  \item DTMB 5415 は船長方向の格子点数を2倍にすると $C_T$ の差が $+15\%$ まで小さくなり，格子解像度の改善が必要である。
+  \item 船首の波の山は実験の 81\% であり，船尾の伴流の局所的な低速域は再現できなかった。
+\end{itemize}
