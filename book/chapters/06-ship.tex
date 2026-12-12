@@ -392,22 +392,73 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
 % ---------------------------------------------------------------------
 \section{伴流}\label{sec:ship-wake}
 \subsection{公称伴流係数}
-\cref{tab:ship-wake} にプロペラ円盤で平均した公称伴流係数 $1-w_n$ を示す。
+プロペラが働く位置の流れは，船体の境界層と縦渦のために一様流より遅くなっている。
+プロペラ円盤（ボスを除く）で平均した軸方向速度を $\bar u$ とすると，公称伴流係数 $w_n$ は
+\begin{equation}
+  1 - w_n = \frac{\bar u}{U}
+\end{equation}
+で定義される。$w_n$ はプロペラの設計や自航要素の推定に使われる量で，$C_T$ と並ぶ船尾流れの代表的な指標である。
+全抵抗と同じように，計算値と実験値を\cref{tab:ship-wake}，\cref{fig:ship-wake,fig:ship-wake-err}に示す。
+差 $E$ は $1-w_n$ について $(\text{計算}-\text{実験})/\text{実験}$ で求めた。
 
 \begin{table}[htbp]
   \centering
-  \caption{公称伴流係数 $1-w_n$（プロペラ円盤の平均）}\label{tab:ship-wake}
-  \small
-  \begin{tabular}{llccc}\toprule
-    船型 & プロペラ面 & 計算 & 実験 & 差 \\\midrule
-    Series 60（$\Fr=0.16$） & $x/L=0.9875$ & 0.682 & 0.649 & $+5.1\%$ \\
-    青雲丸 & A.P. の 0.138\,m 前 & 0.747 & 0.774 & $-3.5\%$ \\
-    JBC & S4 断面 & 0.423 & 0.357 & $+18.4\%$ \\
-    JBC & S7（$x/L_{pp}=1.0$） & 0.497 & 0.442 & $+12.3\%$ \\
-    KVLCC2M & --- & 0.552 & --- & --- \\
-    KCS & --- & 0.720 & --- & --- \\\bottomrule
+  \caption{公称伴流係数の比較（プロペラ円盤の平均）}\label{tab:ship-wake}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llccccc}\toprule
+    船型 & プロペラ面 & \shortstack{$1-w_n$\\（計算）} & \shortstack{$1-w_n$\\（実験）} & 差 $E$ & \shortstack{$w_n$\\（計算）} & \shortstack{$w_n$\\（実験）} \\\midrule
+    S60（$\Fr=0.16$） & $x/L=0.9875$ & 0.682 & 0.649\cite{toda1988} & $+5.1\%$ & 0.318 & 0.351 \\
+    青雲丸 & A.P. 前 0.138\,m & 0.747 & 0.774\cite{sr183} & $-3.5\%$ & 0.253 & 0.226 \\
+    JBC & S4 断面 & 0.423 & 0.357\cite{hino2021} & $+18.4\%$ & 0.577 & 0.643 \\
+    JBC & S7 断面 & 0.497 & 0.442\cite{hino2021} & $+12.3\%$ & 0.503 & 0.558 \\\midrule
+    KVLCC2M & --- & 0.552 & --- & --- & 0.448 & --- \\
+    KCS & --- & 0.720 & --- & --- & 0.280 & --- \\\midrule
+    \multicolumn{4}{l}{差の絶対値の平均（実験のある 4 ケース）} & 9.8\% & & \\
+    \multicolumn{4}{l}{同上（痩せ型の Series 60・青雲丸）} & 4.3\% & & \\\bottomrule
   \end{tabular}
+  \par\smallskip\footnotesize
+  KVLCC2M と KCS は円盤平均の実験値がないので，計算値だけを示す（伴流の分布の比較は\cref{fig:wake-lines2}）。
 \end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth,height=5.5cm,ybar=0pt,bar width=9pt,
+        ylabel={$1-w_n$},ymin=0,ymax=0.95,
+        symbolic x coords={S60,青雲丸,JBC S4,JBC S7,KVLCC2M,KCS},
+        xtick={S60,青雲丸,JBC S4,JBC S7,KVLCC2M,KCS},x tick label style={font=\scriptsize},
+        ticklabel style={font=\scriptsize},legend style={font=\small,at={(0.5,1.03)},anchor=south},legend columns=2,
+        nodes near coords,nodes near coords style={font=\tiny,rotate=90,anchor=west},
+        /pgf/number format/precision=3,
+        enlarge x limits=0.12]
+      \addplot[fill=orange!70,draw=orange!90!black] coordinates {(S60,0.649)(青雲丸,0.774)(JBC S4,0.357)(JBC S7,0.442)};
+      \addplot[fill=blue!60,draw=blue!80!black] coordinates {(S60,0.682)(青雲丸,0.747)(JBC S4,0.423)(JBC S7,0.497)(KVLCC2M,0.552)(KCS,0.720)};
+      \legend{実験,計算}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{公称伴流係数 $1-w_n$ の比較（KVLCC2M と KCS は計算のみ）}\label{fig:ship-wake}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.75\linewidth,height=5cm,
+        ylabel={$1-w_n$ の実験との差 [\%]},ymin=-10,ymax=25,
+        symbolic x coords={S60,青雲丸,JBC S4,JBC S7},
+        xtick=data,x tick label style={font=\scriptsize},
+        ticklabel style={font=\scriptsize},ymajorgrids,enlarge x limits=0.2]
+      \fill[green!15] (axis cs:S60,-8) rectangle (axis cs:JBC S7,8);
+      \addplot[only marks,mark=*,blue] coordinates {(S60,5.1)(青雲丸,-3.5)(JBC S4,18.4)(JBC S7,12.3)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{公称伴流係数の実験との差（緑の帯は $C_T$ と同じ $\pm8\%$）}\label{fig:ship-wake-err}
+\end{figure}
+
+痩せ型の Series 60 と青雲丸では，$1-w_n$ の差は $\pm5\%$ 程度で，$C_T$（トランサムのない船で平均 1.7\%）よりやや大きい。
+肥大船 JBC では計算の $1-w_n$ が実験より 12～18\% 大きく，$\pm8\%$ の帯から外れる。
+$C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい。
+抵抗は船体表面全体の積分なので局所的な誤差が平均されるのに対して，
+伴流は船尾の狭い範囲の速度そのものであり，乱流モデルの精度がそのまま現れるためである（次項）。
 
 \subsection{伴流の速度分布}
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
@@ -436,7 +487,7 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
 \placefig[0.95\linewidth]{ch6/wake_jbc_s7.pdf}{JBC の S7 断面（A.P.）の $u/U$ 分布（計算）}{fig:wake-jbc-s7}
   {同上}
 
-肥大船 JBC では，計算の $1-w_n$ が実験より 12～19\% 大きく，船尾の伴流の速度欠損を過小に評価している。
+肥大船 JBC では，計算の $1-w_n$ が実験より 12～18\% 大きく（\cref{tab:ship-wake}），船尾の伴流の速度欠損を過小に評価している。
 これは船尾の縦渦による低速域を Baldwin--Lomax モデルが十分に再現できないためと考えられる（\cref{sec:bl}）。
 痩せ型の Series 60 と青雲丸では差は 5\% 程度である。
 
