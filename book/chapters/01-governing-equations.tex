@@ -22,19 +22,21 @@ CFD では通常オイラー的記述を用い，速度 $\uvec(\bm{x},t) = (u,v,
 \end{equation}
 で表される。右辺第2項以降は移流（対流）による変化を表す。
 
-\placefig[0.6\linewidth]{ch1/control_volume.pdf}{検査体積と表面要素}{fig:cv}
-  {空間に固定した検査体積 $V$，その表面 $S$，外向き単位法線 $\bm{n}$}
+\placefig[0.6\linewidth]{ch1/fluid_element.pdf}{微小な直方体の流体要素}{fig:element}
+  {点 $(x,y,z)$ を一隅とする辺 $\delta x,\delta y,\delta z$ の直方体と，$x$ 方向の2面を出入りする質量}
 
 % ---------------------------------------------------------------------
 \section{連続の式}\label{sec:continuity}
-空間に固定された任意の検査体積 $V$（表面 $S$，外向き単位法線 $\bm{n}$）を考える
-（\cref{fig:cv}）。$V$ 内の質量の増加率は，表面 $S$ を通って流入する質量流量に等しい：
+空間の点 $(x,y,z)$ に，辺の長さ $\delta x,\delta y,\delta z$ の微小な直方体を考える（\cref{fig:element}）。
+$x$ 方向に垂直な2面について，左の面から単位時間に入る質量は $\rho u\,\delta y\,\delta z$，
+右の面から出る質量はテイラー展開により
+$\qty[\rho u + \partial (\rho u)/\partial x\,\delta x]\delta y\,\delta z$ である。
+差し引き
+$-\partial (\rho u)/\partial x\,\delta x\,\delta y\,\delta z$ が直方体の中に残る。
+$y,z$ 方向も同様に考え，直方体の中の質量の増加率
+$\partial \rho/\partial t\,\delta x\,\delta y\,\delta z$ と等しいとおいて $\delta x\,\delta y\,\delta z$ で割ると，
 \begin{equation}
-  \dv{t}\int_V \rho \, dV = -\oint_S \rho\,\uvec\cdot\bm{n}\, dS.
-\end{equation}
-右辺にガウスの発散定理を適用し，$V$ が任意であることから，
-\begin{equation}
-  \pdv{\rho}{t} + \div(\rho\uvec) = 0
+  \pdv{\rho}{t} + \pdv{(\rho u)}{x} + \pdv{(\rho v)}{y} + \pdv{(\rho w)}{z} = 0
   \label{eq:continuity-compressible}
 \end{equation}
 を得る。密度 $\rho$ が一定の非圧縮性流体では，
@@ -53,20 +55,18 @@ CFD では通常オイラー的記述を用い，速度 $\uvec(\bm{x},t) = (u,v,
 % ---------------------------------------------------------------------
 \section{ナビエ・ストークス方程式}\label{sec:ns}
 \subsection{運動量保存則}
-検査体積 $V$ 内の運動量の変化率は，表面を通した運動量の流入，表面力，体積力の和に等しい：
-\begin{equation}
-  \dv{t}\int_V \rho\uvec\, dV
-  = -\oint_S \rho\uvec(\uvec\cdot\bm{n})\, dS
-  + \oint_S \bm{\sigma}\cdot\bm{n}\, dS
-  + \int_V \rho\bm{f}\, dV .
-\end{equation}
-ここで $\bm{\sigma}$ は応力テンソル，$\bm{f}$ は単位質量あたりの体積力（重力など）である。
-発散定理と連続の式を用いると，微分形の運動方程式（コーシーの運動方程式）
+流体粒子（\cref{fig:element} の微小な直方体を，流れとともに動くものと考える）に
+ニュートンの第2法則を適用する。粒子の質量は $\rho\,\delta x\,\delta y\,\delta z$，加速度は実質微分 $D\uvec/Dt$ である。
+粒子にはたらく力は，周りの流体が表面に及ぼす応力と，重力などの体積力である。
+$x$ 方向に垂直な2面にはたらく応力の差は，テイラー展開により
+$\partial \bm{\sigma}_x/\partial x\,\delta x\,\delta y\,\delta z$（$\bm{\sigma}_x$ は $x$ 面にはたらく応力ベクトル）となり，
+$y,z$ 面も同様である。これらを足して $\delta x\,\delta y\,\delta z$ で割ると，
+微分形の運動方程式（コーシーの運動方程式）
 \begin{equation}
   \rho\frac{D\uvec}{Dt} = \div{\bm{\sigma}} + \rho\bm{f}
   \label{eq:cauchy}
 \end{equation}
-を得る。
+を得る。ここで $\bm{\sigma}$ は応力テンソル，$\bm{f}$ は単位質量あたりの体積力（重力など）である。
 
 \subsection{構成方程式}
 ニュートン流体では，応力テンソルは圧力とひずみ速度テンソル
@@ -85,17 +85,17 @@ $\bm{D} = \frac{1}{2}\qty(\grad\uvec + (\grad\uvec)^{\mathsf{T}})$ を用いて
 を得る。これが非圧縮性流体のナビエ・ストークス（Navier--Stokes, NS）方程式である。
 左辺第2項を\textbf{移流項}，右辺第2項を\textbf{拡散項（粘性項）}と呼ぶ。
 
-\subsection{成分表示と保存形}
+\subsection{成分表示}
 添字記法（総和規約）を用いると，\cref{eq:continuity,eq:ns} は
 \begin{align}
   \pdv{u_i}{x_i} &= 0, \label{eq:continuity-index}\\
-  \pdv{u_i}{t} + \pdv{(u_j u_i)}{x_j}
+  \pdv{u_i}{t} + u_j\pdv{u_i}{x_j}
     &= -\frac{1}{\rho}\pdv{p}{x_i} + \nu\pdv{u_i}{x_j}{x_j} + f_i
   \label{eq:ns-index}
 \end{align}
-と書ける。移流項を $\partial(u_ju_i)/\partial x_j$ と書いた形を保存形と呼ぶ。
-連続の式を満たす限り非保存形 $u_j\,\partial u_i/\partial x_j$ と等価であるが，
-離散化した後の性質（保存性・安定性）は異なる。
+と書ける。本書のソルバはいずれも有限差分法であり，この形（移流項が $u_j\,\partial u_i/\partial x_j$ の形）を
+格子点の上でそのまま差分近似する。
+なお，連続の式を用いると移流項は $\partial(u_ju_i)/\partial x_j$ とも書ける。
 
 \memo{二次元の成分表示（$u$, $v$ の式）を明示するかどうか検討。
   第2章のコードの変数名と対応させると読みやすい。}

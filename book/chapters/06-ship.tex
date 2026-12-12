@@ -11,10 +11,10 @@
 %   凡例の位置の例: north east（既定）, south east, north west
 \NewDocumentCommand{\shipplot}{O{north east} m m m m m m}{%
   \begin{tikzpicture}
-    \begin{axis}[width=\linewidth,height=4.4cm,xlabel={#4},ylabel={#3},xmin=#5,xmax=#6,
+    \begin{axis}[width=0.96\linewidth,height=4.4cm,xlabel={#4},ylabel={#3},xmin=#5,xmax=#6,
         legend pos=#1,legend style={font=\tiny},
         ticklabel style={font=\scriptsize},label style={font=\scriptsize},
-        scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
+        scaled y ticks=false,yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=4}]
       \plotdata[thick,no marks,blue]{ch6/#2_cfd.csv}{x}{y}{計算}
       \plotdata[only marks,mark=o,mark size=1.3pt,orange!90!black]{ch6/#2_exp.csv}{x}{y}{#7}
     \end{axis}
@@ -56,7 +56,7 @@ KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155），ONRT 118（(b)
 
 % ---------------------------------------------------------------------
 \section{抵抗の評価}\label{sec:resistance}
-船体（種類0の $j=1$ の箱）のセルについて積分し，$\frac12\rho U^2S$ で割って係数にする
+船体表面（種類0の $j=1$ の格子面）上で，隣り合う4つの格子点で囲まれた面要素ごとに和をとって表面積分を近似し，$\frac12\rho U^2S$ で割って係数にする
 （$S$ は浸水表面積，移動格子では静止時の面積）。
 \begin{gather}
   C_F = \frac{2}{S}\sum\nu\frac{U_t}{d}\,\Delta A,\qquad
@@ -67,7 +67,7 @@ KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155），ONRT 118（(b)
 \end{gather}
 \begin{itemize}
   \item 摩擦：壁から1つ目の点（$j=2$）の接線速度 $U_t$ の $x$ 成分を，壁に垂直な距離 $d$ で割った壁のせん断応力。
-  \item 圧力：セルの4隅の平均の $p$ に，セルの面積ベクトルの $x$ 成分（$yz$ 面への投影）を掛けて足す。
+  \item 圧力：面要素の4隅の格子点の $p$ の平均に，面要素の面積の $yz$ 面への投影 $\Delta A_{yz}$（$x$ 方向成分）を掛けて足す。
   \item 水線の補正項（固定格子の部分）：水面が静止水面より $h$ だけ上がった帯の静水圧による力。
         トランサムのある船では，重み $(1-w_i)$ を掛けた $h$ で計算する。
   \item 移動格子の静水圧：格子を動かした部分では，動いた船体の面で全圧力（$p + z/\Fr^2$）を積分し，
@@ -361,10 +361,10 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
 
 \begin{table}[htbp]
   \centering
-  \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速}\label{tab:kcs-vel}
+  \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速（$w/U$ は計算・実験とも上向き正）}\label{tab:kcs-vel}
   \small
   \begin{tabular}{cccccc}\toprule
-    点 & $y/L_{pp}$ & $u/U$ 実験 & $u/U$ 計算 & $w/U$ 実験（上向き $+$） & $w/U$ 計算 \\\midrule
+    点 & $y/L_{pp}$ & $u/U$ 実験 & $u/U$ 計算 & $w/U$ 実験 & $w/U$ 計算 \\\midrule
     1 & $-0.0110$ & 0.865 & 0.776 & $-0.163$ & $+0.083$ \\
     2 & $-0.0082$ & 0.741 & 0.716 & $-0.127$ & $+0.070$ \\
     3 & $-0.0055$ & 0.575 & 0.629 & $-0.039$ & $+0.041$ \\
@@ -377,8 +377,13 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
   \end{tabular}
 \end{table}
 
-\memo{$w/U$ の符号が実験と逆になっている点（計算の $z$ は下向き，表は換算済みか要確認）と，
-  中心線上の $u/U$ の過小評価について考察する。}
+$w/U$ は計算・実験とも上向きを正として示した。
+$u/U$ は中心線から離れた点では実験とよく合うが，中心線上（点5）では 0.363 と実験の 0.461 より小さい。
+$w/U$ は，計算と実験で符号が逆になっている。実験では中心線付近で上向き，外側で下向きの流れであるのに対し，
+計算では中心線付近で下向き，外側で上向きとなっており，船尾の縦渦の位置や強さを捉えきれていないと考えられる。
+
+\memo{$w/U$ の符号が逆になる原因（縦渦の位置，格子解像度，乱流モデルの影響など）と，
+  中心線上の $u/U$ の過小評価について考察を加える。}
 
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:ship-summary}

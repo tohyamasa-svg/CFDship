@@ -7,7 +7,7 @@
 二次元平行平板間の流れ（ポアズイユ流れ）を計算し，解析解と比較する。
 用いるコードは，\cref{ch:fs} で解説する三次元ソルバの原型にあたる二次元のコードであり，
 \begin{itemize}
-  \item 一般曲線座標（境界適合格子）上の差分法，
+  \item 等間隔直交格子上の有限差分法（中心差分），
   \item 速度と圧力を同じ格子点に置くコロケート配置，
   \item 運動方程式の陰的な時間進行と，圧力のポアソン方程式
 \end{itemize}
@@ -66,7 +66,7 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
       box/.style={draw,rounded corners,minimum width=62mm,minimum height=7mm,align=center,font=\small},
       dec/.style={draw,diamond,aspect=2.5,inner sep=1pt,align=center,font=\small},
       >={Stealth}]
-    \node[box] (init) {\texttt{input}・\texttt{grids}：入力・格子の読み込み，計量の計算};
+    \node[box] (init) {\texttt{input}・\texttt{grids}：入力・格子の読み込み};
     \node[box,below=of init] (nsv) {\texttt{nsv}：運動方程式（陰的，Gauss--Seidel 反復）};
     \node[box,below=of nsv] (pr) {\texttt{pressure}：圧力のポアソン方程式};
     \node[box,below=of pr] (bl) {\texttt{bl}：乱流モデル（10 ステップごと，乱流時のみ）};
@@ -82,38 +82,25 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 \placecode{fortran}{ch2/mac_main.f}{主プログラム（時間進行のループ）}{lst:mac-main}
 
 % ---------------------------------------------------------------------
-\section{一般曲線座標}\label{sec:mac-curv}
-\subsection{座標変換と計量}
-物理面の格子 $(x,y)$ を，計算面の等間隔格子 $(\xi,\eta)=(i,j)$ に写して差分をとる。
-計算面の格子間隔は $\Delta\xi=\Delta\eta=1$ である。
-連鎖律により，物理面の微分は
+\section{差分近似}\label{sec:mac-fd}
+本章のコードは有限差分法による。格子は $x,y$ 方向に等間隔の直交格子とし，
+格子間隔を $\Dx,\Dy$，格子点 $(x_i,y_j)$ での値を $f_{ij}$ と書く。
+1階微分と2階微分は2次精度の中心差分
 \begin{equation}
-  \pdv{f}{x} = \frac{1}{J}\qty(y_\eta f_\xi - y_\xi f_\eta),\qquad
-  \pdv{f}{y} = \frac{1}{J}\qty(-x_\eta f_\xi + x_\xi f_\eta),\qquad
-  J = x_\xi y_\eta - x_\eta y_\xi
-  \label{eq:mac-metric}
+  \pdv{f}{x} \approx \frac{f_{i+1,j}-f_{i-1,j}}{2\Dx},\qquad
+  \pdv{f}{y} \approx \frac{f_{i,j+1}-f_{i,j-1}}{2\Dy}
+  \label{eq:mac-fd1}
 \end{equation}
-と書ける。$x_\xi$ などの計量は格子点座標の中心差分
-$x_\xi \approx (x_{i+1,j}-x_{i-1,j})/2$ などで求める。
-
-\subsection{ラプラシアン}
-ラプラシアンは Thompson ら\cite{thompson1985}にならい，
 \begin{equation}
-  \laplacian f = \frac{1}{J^2}\qty(\alpha f_{\xi\xi} - 2\beta f_{\xi\eta} + \gamma f_{\eta\eta})
-  + \frac{1}{J^3}\qty[c_1\qty(y_\xi f_\eta - y_\eta f_\xi) + c_2\qty(x_\eta f_\xi - x_\xi f_\eta)]
+  \laplacian f \approx \frac{f_{i+1,j}-2f_{ij}+f_{i-1,j}}{\Dx^2}
+  + \frac{f_{i,j+1}-2f_{ij}+f_{i,j-1}}{\Dy^2}
   \label{eq:mac-laplacian}
 \end{equation}
-と表す。ここで
-\begin{gather}
-  \alpha = x_\eta^2 + y_\eta^2,\quad
-  \beta = x_\xi x_\eta + y_\xi y_\eta,\quad
-  \gamma = x_\xi^2 + y_\xi^2, \\
-  c_1 = \alpha x_{\xi\xi} - 2\beta x_{\xi\eta} + \gamma x_{\eta\eta},\quad
-  c_2 = \alpha y_{\xi\xi} - 2\beta y_{\xi\eta} + \gamma y_{\eta\eta}
-\end{gather}
-である。等間隔の直交格子では $\beta=c_1=c_2=0$ となり，通常の5点差分に戻る。
+で近似する。\cref{eq:mac-laplacian} は通常の5点差分である。
+以下に示すコードの抜粋では，格子点の座標から求めた係数（\texttt{xe}, \texttt{yn}, \texttt{alpha}, \texttt{ganma}, \texttt{ya} など）が
+差分式にかかっているが，等間隔直交格子ではこれらは格子間隔だけで決まる定数となり，
+差分式は \cref{eq:mac-fd1,eq:mac-laplacian} に一致する（\texttt{beta} は 0 である）。
 
-\placecode{fortran}{ch2/mac_grids.f}{計量の計算（\texttt{grids}）}{lst:mac-grids}
 
 % ---------------------------------------------------------------------
 \section{運動方程式の離散化}\label{sec:mac-nsv}
@@ -131,7 +118,10 @@ $x_\xi \approx (x_{i+1,j}-x_{i-1,j})/2$ などで求める。
 \begin{itemize}
   \item $s_1$：対流項のうち隣接点を含む部分，$c_1^{u}$：対流項の対角係数（風上差分のときのみ）
   \item $s_2$, $c_2^{u}$：粘性項 \cref{eq:mac-laplacian} の隣接点の部分と対角係数
-        $c_2^{u} = -2(\alpha+\gamma)(\nu+\nut)/J^2$
+        \begin{gather*}
+          s_2 = (\nu+\nut)\qty(\frac{u_{i+1,j}+u_{i-1,j}}{\Dx^2}+\frac{u_{i,j+1}+u_{i,j-1}}{\Dy^2}),\\
+          c_2^{u} = -2(\nu+\nut)\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})
+        \end{gather*}
   \item $p_x$：圧力勾配（中心差分），$r_x$：渦粘性の勾配の項
   \item $a_{cu}$：速度の緩和係数
 \end{itemize}
@@ -140,7 +130,7 @@ $x_\xi \approx (x_{i+1,j}-x_{i-1,j})/2$ などで求める。
 \subsection{対流項（ハイブリッド法）}
 対流項は，格子ペクレ数 $P_e = \Rey\,|u|\,(x_{i+1}-x_{i-1})/2$ により，
 中心差分（$P_e<2$）と1次精度風上差分（$P_e\ge2$）を切り替える。
-風上差分は「中心差分＋数値粘性」の形で書かれ，等間隔格子の $\xi$ 方向では
+風上差分は「中心差分＋数値粘性」の形で書かれ，$x$ 方向では
 \begin{equation}
   u\pdv{u}{x} \approx u\frac{u_{i+1}-u_{i-1}}{2\Dx} - \frac{|u|}{2\Dx}\qty(u_{i+1}-2u_i+u_{i-1})
   \label{eq:hybrid}
@@ -161,7 +151,7 @@ $x_\xi \approx (x_{i+1,j}-x_{i-1,j})/2$ などで求める。
 \section{圧力のポアソン方程式}\label{sec:poisson}
 \subsection{右辺}
 \texttt{nsv} で求めた速度から，各格子点で \cref{eq:mac-poisson} の右辺を計算する。
-発散 $D$ と速度勾配は \cref{eq:mac-metric} により中心差分で評価する。
+発散 $D$ と速度勾配は \cref{eq:mac-fd1} の中心差分で評価する。
 
 \placecode[firstnumber=292]{fortran}{ch2/mac_pressure_rhs.f}{ポアソン方程式の右辺（\texttt{pressure}）}{lst:mac-rhs}
 
@@ -169,9 +159,8 @@ $x_\xi \approx (x_{i+1,j}-x_{i-1,j})/2$ などで求める。
 \cref{eq:mac-laplacian} の差分式を $p_{ij}$ について解くと，
 \begin{gather}
   p_{ij}^{\mathrm{new}} = \frac{R_{ij} - s_2^{p}}{c_2^{p}},\qquad
-  c_2^{p} = -\frac{2(\alpha+\gamma)}{J^2},\\
-  s_2^{p} = \frac{\alpha(p_{i+1,j}+p_{i-1,j}) - 2\beta p_{\xi\eta} + \gamma(p_{i,j+1}+p_{i,j-1})}{J^2}
-  + (\text{1階微分の項})
+  c_2^{p} = -2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2}),\\
+  s_2^{p} = \frac{p_{i+1,j}+p_{i-1,j}}{\Dx^2} + \frac{p_{i,j+1}+p_{i,j-1}}{\Dy^2}
 \end{gather}
 となる（$R_{ij}$ は右辺）。これに緩和係数 $\omega$（コードの \texttt{acp}）をかけて
 \begin{equation}
@@ -392,14 +381,11 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
     発達した区間では $u_x=v_y=v_x=0$ なのでこの項は 0 である。
     符号を直して計算すると，発達した区間の流量は 0.9646 から 0.9660 になったが，
     流量でそろえた比較は小数4桁まで同じであった。
-  \item \textbf{圧力のラプラシアンの1階の項の係数}（\cref{lst:mac-gs}）：
-    \cref{eq:mac-laplacian} の1階の項に余分な 0.5 がかかっている。
-    等間隔格子では $c_1=c_2=0$ なので本章の計算には影響しないが，曲がった格子や不等間隔格子では影響する。
   \item \textbf{圧力の Gauss--Seidel の後退の掃引}：
     内側のループに向きが付いていないため，後退の向きの掃引は実行されない。
     計算は正しく進み，反復の回数が実質的に半分になるだけである。
   \item \textbf{ハイブリッド法の切り替え}（\cref{lst:mac-nsv}）：
-    $u$ の式は $\xi,\eta$ の両方向に $x$ 方向のペクレ数による切り替えを，
+    $u$ の式は $x,y$ の両方向に $x$ 方向のペクレ数による切り替えを，
     $v$ の式は両方向に $y$ 方向の切り替えを用いており，方向ごとの切り替えになっていない。
     発達した区間では影響しない。
   \item \textbf{渦粘性の勾配の項}（\cref{lst:mac-update}）：
