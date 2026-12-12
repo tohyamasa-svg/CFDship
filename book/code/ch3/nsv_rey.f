@@ -1,0 +1,26 @@
+           veff=vis
+           if (num_turb.eq.1) then
+            veff=vis+ut(i,j,k)
+            ux=ex(i,j,k)*uem+hx(i,j,k)*uhm+sx(i,j,k)*usm
+            uy=ey(i,j,k)*uem+hy(i,j,k)*uhm+sy(i,j,k)*usm
+            uz=ez(i,j,k)*uem+hz(i,j,k)*uhm+sz(i,j,k)*usm
+            vx=ex(i,j,k)*vem+hx(i,j,k)*vhm+sx(i,j,k)*vsm
+            vy=ey(i,j,k)*vem+hy(i,j,k)*vhm+sy(i,j,k)*vsm
+            vz=ez(i,j,k)*vem+hz(i,j,k)*vhm+sz(i,j,k)*vsm
+            wx=ex(i,j,k)*wem+hx(i,j,k)*whm+sx(i,j,k)*wsm
+            wy=ey(i,j,k)*wem+hy(i,j,k)*whm+sy(i,j,k)*wsm
+            wz=ez(i,j,k)*wem+hz(i,j,k)*whm+sz(i,j,k)*wsm
+            ute=(ut(i+1,j,k)-ut(i-1,j,k))*0.5d0
+            uth=(ut(i,j+1,k)-ut(i,j-1,k))*0.5d0
+            uts=(ut(i,j,k+1)-ut(i,j,k-1))*0.5d0
+            utx=ex(i,j,k)*ute+hx(i,j,k)*uth+sx(i,j,k)*uts
+            uty=ey(i,j,k)*ute+hy(i,j,k)*uth+sy(i,j,k)*uts
+            utz=ez(i,j,k)*ute+hz(i,j,k)*uth+sz(i,j,k)*uts
+            u_b3=utx*2.0d0*ux+uty*(uy+vx)+utz*(uz+wx)
+            v_b3=utx*(vx+uy)+uty*2.0d0*vy+utz*(vz+wy)
+            w_b3=utx*(wx+uz)+uty*(wy+vz)+utz*2.0d0*wz
+           else
+            u_b3=0.0d0
+            v_b3=0.0d0
+            w_b3=0.0d0
+           endif

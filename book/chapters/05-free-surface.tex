@@ -42,19 +42,84 @@
 % ---------------------------------------------------------------------
 \section{運動学的条件の離散化}\label{sec:fs-kinematic}
 水面の高さ $h(i,j)$ は，水面の格子点（$k=1$）にだけある二次元の変数である。
-水面の速度を $i,j$ 方向の反変成分
+運動学的条件 \cref{eq:fs-cond-solver} を，水面上の二次元の格子 $(\xi,\eta)=(i,j)$ の上で離散化する。
+
+\paragraph{(1) 水面上の計量}
+水面の格子点の座標 $x_{i,j,1}$，$y_{i,j,1}$ を中心差分で微分して
+\begin{gather}
+  x_\xi = \frac{x_{i+1,j}-x_{i-1,j}}{2},\quad
+  y_\xi = \frac{y_{i+1,j}-y_{i-1,j}}{2},\notag\\
+  x_\eta = \frac{x_{i,j+1}-x_{i,j-1}}{2},\quad
+  y_\eta = \frac{y_{i,j+1}-y_{i,j-1}}{2}
+  \notag
+\end{gather}
+とする。三次元の場合（\cref{sec:curvilinear}）と同じく，
+$\mqty(h_\xi \\ h_\eta) = \mqty(x_\xi & y_\xi \\ x_\eta & y_\eta)\mqty(h_x \\ h_y)$ の行列の逆行列が計量である。
+$2\times2$ の行列の逆行列は「対角を入れ替え，非対角の符号を変えて行列式で割る」ので，
 \begin{equation}
-  U^s = u\xi_x + v\xi_y,\qquad V^s = u\eta_x + v\eta_y
+  J_2 = x_\xi y_\eta - x_\eta y_\xi,\qquad
+  \mqty(\xi_x & \eta_x \\ \xi_y & \eta_y) = \frac{1}{J_2}\mqty(y_\eta & -y_\xi \\ -x_\eta & x_\xi)
 \end{equation}
-（水面上の二次元の計量による）に直し，運動学的条件 \cref{eq:fs-cond-solver} を
+すなわち
 \begin{equation}
-  \frac{h^{n+1}-h^n}{\Dt} + U^s h_\xi + V^s h_\eta = -w
+  \xi_x = \frac{y_\eta}{J_2}\ (\texttt{hex}),\quad
+  \eta_x = -\frac{y_\xi}{J_2}\ (\texttt{hhx}),\quad
+  \xi_y = -\frac{x_\eta}{J_2}\ (\texttt{hey}),\quad
+  \eta_y = \frac{x_\xi}{J_2}\ (\texttt{hhy})
+\end{equation}
+である。
+
+\paragraph{(2) 反変速度}
+連鎖律 $h_x = \xi_x h_\xi + \eta_x h_\eta$，$h_y = \xi_y h_\xi + \eta_y h_\eta$ を代入すると
+\begin{equation}
+  u\pdv{h}{x} + v\pdv{h}{y}
+  = \underbrace{\qty(\xi_x u + \xi_y v)}_{U_h\ (\texttt{hucon})}h_\xi
+  + \underbrace{\qty(\eta_x u + \eta_y v)}_{V_h\ (\texttt{hvcon})}h_\eta
+\end{equation}
+となる。$u,v$ は水面の点（$k=1$）の値である。運動学的条件は
+\begin{equation}
+  \pdv{h}{t} + U_h h_\xi + V_h h_\eta = -w
   \label{eq:fs-kin-disc}
 \end{equation}
-と書く。これを運動方程式と同じ1次精度風上差分＋TVD 補正（\cref{eq:fs-conv}）で，
-対角を陰的にして解く。反復は $m_f$ 回（標準2），前後の掃引を緩和係数 $a_{cf}$（0.3）で繰り返す。
-外側の境界（$j=j_{\max}$）と流出（$i=i_{\max}$）の手前には減衰帯を置き，反射波を抑える。
-境界では，船体の上の $h$ を1つ外の点の値に（$h_{i,1}=h_{i,2}$），外側の境界を 0 に，流入・流出を隣の値にする。
+となる。
+
+\paragraph{(3) 1次風上差分と TVD 補正}
+運動方程式の対流項（\cref{eq:fs-conv}）と同じ変形で
+\begin{equation}
+\begin{aligned}
+  U_h h_\xi + V_h h_\eta \approx{}& \underbrace{\qty(|U_h|+|V_h|)}_{A_h\ (\texttt{h\_a1})}h_{i,j}
+  + \underbrace{U_h h_{\xi-} - |U_h|h_{\xi+} + V_h h_{\eta-} - |V_h|h_{\eta+}}_{B_h\ (\texttt{h\_b1})}\\
+  &+ U_h\Delta^{\mathrm{TVD}}_\xi + V_h\Delta^{\mathrm{TVD}}_\eta
+\end{aligned}
+\end{equation}
+とし（$h_{\xi-}=(h_{i+1}-h_{i-1})/2$：\texttt{hem}，$h_{\xi+}=(h_{i+1}+h_{i-1})/2$：\texttt{hep} など），
+TVD 補正と右辺の $w$ も $B_h$ に加える：$B_h \leftarrow B_h + U_h\Delta^{\mathrm{TVD}}_\xi + V_h\Delta^{\mathrm{TVD}}_\eta + w_{i,j,1}$。
+
+\paragraph{(4) 減衰帯}
+外側の境界（$j=j_{\max}$）と流出（$i=i_{\max}$）の手前の $n_d$ 点（$n_{di}$ 点）には，
+$h$ を 0 に引き戻す減衰の項 $\mu h$ を加えて反射波を抑える。
+\begin{equation}
+  \mu = \max\qty{c_d\qty(\frac{j-j_d}{n_d})^2,\ c_d\qty(\frac{i-i_d}{n_{di}})^2},\qquad
+  j_d = j_{\max}-n_d,\quad i_d = i_{\max}-n_{di}
+\end{equation}
+（$j\le j_d$，$i\le i_d$ の項は 0。コードの \texttt{dmp}，\texttt{cdamp}，\texttt{ndamp}，\texttt{ndampi}）。
+
+\paragraph{(5) $h^{n+1}$ について解く}
+以上をまとめると
+\begin{equation}
+  \frac{h^{n+1}-h^n}{\Dt} + \qty(A_h + \mu)h^{n+1} + B_h = 0
+\end{equation}
+なので，運動方程式と同じ手順で
+\begin{equation}
+  h^* = \frac{h^n - B_h\Dt}{\underbrace{1 + \qty(A_h+\mu)\Dt}_{\texttt{hden}}},\qquad
+  h_{i,j} \leftarrow h_{i,j} + a_{cf}\qty(h^* - h_{i,j})
+\end{equation}
+とする（$h^n$ は反復の間も前のステップの値 \texttt{hold} を使う）。
+前進・後退の掃引を1組として $m_f$ 回（標準2）繰り返し，緩和係数は $a_{cf}=0.3$ である。
+
+\paragraph{(6) 境界}
+船体の上・中心面（$j=1$）では1つ外の値 $h_{i,1}=h_{i,2}$，外側の境界（$j=j_{\max}$）では $h=0$，
+流入・流出（$i=1,i_{\max}$）では隣の値とする。入力で基準の箱を与えたときは，その中を $h=0$ とする。
 
 \placecode{fortran}{ch5/fsc_kinematic.f}{運動学的条件による水面の高さの更新}{lst:fs-kin}
 

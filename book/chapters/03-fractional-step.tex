@@ -5,7 +5,7 @@
 
 本章では，船体まわりの流れを計算する三次元ソルバの仕組みを解説する。
 このソルバは，一般曲線座標（境界適合の H 型格子）の上で，
-非圧縮性のレイノルズ平均ナビエ・ストークス（RANS）方程式を
+非圧縮性のレイノルズ平均ナビエ・ストークス（RANS）方程式（\cref{sec:rans}）を
 \textbf{増分形のフラクショナルステップ法}で時間進行させ，定常解を求める。
 主な特徴は次のとおりである。
 \begin{itemize}
@@ -16,27 +16,100 @@
   \item 自由表面：水面の高さ $h$ を運動学的条件で追跡し，圧力に $p=h/\Fr^2$ を与える（\cref{ch:freesurface}）。
 \end{itemize}
 \cref{ch:mac} の二次元 MAC 法のコードと比べると，三次元化に加えて，
-圧力による速度の補正（フラクショナルステップ法），線 SOR 法，
+一般曲線座標への変換，圧力による速度の補正（フラクショナルステップ法），線 SOR 法，
 Rhie--Chow 型の圧力振動の抑制，高次精度の対流項が加わっている。
+
+\subsection*{本章の式の書き方}
+本章では，式をそのままコードに書き写せるように，次の方針で式を展開する。
+\begin{itemize}
+  \item 総和記号やアインシュタインの縮約は使わず，$x,y,z$ と $\xi,\eta,\zeta$ の成分をすべて書き出す。
+  \item 途中の式を省かず，偏微分方程式から差分式まで1行ずつ展開する。
+  \item 式の下に付けた \texttt{uem} などの名前は，コードの変数名である（\cref{tab:fs-names}）。
+  \item 式は主に $u$（$x$ 方向の速度）で書き，同じ形の $v,w$ の式は並べて示すか「同様」と記す。
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \section{基礎方程式と座標系}\label{sec:fs-eq}
-船の全長 $L$，船速 $U$，水の密度 $\rho$ で無次元化する。
+\subsection{座標系と無次元化}
+船の全長 $L$，船速（一様流の速さ）$U$，水の密度 $\rho$ で無次元化する。
 座標は $x$ を船首から船尾へ（流れの向き），$y$ を右舷へ，$z$ を\textbf{下向き}にとる（静止水面 $z=0$）。
 水面の高さ $h$ は上向きを正とするので，水面は $z=-h$ にある。
-$p$ は静水圧を除いた圧力を $\rho U^2$ で割った値である。基礎方程式は
-\begin{equation}
-  \pdv{u_i}{x_i} = 0,\qquad
-  \pdv{u_i}{t} + u_j\pdv{u_i}{x_j}
-  = -\pdv{p}{x_i} + \pdv{x_j}\qty[(\nu+\nut)\qty(\pdv{u_i}{x_j}+\pdv{u_j}{x_i})],\qquad
-  \nu = \frac{1}{\Rey}
-  \label{eq:rans}
-\end{equation}
-である。連続の式を用いると粘性項は
-$(\nu+\nut)\laplacian u_i + \grad\nut\cdot\qty(\grad u_i + \partial\uvec/\partial x_i)$
-となり，ソルバはこの形で計算する。
+$p$ は静水圧を除いた圧力（動圧）を $\rho U^2$ で割った値である。
+重力は動圧 $p$ に含めて消しているので，運動方程式には重力の項が現れず，
+重力の効果は自由表面の力学的条件（$p=h/\Fr^2$）だけを通じて入る。
 
-自由表面の条件は，線形化して静止水面 $z=0$ 上で課す：
+\subsection{支配方程式}
+連続の式と，渦粘性係数 $\nut$ を用いた RANS 方程式（\cref{eq:rans-index}）を成分ごとに書くと次のようになる。
+$\nu = 1/\Rey$ である。
+\begin{equation}
+  \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0
+  \label{eq:fs-cont}
+\end{equation}
+\begin{align}
+  & \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z} \notag\\
+  &\quad = -\pdv{p}{x} + \pdv{x}\qty[2(\nu+\nut)\pdv{u}{x}] \notag\\
+  &\qquad + \pdv{y}\qty[(\nu+\nut)\qty(\pdv{u}{y}+\pdv{v}{x})]
+    + \pdv{z}\qty[(\nu+\nut)\qty(\pdv{u}{z}+\pdv{w}{x})],
+  \label{eq:rans}\\[1ex]
+  & \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y} + w\pdv{v}{z} \notag\\
+  &\quad = -\pdv{p}{y} + \pdv{x}\qty[(\nu+\nut)\qty(\pdv{v}{x}+\pdv{u}{y})] \notag\\
+  &\qquad + \pdv{y}\qty[2(\nu+\nut)\pdv{v}{y}]
+    + \pdv{z}\qty[(\nu+\nut)\qty(\pdv{v}{z}+\pdv{w}{y})],
+  \notag\\[1ex]
+  & \pdv{w}{t} + u\pdv{w}{x} + v\pdv{w}{y} + w\pdv{w}{z} \notag\\
+  &\quad = -\pdv{p}{z} + \pdv{x}\qty[(\nu+\nut)\qty(\pdv{w}{x}+\pdv{u}{z})] \notag\\
+  &\qquad + \pdv{y}\qty[(\nu+\nut)\qty(\pdv{w}{y}+\pdv{v}{z})]
+    + \pdv{z}\qty[2(\nu+\nut)\pdv{w}{z}]
+  \notag
+\end{align}
+右辺の $\nut$ を含む部分は，ブシネスクの渦粘性仮説（\cref{sec:rans}）
+\begin{equation}
+  -\overline{u'u'} = 2\nut\pdv{u}{x},\quad
+  -\overline{u'v'} = \nut\qty(\pdv{u}{y}+\pdv{v}{x}),\quad
+  -\overline{u'w'} = \nut\qty(\pdv{u}{z}+\pdv{w}{x}),\ \dots
+\end{equation}
+によるレイノルズ応力である（Baldwin--Lomax モデルは乱れのエネルギー $k$ を求めないので，$\frac23k\delta_{ij}$ の項は書かない。
+書いても圧力に含められる）。
+
+\subsection{粘性項の変形}
+ソルバは粘性項を「ラプラシアンの部分」と「$\nut$ の勾配の部分」に分けて計算する。
+$u$ の式の粘性項を，積の微分 $(fg)' = f'g + fg'$ で展開する。$\nu$ は定数で，$\nut$ は場所によって変わる。
+\begin{align}
+  &\pdv{x}\qty[2(\nu+\nut)\pdv{u}{x}]
+   + \pdv{y}\qty[(\nu+\nut)\qty(\pdv{u}{y}+\pdv{v}{x})]
+   + \pdv{z}\qty[(\nu+\nut)\qty(\pdv{u}{z}+\pdv{w}{x})] \notag\\
+  &= (\nu+\nut)\qty(2\pdv[2]{u}{x} + \pdv[2]{u}{y} + \pdv{v}{x}{y} + \pdv[2]{u}{z} + \pdv{w}{x}{z}) \notag\\
+  &\qquad + \pdv{\nut}{x}\,2\pdv{u}{x} + \pdv{\nut}{y}\qty(\pdv{u}{y}+\pdv{v}{x}) + \pdv{\nut}{z}\qty(\pdv{u}{z}+\pdv{w}{x})
+\end{align}
+最初の括弧の $2\,\partial^2u/\partial x^2$ を2つに分けて並べ替えると
+\begin{align}
+  &2\pdv[2]{u}{x} + \pdv[2]{u}{y} + \pdv{v}{x}{y} + \pdv[2]{u}{z} + \pdv{w}{x}{z} \notag\\
+  &= \qty(\pdv[2]{u}{x} + \pdv[2]{u}{y} + \pdv[2]{u}{z})
+  + \pdv{x}\underbrace{\qty(\pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z})}_{=0\ (\text{連続の式})}
+\end{align}
+となる。したがって $u$ の式は
+\begin{multline}
+  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}
+  = -\pdv{p}{x}
+  + \underbrace{(\nu+\nut)\qty(\pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z})}_{\text{粘性項（ラプラシアン）}} \\
+  + \underbrace{\pdv{\nut}{x}\,2\pdv{u}{x} + \pdv{\nut}{y}\qty(\pdv{u}{y}+\pdv{v}{x}) + \pdv{\nut}{z}\qty(\pdv{u}{z}+\pdv{w}{x})}_{\text{レイノルズ応力の残りの項}}
+  \label{eq:fs-u}
+\end{multline}
+となる。$v,w$ の式も同様に
+\begin{align}
+  & \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y} + w\pdv{v}{z} \notag\\
+  &\quad = -\pdv{p}{y} + (\nu+\nut)\qty(\pdv[2]{v}{x}+\pdv[2]{v}{y}+\pdv[2]{v}{z}) \notag\\
+  &\qquad + \pdv{\nut}{x}\qty(\pdv{v}{x}+\pdv{u}{y}) + \pdv{\nut}{y}\,2\pdv{v}{y} + \pdv{\nut}{z}\qty(\pdv{v}{z}+\pdv{w}{y}),
+  \label{eq:fs-v}\\[1ex]
+  & \pdv{w}{t} + u\pdv{w}{x} + v\pdv{w}{y} + w\pdv{w}{z} \notag\\
+  &\quad = -\pdv{p}{z} + (\nu+\nut)\qty(\pdv[2]{w}{x}+\pdv[2]{w}{y}+\pdv[2]{w}{z}) \notag\\
+  &\qquad + \pdv{\nut}{x}\qty(\pdv{w}{x}+\pdv{u}{z}) + \pdv{\nut}{y}\qty(\pdv{w}{y}+\pdv{v}{z}) + \pdv{\nut}{z}\,2\pdv{w}{z}
+  \label{eq:fs-w}
+\end{align}
+となる。以下，$\nu_{\mathrm{eff}} = \nu+\nut$（コードの \texttt{veff}）と書く。
+
+\subsection{自由表面の条件}
+自由表面の条件は，線形化して静止水面 $z=0$（$k=1$）上で課す（\cref{sec:fs-bc}）：
 \begin{equation}
   \text{運動学的条件：}\ \pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = -w,\qquad
   \text{力学的条件：}\ p = \frac{h}{\Fr^2}.
@@ -44,7 +117,55 @@ $(\nu+\nut)\laplacian u_i + \grad\nut\cdot\qty(\grad u_i + \partial\uvec/\partia
 \end{equation}
 $w$ は下向きの速度なので，水面を押し上げる速度は $-w$ である。
 力学的条件は「水面上で静水圧を含む全圧力が大気圧 0 に等しい」ことを，静水圧を除いた $p$ で書いたものである
-（$\Fr = U/\sqrt{gL}$）。
+（$\Fr = U/\sqrt{gL}$）。この2つの条件の離散化は\cref{ch:freesurface}で述べる。
+
+\subsection{流入速度の立ち上げ}
+静止状態から計算を始めると，最初のステップで流入面に速度の大きな跳びができる。
+そこで流入速度 $U_\infty$ を，加速時間 $T_{\mathrm{acc}}$（コードの \texttt{act}）をかけて 0 から 1 まで滑らかに増やす。
+\begin{equation}
+  U_\infty(t) =
+  \begin{cases}
+    \dfrac12\qty{1-\cos\qty(\dfrac{\pi t}{T_{\mathrm{acc}}})}, & t = n\Dt < T_{\mathrm{acc}},\\[2ex]
+    1, & t \ge T_{\mathrm{acc}}.
+  \end{cases}
+\end{equation}
+
+% ---------------------------------------------------------------------
+\section{記号とコードの変数名}\label{sec:fs-names}
+計算空間の座標 $\xi,\eta,\zeta$ は，格子の番号 $i,j,k$ そのものである。
+格子間隔は $\Delta\xi=\Delta\eta=\Delta\zeta=1$ なので，差分式に格子幅は現れない。
+変数名の \texttt{e}，\texttt{h}，\texttt{s} はそれぞれ $\xi$，$\eta$，$\zeta$ を表す。
+本章で使う記号とコードの変数名の対応を\cref{tab:fs-names}に示す。
+
+\begin{table}[htbp]
+  \centering
+  \caption{記号とコードの変数名}\label{tab:fs-names}
+  \small
+  \begin{tabular}{lll}\toprule
+    記号 & 意味（差分式） & コードの名前 \\\midrule
+    $\xi_x,\xi_y,\xi_z$ & 計量（\cref{sec:curvilinear}） & \texttt{ex, ey, ez} \\
+    $\eta_x,\eta_y,\eta_z$ & 同上 & \texttt{hx, hy, hz} \\
+    $\zeta_x,\zeta_y,\zeta_z$ & 同上 & \texttt{sx, sy, sz} \\
+    $1/J$ & ヤコビアンの逆数 & \texttt{ya} \\
+    $\alpha_1,\alpha_2,\alpha_3$ & ラプラシアンの係数 & \texttt{alp1, alp2, alp3} \\
+    $\beta_1,\beta_2,\beta_3$ & 同上（交差微分） & \texttt{bet1, bet2, bet3} \\
+    $\gamma_1,\gamma_2,\gamma_3$ & 同上（1階微分） & \texttt{gam1, gam2, gam3} \\
+    $u_{\xi-}$ & $(u_{i+1}-u_{i-1})/2$（中心差分の1階微分） & \texttt{uem}（$\eta$: \texttt{uhm}，$\zeta$: \texttt{usm}） \\
+    $u_{\xi+}$ & $(u_{i+1}+u_{i-1})/2$（両隣の平均） & \texttt{uep}（\texttt{uhp}，\texttt{usp}） \\
+    $u_{\xi\eta}$ & $(u_{i+1,j+1}-u_{i+1,j-1}-u_{i-1,j+1}+u_{i-1,j-1})/4$ & \texttt{ueh}（\texttt{uhs}，\texttt{use}） \\
+    $U,V,W$ & 反変速度（\cref{sec:fs-contra}） & \texttt{ucon, vcon, wcon} \\
+    $u^n$ & 前のステップの速度 & \texttt{u2} \\
+    $\nu$，$\nut$，$\nu_{\mathrm{eff}}$ & 分子粘性，渦粘性，その和 & \texttt{vis}，\texttt{ut}，\texttt{veff} \\
+    $p^n$ & 前のステップの圧力 & \texttt{p} \\
+    $q$（$=p^{n+1}$） & 圧力方程式の未知数 & \texttt{qp} \\
+    $p'$ & 圧力の増分 $p^{n+1}-p^n$ & \texttt{pinc} \\
+    $\Dt$，$1/\Dt$ & 時間刻みとその逆数 & \texttt{dt}，\texttt{ddt} \\
+    $a_{cu}$，$a_{cp}$ & 速度・圧力の緩和係数 & \texttt{acu}，\texttt{acp} \\
+    $c_{rc}$ & Rhie--Chow 型の項の係数 & \texttt{crc} \\
+    $1/\Fr^2$ & & \texttt{fdnsi} \\\bottomrule
+  \end{tabular}
+\end{table}
+$v,w,p,q$ についても同じ規則で \texttt{vem}，\texttt{wep}，\texttt{pem}，\texttt{qeh} などと名付けている。
 
 % ---------------------------------------------------------------------
 \section{一般曲線座標と計量}\label{sec:curvilinear}
@@ -86,157 +207,885 @@ $j=1$ の面は，船体の上では壁，船体の外では中心面（対称�
   \caption{H 型格子の番号の向き}\label{fig:hgrid}
 \end{figure}
 
-\subsection{計量}
-微分は連鎖律で計算空間の微分に直す：
+
+\subsection{座標の微分}
+物理空間の座標 $x,y,z$ は，格子点ごとに $x_{i,j,k}$ などとして与えられている。
+これを計算空間の座標で微分したもの（$x_\xi = \partial x/\partial\xi$ など）を，中心差分で求める。
 \begin{equation}
-  \pdv{f}{x} = \xi_x f_\xi + \eta_x f_\eta + \zeta_x f_\zeta\quad(y,z\ \text{も同様}),\qquad
-  f_\xi \approx \frac{f_{i+1}-f_{i-1}}{2}.
-  \label{eq:chain3d}
+\begin{aligned}
+  x_\xi &= \underbrace{\frac{x_{i+1,j,k}-x_{i-1,j,k}}{2}}_{\texttt{xe}}, &
+  x_\eta &= \underbrace{\frac{x_{i,j+1,k}-x_{i,j-1,k}}{2}}_{\texttt{xh}}, &
+  x_\zeta &= \underbrace{\frac{x_{i,j,k+1}-x_{i,j,k-1}}{2}}_{\texttt{xs}}, \\
+  y_\xi &= \underbrace{\frac{y_{i+1,j,k}-y_{i-1,j,k}}{2}}_{\texttt{ye}}, &
+  y_\eta &= \underbrace{\frac{y_{i,j+1,k}-y_{i,j-1,k}}{2}}_{\texttt{yh}}, &
+  y_\zeta &= \underbrace{\frac{y_{i,j,k+1}-y_{i,j,k-1}}{2}}_{\texttt{ys}}, \\
+  z_\xi &= \underbrace{\frac{z_{i+1,j,k}-z_{i-1,j,k}}{2}}_{\texttt{ze}}, &
+  z_\eta &= \underbrace{\frac{z_{i,j+1,k}-z_{i,j-1,k}}{2}}_{\texttt{zh}}, &
+  z_\zeta &= \underbrace{\frac{z_{i,j,k+1}-z_{i,j,k-1}}{2}}_{\texttt{zs}}.
+\end{aligned}
+\label{eq:fs-xxi}
 \end{equation}
-計量 $\xi_x,\dots$ は，格子点座標の差分 $x_\xi,\dots$ から $3\times3$ 行列の逆行列として求める。
-例えば
+
+\subsection{計量 $\xi_x$ などを求める}
+関数 $f$ を $\xi$ で微分すると，$f$ は $x,y,z$ を通して $\xi$ に依存するので，連鎖律により
 \begin{equation}
-  \xi_x = \frac{y_\eta z_\zeta - y_\zeta z_\eta}{J},\qquad
-  J = \det\qty(\pdv{(x,y,z)}{(\xi,\eta,\zeta)})
+  \pdv{f}{\xi} = \pdv{x}{\xi}\pdv{f}{x} + \pdv{y}{\xi}\pdv{f}{y} + \pdv{z}{\xi}\pdv{f}{z}
+  = x_\xi f_x + y_\xi f_y + z_\xi f_z
 \end{equation}
-である。境界の面では片側2次精度の差分 $(-3f_1+4f_2-f_3)/2$ を用いる。
+となる。$\eta$，$\zeta$ についても同様なので，3つをまとめて行列で書くと
+\begin{equation}
+  \mqty(f_\xi \\ f_\eta \\ f_\zeta)
+  = \underbrace{\mqty(x_\xi & y_\xi & z_\xi \\ x_\eta & y_\eta & z_\eta \\ x_\zeta & y_\zeta & z_\zeta)}_{M}
+    \mqty(f_x \\ f_y \\ f_z)
+  \label{eq:fs-M}
+\end{equation}
+である。逆に，$f$ を $x$ で微分すると，$f$ は $\xi,\eta,\zeta$ を通して $x$ に依存するので
+\begin{equation}
+  \pdv{f}{x} = \pdv{\xi}{x}\pdv{f}{\xi} + \pdv{\eta}{x}\pdv{f}{\eta} + \pdv{\zeta}{x}\pdv{f}{\zeta}
+  = \xi_x f_\xi + \eta_x f_\eta + \zeta_x f_\zeta
+\end{equation}
+であり，同じく行列で書くと
+\begin{equation}
+  \mqty(f_x \\ f_y \\ f_z)
+  = \underbrace{\mqty(\xi_x & \eta_x & \zeta_x \\ \xi_y & \eta_y & \zeta_y \\ \xi_z & \eta_z & \zeta_z)}_{N}
+    \mqty(f_\xi \\ f_\eta \\ f_\zeta)
+\end{equation}
+となる。\cref{eq:fs-M} に代入すると $\mqty(f_\xi & f_\eta & f_\zeta)^{\mathsf T} = MN\mqty(f_\xi & f_\eta & f_\zeta)^{\mathsf T}$ が
+どんな $f$ でも成り立つので，$MN$ は単位行列，すなわち $N = M^{-1}$ である。
+計量 $\xi_x$ などは，$M$ の逆行列の成分として求められる。
+
+$M$ の行列式（ヤコビアン）$J$ を第1行で余因子展開すると
+\begin{align}
+  J &= x_\xi\qty(y_\eta z_\zeta - y_\zeta z_\eta) - y_\xi\qty(x_\eta z_\zeta - x_\zeta z_\eta) + z_\xi\qty(x_\eta y_\zeta - x_\zeta y_\eta) \notag\\
+    &= x_\xi y_\eta z_\zeta + x_\eta y_\zeta z_\xi + x_\zeta y_\xi z_\eta
+     - x_\xi y_\zeta z_\eta - x_\eta y_\xi z_\zeta - x_\zeta y_\eta z_\xi
+  \label{eq:fs-jacobian}
+\end{align}
+である。コードでは逆数 $1/J$ を \texttt{ya} としている。
+逆行列は「余因子行列の転置を $J$ で割ったもの」なので，9つの成分は
+\begin{equation}
+\begin{aligned}
+  \xi_x &= \frac{y_\eta z_\zeta - y_\zeta z_\eta}{J}, &
+  \eta_x &= \frac{y_\zeta z_\xi - y_\xi z_\zeta}{J}, &
+  \zeta_x &= \frac{y_\xi z_\eta - y_\eta z_\xi}{J}, \\
+  \xi_y &= \frac{x_\zeta z_\eta - x_\eta z_\zeta}{J}, &
+  \eta_y &= \frac{x_\xi z_\zeta - x_\zeta z_\xi}{J}, &
+  \zeta_y &= \frac{x_\eta z_\xi - x_\xi z_\eta}{J}, \\
+  \xi_z &= \frac{x_\eta y_\zeta - x_\zeta y_\eta}{J}, &
+  \eta_z &= \frac{x_\zeta y_\xi - x_\xi y_\zeta}{J}, &
+  \zeta_z &= \frac{x_\xi y_\eta - x_\eta y_\xi}{J}
+\end{aligned}
+\label{eq:fs-metric}
+\end{equation}
+となる。例えば $\xi_x$（\texttt{ex}）は $M$ の $(1,1)$ 成分の余因子
+$\qty|\mqty{y_\eta & z_\eta \\ y_\zeta & z_\zeta}| = y_\eta z_\zeta - y_\zeta z_\eta$ を $J$ で割ったもの，
+$\eta_x$（\texttt{hx}）は $(2,1)$ 成分の余因子
+$-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zeta$ を $J$ で割ったものである。
 
 \placecode{fortran}{ch3/metric.f}{計量の計算（内部の点）}{lst:fs-metric}
 
-\subsection{ラプラシアン}
-ラプラシアンは
+\paragraph{境界の面}
+境界の面では片側に点がないので，その方向の微分だけを片側2次精度の差分に置き換える。
+例えば $i=1$ の面と $i=i_{\max}$ の面では
 \begin{equation}
-  \laplacian f = \alpha_1 f_{\xi\xi} + \alpha_2 f_{\eta\eta} + \alpha_3 f_{\zeta\zeta}
-  + 2\qty(\beta_1 f_{\xi\eta} + \beta_2 f_{\eta\zeta} + \beta_3 f_{\zeta\xi})
-  + \gamma_1 f_\xi + \gamma_2 f_\eta + \gamma_3 f_\zeta
+  x_\xi\big|_{i=1} = \frac{-3x_{1}+4x_{2}-x_{3}}{2},\qquad
+  x_\xi\big|_{i=i_{\max}} = \frac{x_{i_{\max}-2}-4x_{i_{\max}-1}+3x_{i_{\max}}}{2}
+\end{equation}
+とし（$y,z$ も同じ），他の方向の微分は中心差分のままとする。$j$，$k$ の面も同様である。
+この式は，3点 $x_1,x_2,x_3$ を通る2次式を $\xi=1$ で微分したものである。
+
+\subsection{1階微分の連鎖律}
+以上の計量を使えば，物理空間の1階微分は
+\begin{equation}
+\begin{aligned}
+  \pdv{u}{x} &= \xi_x\pdv{u}{\xi} + \eta_x\pdv{u}{\eta} + \zeta_x\pdv{u}{\zeta}
+  \approx \xi_x\underbrace{\frac{u_{i+1}-u_{i-1}}{2}}_{\texttt{uem}}
+        + \eta_x\underbrace{\frac{u_{j+1}-u_{j-1}}{2}}_{\texttt{uhm}}
+        + \zeta_x\underbrace{\frac{u_{k+1}-u_{k-1}}{2}}_{\texttt{usm}},\\
+  \pdv{u}{y} &= \xi_y\pdv{u}{\xi} + \eta_y\pdv{u}{\eta} + \zeta_y\pdv{u}{\zeta},\qquad
+  \pdv{u}{z} = \xi_z\pdv{u}{\xi} + \eta_z\pdv{u}{\eta} + \zeta_z\pdv{u}{\zeta}
+\end{aligned}
+\label{eq:chain3d}
+\end{equation}
+と計算できる（$u_{i+1}$ は $u_{i+1,j,k}$ の略。以下同様）。
+計量を先に，計算空間の微分を後に書く。コードも \texttt{ex(i,j,k)*uem+hx(i,j,k)*uhm+sx(i,j,k)*usm} の順である。
+
+\subsection{2階微分の連鎖律と $\alpha,\beta,\gamma$}
+粘性項のラプラシアン $\partial^2u/\partial x^2 + \partial^2u/\partial y^2 + \partial^2u/\partial z^2$ を計算空間の微分で表す。
+まず $\partial^2u/\partial x^2$ を求める。\cref{eq:chain3d} をもう一度 $x$ で微分すると，
+右辺は「計量 × 微分」の積の和なので，3つの項それぞれに積の微分を使って
+\begin{equation}
+  \pdv[2]{u}{x}
+  = \pdv{x}\qty(\xi_x u_\xi + \eta_x u_\eta + \zeta_x u_\zeta)
+  = \pdv{\xi_x}{x}u_\xi + \xi_x\pdv{u_\xi}{x}
+  + \pdv{\eta_x}{x}u_\eta + \eta_x\pdv{u_\eta}{x}
+  + \pdv{\zeta_x}{x}u_\zeta + \zeta_x\pdv{u_\zeta}{x}
+\end{equation}
+となる。$u_\xi$ も $\xi,\eta,\zeta$ を通して $x$ に依存するので，もう一度連鎖律を使うと
+\begin{equation}
+\begin{aligned}
+  \pdv{u_\xi}{x}   &= \xi_x u_{\xi\xi} + \eta_x u_{\xi\eta} + \zeta_x u_{\xi\zeta},\\
+  \pdv{u_\eta}{x}  &= \xi_x u_{\eta\xi} + \eta_x u_{\eta\eta} + \zeta_x u_{\eta\zeta},\\
+  \pdv{u_\zeta}{x} &= \xi_x u_{\zeta\xi} + \eta_x u_{\zeta\eta} + \zeta_x u_{\zeta\zeta}
+\end{aligned}
+\end{equation}
+である。これらを代入し，$u_{\eta\xi}=u_{\xi\eta}$ などを使って整理すると
+\begin{equation}
+  \pdv[2]{u}{x}
+  = \xi_x^2 u_{\xi\xi} + \eta_x^2 u_{\eta\eta} + \zeta_x^2 u_{\zeta\zeta}
+  + 2\qty(\xi_x\eta_x u_{\xi\eta} + \eta_x\zeta_x u_{\eta\zeta} + \zeta_x\xi_x u_{\zeta\xi})
+  + \xi_{xx}u_\xi + \eta_{xx}u_\eta + \zeta_{xx}u_\zeta
+\end{equation}
+となる（$\xi_{xx} = \partial\xi_x/\partial x$ など）。
+同じ計算を $y$（$\xi_x\to\xi_y$ など）と $z$（$\xi_x\to\xi_z$ など）で行い，3つを足すと
+\begin{multline}
+  \pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z}
+  = \alpha_1 u_{\xi\xi} + \alpha_2 u_{\eta\eta} + \alpha_3 u_{\zeta\zeta}\\
+  + 2\qty(\beta_1 u_{\xi\eta} + \beta_2 u_{\eta\zeta} + \beta_3 u_{\zeta\xi})
+  + \gamma_1 u_\xi + \gamma_2 u_\eta + \gamma_3 u_\zeta
   \label{eq:laplacian3d}
-\end{equation}
-と表す。係数は
+\end{multline}
+を得る。係数は
 \begin{equation}
-  \alpha_1 = |\grad\xi|^2,\quad \beta_1 = \grad\xi\cdot\grad\eta,\quad \gamma_1 = \laplacian\xi
-  \quad(\text{ほかも同様})
+\begin{aligned}
+  \alpha_1 &= \xi_x^2+\xi_y^2+\xi_z^2, &
+  \alpha_2 &= \eta_x^2+\eta_y^2+\eta_z^2, &
+  \alpha_3 &= \zeta_x^2+\zeta_y^2+\zeta_z^2, \\
+  \beta_1 &= \xi_x\eta_x+\xi_y\eta_y+\xi_z\eta_z, &
+  \beta_2 &= \eta_x\zeta_x+\eta_y\zeta_y+\eta_z\zeta_z, &
+  \beta_3 &= \zeta_x\xi_x+\zeta_y\xi_y+\zeta_z\xi_z, \\
+  \gamma_1 &= \xi_{xx}+\xi_{yy}+\xi_{zz}, &
+  \gamma_2 &= \eta_{xx}+\eta_{yy}+\eta_{zz}, &
+  \gamma_3 &= \zeta_{xx}+\zeta_{yy}+\zeta_{zz}
+\end{aligned}
+\label{eq:fs-abg}
 \end{equation}
-である。$\gamma_k$ は計量の微分から連鎖律で求める。
+である。$\alpha$ は格子の各方向の「細かさ」（格子幅の2乗の逆数程度），
+$\beta$ は格子線の非直交性，$\gamma$ は格子幅の変化（伸縮）を表す。
+直交格子では $\beta=0$，等間隔格子では $\gamma=0$ となる。
+
+$\gamma$ に現れる $\xi_{xx}$ などは，計量 $\xi_x$ を $x$ で微分したものなので，
+\cref{eq:chain3d} の $u$ を $\xi_x$ に置き換えて
+\begin{equation}
+  \xi_{xx} = \pdv{\xi_x}{x}
+  = \underbrace{\frac{(\xi_x)_{i+1}-(\xi_x)_{i-1}}{2}}_{\texttt{exe}}\xi_x
+  + \underbrace{\frac{(\xi_x)_{j+1}-(\xi_x)_{j-1}}{2}}_{\texttt{exh}}\eta_x
+  + \underbrace{\frac{(\xi_x)_{k+1}-(\xi_x)_{k-1}}{2}}_{\texttt{exs}}\zeta_x
+\end{equation}
+と計算する（コードの \texttt{exx=exe*ex+exh*hx+exs*sx}）。
+$\xi_{yy}$（\texttt{eyy}）は $\xi_y$ の微分に $\xi_y,\eta_y,\zeta_y$ を掛けたもの，などである。
+
+\placecode{fortran}{ch3/metric_gam.f}{ラプラシアンの係数 $\alpha,\beta,\gamma$}{lst:fs-metric-gam}
+
+\subsection{ラプラシアンの差分式}
+\cref{eq:laplacian3d} に中心差分を入れる。2階微分は
+\begin{equation}
+  u_{\xi\xi} \approx u_{i+1} - 2u_i + u_{i-1}
+  = 2\qty(\underbrace{\frac{u_{i+1}+u_{i-1}}{2}}_{\texttt{uep}} - u_i),
+\end{equation}
+交差微分は，$\eta$ 方向の中心差分を $\xi$ 方向にもう一度中心差分して
+\begin{align}
+  u_{\xi\eta} &\approx \frac12\qty(\frac{u_{i+1,j+1}-u_{i+1,j-1}}{2} - \frac{u_{i-1,j+1}-u_{i-1,j-1}}{2}) \notag\\
+  &= \underbrace{\frac{u_{i+1,j+1}-u_{i+1,j-1}-u_{i-1,j+1}+u_{i-1,j-1}}{4}}_{\texttt{ueh}}
+\end{align}
+とする（$u_{\eta\zeta}$ は \texttt{uhs}，$u_{\zeta\xi}$ は \texttt{use}）。これらを代入すると
+\begin{multline}
+  \pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z}
+  \approx
+  \underbrace{-2\qty(\alpha_1+\alpha_2+\alpha_3)}_{A_2\ (\texttt{u\_a2})}u_{i,j,k} \\
+  + \overbrace{2\qty(\alpha_1 u_{\xi+} + \alpha_2 u_{\eta+} + \alpha_3 u_{\zeta+}
+  + \beta_1 u_{\xi\eta} + \beta_2 u_{\eta\zeta} + \beta_3 u_{\zeta\xi})}^{B_2^u\ (\texttt{u\_b2})\text{ の前半}} \\
+  + \underbrace{\gamma_1 u_{\xi-} + \gamma_2 u_{\eta-} + \gamma_3 u_{\zeta-}}_{B_2^u\text{ の後半}}
+  \label{eq:fs-lap-discrete}
+\end{multline}
+となる。$u_{i,j,k}$ に掛かる係数 $A_2$ と，残り $B_2$ に分けたのは，
+次節で $u_{i,j,k}$ について式を解くためである。圧力方程式（\cref{sec:fs-pressure}）でも同じ形を使う。
 
 % ---------------------------------------------------------------------
 \section{運動方程式の離散化}\label{sec:nsv}
-\subsection{時間進行と陰的な対角}
-反変速度 $U=\uvec\cdot\grad\xi$，$V=\uvec\cdot\grad\eta$，$W=\uvec\cdot\grad\zeta$ を
-前のステップの速度 $\uvec^n$ で作る。
-各点で，対流項の1次風上差分の対角と粘性項の対角 $-2\nu_{\mathrm{eff}}\sum\alpha$ を陰的に扱い，
-残りを最新の値で評価して，仮の速度
+\subsection{$A,B$ の形にまとめる}
+\cref{eq:fs-u} の各項を，点 $(i,j,k)$ の未知の値 $u^{n+1}_{i,j,k}$ に掛かる係数 $A$ と，残り $B$ に分ける。
 \begin{equation}
-  u^* = \frac{u^n + \Dt\qty[-B_1 + \nu_{\mathrm{eff}}B_2 + B_3]}
-             {1 + \Dt\qty[|U|+|V|+|W| + 2\nu_{\mathrm{eff}}(\alpha_1+\alpha_2+\alpha_3)]}
+  \underbrace{\frac{u^{n+1}-u^n}{\Dt}}_{\text{時間微分}}
+  + \underbrace{A_1^u u^{n+1} + B_1^u}_{\text{対流項}+\text{圧力項}}
+  = \nu_{\mathrm{eff}}\underbrace{\qty(A_2 u^{n+1} + B_2^u)}_{\text{ラプラシアン}}
+  + \underbrace{B_3^u}_{\text{レイノルズ応力}}
+  \label{eq:fs-AB}
+\end{equation}
+$A_1$ は対流項の1次風上差分の対角（\cref{sec:fs-upwind}），$A_2$ はラプラシアンの対角（\cref{eq:fs-lap-discrete}）である。
+レイノルズ応力のうち $\nut\times(\text{ラプラシアン})$ の部分は粘性項と同じ形なので，
+粘性項にまとめて $\nu_{\mathrm{eff}} = \nu + \nut$ としている（\cref{eq:fs-u}）。
+$B_3$ には $\nut$ の勾配の項だけが残る。
+
+\cref{eq:fs-AB} を $u^{n+1}$ について解く。両辺に $\Dt$ を掛けて $u^{n+1}$ の項を左辺に集めると
+\begin{gather}
+  u^{n+1} - u^n + \qty(A_1^u u^{n+1} + B_1^u)\Dt = \qty{\nu_{\mathrm{eff}}\qty(A_2 u^{n+1} + B_2^u) + B_3^u}\Dt, \notag\\
+  \qty{1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}u^{n+1} = u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u + B_3^u)\Dt, \notag\\
+  \boxed{\;
+  u^{*} = \frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u + B_3^u)\Dt}
+               {\underbrace{1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}_{\texttt{uden}}}\;}
   \label{eq:fs-predict}
-\end{equation}
-（$\nu_{\mathrm{eff}} = \nu+\nut$）
-を求める。$B_1$ は対流項（対角を除く）と圧力勾配 $\grad p^n$，
-$B_2$ はラプラシアン（対角を除く），$B_3$ はレイノルズ応力の残りの項である。
-これを領域の前から後ろ・後ろから前の2回の掃引（点 Gauss--Seidel）で，
-緩和係数 $a_{cu}$（標準 0.5）をかけて更新する。
-定常解を求めるので，時間精度よりも安定に進むことを優先した作り（対角を陰的にした擬似時間進行）である。
+\end{gather}
+となる。$v,w$ も同じ手順で，係数に添字 $v,w$ を付けて区別する（コードの \texttt{u\_a1}，\texttt{v\_b1} など）。
+この段階で求まる速度は連続の式を満たさない「仮の速度」なので $u^*$ と書いた。
+圧力による補正は\cref{sec:fs-pressure}で行う。
+各係数を\cref{tab:fs-coef}にまとめる（導出は以下の各節）。
 
-\subsection{対流項：1次風上差分と MUSCL-TVD 補正}
-$\xi$ 方向の対流項は
+\begin{table}[htbp]
+  \centering
+  \caption{運動方程式の係数のまとめ（$u$ の式）}\label{tab:fs-coef}
+  \small
+  \begin{tabular}{lll}\toprule
+    係数 & 式 & コード \\\midrule
+    $A_1^u$ & $|U|+|V|+|W|$ & \texttt{u\_a1} \\
+    $B_1^u$ & $U u_{\xi-} - |U|u_{\xi+} + V u_{\eta-} - |V|u_{\eta+} + W u_{\zeta-} - |W|u_{\zeta+}$ & \texttt{u\_b1} \\
+            & \quad $+\ (\text{TVD 補正}) + \xi_x p_{\xi-} + \eta_x p_{\eta-} + \zeta_x p_{\zeta-}$ & \\
+    $A_2$ & $-2(\alpha_1+\alpha_2+\alpha_3)$ & \texttt{u\_a2} \\
+    $B_2^u$ & $2(\alpha_1u_{\xi+}+\alpha_2u_{\eta+}+\alpha_3u_{\zeta+}+\beta_1u_{\xi\eta}+\beta_2u_{\eta\zeta}+\beta_3u_{\zeta\xi})$ & \texttt{u\_b2} \\
+            & \quad $+\ \gamma_1u_{\xi-}+\gamma_2u_{\eta-}+\gamma_3u_{\zeta-}$ & \\
+    $B_3^u$ & $\nu_{t,x}\,2u_x + \nu_{t,y}(u_y+v_x) + \nu_{t,z}(u_z+w_x)$ & \texttt{u\_b3} \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{対流項：反変速度への書き換え}\label{sec:fs-contra}
+$u$ の式の対流項に連鎖律 \cref{eq:chain3d} を代入する。
+\begin{align}
+  u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}
+  &= u\qty(\xi_x u_\xi + \eta_x u_\eta + \zeta_x u_\zeta) \notag\\
+  &\quad + v\qty(\xi_y u_\xi + \eta_y u_\eta + \zeta_y u_\zeta)
+   + w\qty(\xi_z u_\xi + \eta_z u_\eta + \zeta_z u_\zeta) \notag\\
+  &= \underbrace{\qty(\xi_x u + \xi_y v + \xi_z w)}_{U}u_\xi
+   + \underbrace{\qty(\eta_x u + \eta_y v + \eta_z w)}_{V}u_\eta \notag\\
+  &\quad + \underbrace{\qty(\zeta_x u + \zeta_y v + \zeta_z w)}_{W}u_\zeta
+\end{align}
+$u_\xi$ でくくった係数 $U$ は，速度ベクトルの $\grad\xi$ 方向の成分で，
+1ステップあたりに $\xi$ 方向に何格子進むかを表す（反変速度）。
+コードの \texttt{ucon}，\texttt{vcon}，\texttt{wcon} であり，前のステップの速度 $u^n,v^n,w^n$（\texttt{u2} など）で計算する。
 \begin{equation}
-  U u_\xi \approx U\frac{u_{i+1}-u_{i-1}}{2} - |U|\qty(\frac{u_{i+1}+u_{i-1}}{2} - u_i) + U\Delta_{\mathrm{TVD}}
-  \label{eq:fs-conv}
+  U = \xi_x u^n + \xi_y v^n + \xi_z w^n,\quad
+  V = \eta_x u^n + \eta_y v^n + \eta_z w^n,\quad
+  W = \zeta_x u^n + \zeta_y v^n + \zeta_z w^n
+  \label{eq:fs-contra}
 \end{equation}
-と書ける。最初の2項が1次精度風上差分（$|U|u_i$ が対角），
-最後の項が2次精度への補正（風上側の MUSCL 再構成\cite{vanleer1979}，van Leer の制限関数\cite{vanleer1974}）である。
-補正は $\pm2$ の点がある所だけで加える。
+（保存形の反変速度 $(\xi_x u + \xi_y v + \xi_z w)/J$ とは違い，$J$ では割らない。本ソルバは非保存形の差分法である。）
+$v,w$ の式の対流項も同様に $U v_\xi + V v_\eta + W v_\zeta$，$U w_\xi + V w_\eta + W w_\zeta$ となる。
 
-\placecode{fortran}{ch3/nsv_conv.f}{$u$ の対流項と粘性項（$v,w$ も同じ形）}{lst:fs-conv}
+\subsection{1次風上差分を中心差分と2階差分で書く}\label{sec:fs-upwind}
+$\xi$ 方向の項 $U u_\xi$ を例に，1次風上差分をコードの形に変形する。
+
+\paragraph{(1) 使う2つの量}
+点 $i$ の両隣の値 $u_{i+1}$，$u_{i-1}$ から，次の2つを作る。
+\begin{equation}
+  u_{\xi-} = \underbrace{\frac{u_{i+1}-u_{i-1}}{2}}_{\texttt{uem}},\qquad
+  u_{\xi+} = \underbrace{\frac{u_{i+1}+u_{i-1}}{2}}_{\texttt{uep}}
+\end{equation}
+$u_{\xi-}$ は中心差分による1階微分（名前の \texttt{m} は minus），
+$u_{\xi+}$ は両隣の平均（\texttt{p} は plus）である。
+この2つを足したり引いたりすると，片側の点が取り出せる。
+\begin{equation}
+  u_{i+1} = u_{\xi+} + u_{\xi-},\qquad u_{i-1} = u_{\xi+} - u_{\xi-}
+\end{equation}
+
+\paragraph{(2) 1次風上差分}
+流れの来る側（上流）の点との差をとる。$U>0$ なら流れは $i-1$ の側から来るので左の点，$U<0$ なら右の点を使う。
+\begin{equation}
+  U u_\xi \approx
+  \begin{cases}
+    U\qty(u_i - u_{i-1}), & U \ge 0,\\
+    U\qty(u_{i+1} - u_i), & U < 0.
+  \end{cases}
+\end{equation}
+
+\paragraph{(3) (1) の量で書き換える}
+(1) の $u_{i-1} = u_{\xi+} - u_{\xi-}$，$u_{i+1} = u_{\xi+} + u_{\xi-}$ を代入する。
+\begin{align}
+  U \ge 0:&\quad U\qty(u_i - u_{\xi+} + u_{\xi-}) = U u_{\xi-} - U\qty(u_{\xi+} - u_i), \\
+  U < 0:&\quad U\qty(u_{\xi+} + u_{\xi-} - u_i) = U u_{\xi-} + U\qty(u_{\xi+} - u_i).
+\end{align}
+
+\paragraph{(4) 2つの場合を1つの式にする}
+$U\ge0$ のとき $U = |U|$，$U<0$ のとき $U = -|U|$ なので，第2項はどちらの場合も $-|U|\qty(u_{\xi+} - u_i)$ と書ける。
+\begin{equation}
+  U u_\xi \approx U u_{\xi-} - |U|\qty(u_{\xi+} - u_i)
+  = \underbrace{U u_{\xi-} - |U|u_{\xi+}}_{B_1\text{ へ}} + \underbrace{|U|}_{A_1\text{ へ}}u_i
+\end{equation}
+
+\paragraph{(5) 式の意味}
+$u_{\xi+} - u_i = (u_{i+1}-2u_i+u_{i-1})/2$ なので，
+\begin{equation}
+  U u_\xi \approx \underbrace{U\frac{u_{i+1}-u_{i-1}}{2}}_{\text{中心差分}}
+  \underbrace{- \frac{|U|}{2}\qty(u_{i+1}-2u_i+u_{i-1})}_{\text{数値拡散}}
+\end{equation}
+である。1次風上差分は，中心差分に係数 $|U|/2$ の拡散（2階差分）を加えたものに等しい。
+この数値拡散が計算を安定にする一方で，解をなまらせる。次の TVD 補正でこれを減らす。
+
+\paragraph{(6) 3方向を足す}
+$\eta,\zeta$ 方向も同じなので，対流項は
+\begin{multline}
+  U u_\xi + V u_\eta + W u_\zeta \approx
+  \underbrace{\qty(|U|+|V|+|W|)}_{A_1\ (\texttt{u\_a1})}u_{i,j,k} \\
+  + \underbrace{U u_{\xi-} - |U|u_{\xi+} + V u_{\eta-} - |V|u_{\eta+} + W u_{\zeta-} - |W|u_{\zeta+}}_{B_1\ (\texttt{u\_b1})} \\
+  + U\Delta^{\mathrm{TVD}}_\xi + V\Delta^{\mathrm{TVD}}_\eta + W\Delta^{\mathrm{TVD}}_\zeta
+  \label{eq:fs-conv}
+\end{multline}
+となる。最後の3項は次の TVD 補正で，$B_1$ に加える。
+$A_1$ は $v,w$ の式でも同じ値である（\texttt{v\_a1}，\texttt{w\_a1}）。
+
+\placecode{fortran}{ch3/nsv_conv.f}{$u$ の対流項（$v,w$ も同じ形）}{lst:fs-conv}
+
+\subsection{TVD 補正（MUSCL，van Leer の制限関数）}
+1次風上差分は，格子の境界（$i\pm\frac12$）での値を「上流側の点の値」としたものと見なせる：
+$U\ge0$ なら $U u_\xi \approx U(u_{i+1/2} - u_{i-1/2})$ で $u_{i+1/2} = u_i$，$u_{i-1/2} = u_{i-1}$。
+MUSCL 法\cite{vanleer1979}では，境界の値を上流側の点から勾配を使って外挿して2次精度にする。
+勾配には，振動を起こさないように制限をかけた
+\begin{equation}
+  s(a,b) =
+  \begin{cases}
+    \dfrac{2ab}{a+b}, & ab > 0,\\[1.5ex]
+    0, & ab \le 0
+  \end{cases}
+  \qquad(\text{van Leer の制限関数\cite{vanleer1974}，コードの \texttt{slope}})
+\end{equation}
+を用いる。$a,b$ は左右の片側差分で，符号が逆（極値）なら勾配を 0 にして1次精度に戻す。
+
+$U \ge 0$ のとき，境界の値は
+\begin{gather}
+  u_{i+1/2} = u_i + \frac12 s\qty(u_{i+1}-u_i,\ u_i-u_{i-1}),\\
+  u_{i-1/2} = u_{i-1} + \frac12 s\qty(u_i-u_{i-1},\ u_{i-1}-u_{i-2})
+\end{gather}
+なので，
+\begin{multline}
+  U\qty(u_{i+1/2}-u_{i-1/2})
+  = \underbrace{U\qty(u_i-u_{i-1})}_{\text{1次風上差分}} \\
+  + U\underbrace{\frac12\qty{s\qty(u_{i+1}-u_i,\ u_i-u_{i-1}) - s\qty(u_i-u_{i-1},\ u_{i-1}-u_{i-2})}}_{\Delta^{\mathrm{TVD}}_\xi\ (\texttt{tvdc})}
+\end{multline}
+となる。$U < 0$ のときは上流が右側なので
+\begin{gather}
+  u_{i+1/2} = u_{i+1} - \frac12 s\qty(u_{i+1}-u_i,\ u_{i+2}-u_{i+1}),\\
+  u_{i-1/2} = u_i - \frac12 s\qty(u_i-u_{i-1},\ u_{i+1}-u_i),
+\end{gather}
+\begin{equation}
+  \Delta^{\mathrm{TVD}}_\xi = -\frac12\qty{s\qty(u_{i+1}-u_i,\ u_{i+2}-u_{i+1}) - s\qty(u_i-u_{i-1},\ u_{i+1}-u_i)}
+\end{equation}
+である。補正には $i\pm2$ の点が要るので，$3\le i\le i_{\max}-2$ の点だけで加える
+（$j,k$ 方向も同様。入力で1次精度のままにすることもできる）。
+
 \placecode{fortran}{ch3/tvdc.f}{制限関数（van Leer）と TVD 補正}{lst:fs-tvd}
 
 \subsection{粘性項}
-\cref{eq:laplacian3d} を中心差分で書き，
-$f_{\xi\xi} = 2\qty(\frac{f_{i+1}+f_{i-1}}{2} - f_i)$ の $-2\alpha_1 f_i$ を対角に回す。
-交差微分は4点の差 $f_{\xi\eta} \approx (f_{i+1,j+1} - f_{i+1,j-1} - f_{i-1,j+1} + f_{i-1,j-1})/4$ で評価する。
+粘性項 $\nu_{\mathrm{eff}}\times(\text{ラプラシアン})$ は \cref{eq:fs-lap-discrete} そのものである。
+$u_{i,j,k}$ の係数 $A_2 = -2(\alpha_1+\alpha_2+\alpha_3)$ は $v,w$ の式でも同じ値で，
+$B_2$ は $u$ を $v,w$ に置き換えたもの（\texttt{v\_b2}，\texttt{w\_b2}）である。
 
-\subsection{レイノルズ応力と圧力勾配}
-$\nut\laplacian u$ は粘性項に含め（$\nu_{\mathrm{eff}}$），
-残りの $\grad\nut\cdot(\grad u + \partial\uvec/\partial x)$ を $B_3$ で加える。
-圧力勾配は前のステップの $p^n$ を中心差分で用いる（増分形，\cref{sec:fs-pressure}）。
-流入速度は，静止からの計算では加速時間 $t_{\mathrm{act}}$ の間に
-$U_\infty = \frac12(1-\cos\pi t/t_{\mathrm{act}})$ で 0 から 1 まで上げる。
+\placecode{fortran}{ch3/nsv_visc.f}{粘性項（ラプラシアン）}{lst:fs-visc}
+
+\subsection{レイノルズ応力の残りの項}
+\cref{eq:fs-u,eq:fs-v,eq:fs-w} の $\nut$ の勾配の項を $B_3$ とする。
+\begin{equation}
+\begin{aligned}
+  B_3^u &= \nu_{t,x}\,2u_x + \nu_{t,y}\qty(u_y+v_x) + \nu_{t,z}\qty(u_z+w_x),\\
+  B_3^v &= \nu_{t,x}\qty(v_x+u_y) + \nu_{t,y}\,2v_y + \nu_{t,z}\qty(v_z+w_y),\\
+  B_3^w &= \nu_{t,x}\qty(w_x+u_z) + \nu_{t,y}\qty(w_y+v_z) + \nu_{t,z}\,2w_z
+\end{aligned}
+\label{eq:fs-b3}
+\end{equation}
+ここで $u_x = \partial u/\partial x$ などは \cref{eq:chain3d} で，
+\begin{equation}
+  u_x = \xi_x u_{\xi-} + \eta_x u_{\eta-} + \zeta_x u_{\zeta-}\ (\texttt{ux}),\quad
+  u_y = \xi_y u_{\xi-} + \eta_y u_{\eta-} + \zeta_y u_{\zeta-}\ (\texttt{uy}),\quad\dots
+\end{equation}
+$\nut$ の微分も同じく
+\begin{equation}
+  \nu_{t,x} = \xi_x\underbrace{\frac{\nu_{t,i+1}-\nu_{t,i-1}}{2}}_{\texttt{ute}}
+            + \eta_x\underbrace{\frac{\nu_{t,j+1}-\nu_{t,j-1}}{2}}_{\texttt{uth}}
+            + \zeta_x\underbrace{\frac{\nu_{t,k+1}-\nu_{t,k-1}}{2}}_{\texttt{uts}}\ (\texttt{utx}),\quad\dots
+\end{equation}
+と計算する。乱流モデルを使わないときは $\nut=0$，$B_3=0$ である。
+
+\placecode{fortran}{ch3/nsv_rey.f}{レイノルズ応力の項}{lst:fs-rey}
+
+\subsection{圧力勾配項}
+圧力勾配は，前のステップの圧力 $p^n$ を使って連鎖律で計算し，$B_1$ に加える。
+\begin{equation}
+\begin{aligned}
+  \pdv{p}{x} &\approx \xi_x\underbrace{\frac{p_{i+1}-p_{i-1}}{2}}_{\texttt{pe}} + \eta_x\underbrace{\frac{p_{j+1}-p_{j-1}}{2}}_{\texttt{ph}} + \zeta_x\underbrace{\frac{p_{k+1}-p_{k-1}}{2}}_{\texttt{ps}}
+  &&\to B_1^u,\\
+  \pdv{p}{y} &\approx \xi_y\,\texttt{pe} + \eta_y\,\texttt{ph} + \zeta_y\,\texttt{ps} &&\to B_1^v,\\
+  \pdv{p}{z} &\approx \xi_z\,\texttt{pe} + \eta_z\,\texttt{ph} + \zeta_z\,\texttt{ps} &&\to B_1^w
+\end{aligned}
+\end{equation}
+$p^n$ を入れておくのが増分形のフラクショナルステップ法の要点である（\cref{sec:fs-pressure}）。
+
+\subsection{更新式と緩和}
+\cref{eq:fs-predict} の値と今の値の差を $\delta u$ とし，緩和係数 $a_{cu}$（標準 0.5）を掛けて更新する。
+\begin{equation}
+  \delta u = \underbrace{\frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u + B_3^u)\Dt}{1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}}_{\text{\cref{eq:fs-predict}}} - u^{(m)}_{i,j,k}\ (\texttt{spu}),\qquad
+  u^{(m+1)}_{i,j,k} = u^{(m)}_{i,j,k} + a_{cu}\,\delta u
+\end{equation}
+$u^{(m)}$ は反復の途中の値である。これを領域の前から後ろ（$i,j,k$ の増える向き），
+後ろから前の2回の掃引で行い，これを $m_v$ 回（標準 1）繰り返す。掃引のたびに境界条件を与える。
+$B$ の中の隣の点の値は，すでに更新した点は更新後の値を使う（点 Gauss--Seidel 法）。
+一方，$A_1$ と反変速度 $U,V,W$ は前のステップの $u^n$ で計算したものを使い続ける。
+定常解を求めるので，時間精度よりも安定に進むことを優先した作り（対角を陰的にした擬似時間進行）である。
+
+\placecode{fortran}{ch3/nsv_update.f}{圧力項と仮の速度の更新}{lst:fs-update}
 
 % ---------------------------------------------------------------------
-\section{圧力方程式と速度の補正}\label{sec:fs-pressure}
+\section{圧力方程式}\label{sec:fs-pressure}
 \subsection{増分形のフラクショナルステップ法}
-フラクショナルステップ法\cite{chorin1968,kim1985}では，
-仮の速度 $\uvec^*$ は連続の式を満たさない。次の圧力 $p^{n+1}$ と補正した速度を
+前節の仮の速度 $u^*,v^*,w^*$ は，前のステップの圧力 $p^n$ で計算したもので，連続の式を満たさない。
+本当に必要なのは新しい圧力 $p^{n+1}$ の勾配なので，その差
 \begin{equation}
-  \uvec^{n+1} = \uvec^* - \Dt\grad\qty(p^{n+1}-p^n),\qquad \div{\uvec^{n+1}} = 0
+  p' = p^{n+1} - p^n
 \end{equation}
-で定めると，$p^{n+1}$ に関するポアソン方程式
+（圧力の増分，コードの \texttt{pinc}）の勾配の分だけ速度を補正する
+（フラクショナルステップ法\cite{chorin1968,kim1985}）。
 \begin{equation}
-  L p^{n+1} = \frac{\div{\uvec^*}}{\Dt} + L p^n
-  + c_{rc}\sum_{d}\alpha_d\qty[\frac14\qty(p_{+2}-2p_0+p_{-2}) - \qty(p_{+1}-2p_0+p_{-1})]
+  u^{n+1} = u^* - \Dt\pdv{p'}{x},\qquad
+  v^{n+1} = v^* - \Dt\pdv{p'}{y},\qquad
+  w^{n+1} = w^* - \Dt\pdv{p'}{z}
+  \label{eq:fs-correct}
+\end{equation}
+補正後の速度は連続の式を満たさなければならない。3つの式をそれぞれ $x,y,z$ で微分して足すと
+\begin{equation}
+  \underbrace{\pdv{u^{n+1}}{x} + \pdv{v^{n+1}}{y} + \pdv{w^{n+1}}{z}}_{=0}
+  = \underbrace{\pdv{u^*}{x} + \pdv{v^*}{y} + \pdv{w^*}{z}}_{D^*}
+  - \Dt\qty(\pdv[2]{p'}{x} + \pdv[2]{p'}{y} + \pdv[2]{p'}{z})
+\end{equation}
+となるので，$p'$ のポアソン方程式
+\begin{equation}
+  \pdv[2]{p'}{x} + \pdv[2]{p'}{y} + \pdv[2]{p'}{z} = \frac{D^*}{\Dt}
+\end{equation}
+を得る。コードでは増分 $p'$ ではなく $p^{n+1}$（未知数 $q$，配列 \texttt{qp}）を解く。
+$p' = q - p^n$ を代入し，$p^n$ の項を右辺に移すと
+\begin{equation}
+  \pdv[2]{q}{x} + \pdv[2]{q}{y} + \pdv[2]{q}{z}
+  = \frac{D^*}{\Dt} + \pdv[2]{p^n}{x} + \pdv[2]{p^n}{y} + \pdv[2]{p^n}{z}
+\end{equation}
+となる。左辺と右辺第2項のラプラシアンを \cref{eq:fs-lap-discrete} と同じ差分式 $L$ で書くと
+\begin{equation}
+  L q = \frac{D^*}{\Dt} + L p^n
+\end{equation}
+である。
+
+\paragraph{増分形にする理由}
+定常状態に達すると $p^{n+1}=p^n$，すなわち $p'=0$ となり，\cref{eq:fs-correct} の補正は 0 になる。
+このとき $u^{n+1}=u^*=u^n$ であり，\cref{eq:fs-AB} は
+「対流項 $+$ 圧力勾配 $=$ 粘性項 $+$ レイノルズ応力」という定常の運動方程式そのものになる。
+したがって定常解は，時間刻み $\Dt$，緩和係数 $a_{cu}$，陰的に扱った対角（\texttt{uden}）の取り方に依存しない。
+圧力を毎ステップ新しく解く非増分形では，定常解がこれらに依存してしまう
+（ポアズイユ流で試すと，圧力勾配が $a_{cu}=0.5$ で $-0.065$，$a_{cu}=1$ で $-0.104$ となり，
+厳密解 $-0.12$ に一致しなかった）。
+
+\subsection{右辺の差分式}
+\paragraph{仮の速度の発散 $D^*$}
+連鎖律 \cref{eq:chain3d} で
+\begin{equation}
+\begin{aligned}
+  D^* = {}& \xi_x\underbrace{\frac{u^*_{i+1}-u^*_{i-1}}{2}}_{\texttt{ue}} + \eta_x\underbrace{\frac{u^*_{j+1}-u^*_{j-1}}{2}}_{\texttt{uh}} + \zeta_x\underbrace{\frac{u^*_{k+1}-u^*_{k-1}}{2}}_{\texttt{us}} \\
+  &+ \xi_y\,\texttt{ve} + \eta_y\,\texttt{vh} + \zeta_y\,\texttt{vs}
+   + \xi_z\,\texttt{we} + \eta_z\,\texttt{wh} + \zeta_z\,\texttt{ws}
+\end{aligned}
+\end{equation}
+とし（\texttt{div}），$1/\Dt$（\texttt{ddt}）を掛けて右辺 \texttt{dp} に入れる。
+
+\paragraph{$L p^n$}
+\cref{eq:fs-lap-discrete} の $u$ を $p^n$ に置き換えて
+\begin{multline}
+  L p^n = -2\qty(\alpha_1+\alpha_2+\alpha_3)p^n_{i,j,k} \\
+  + 2\qty(\alpha_1 p_{\xi+} + \alpha_2 p_{\eta+} + \alpha_3 p_{\zeta+}
+  + \beta_1 p_{\xi\eta} + \beta_2 p_{\eta\zeta} + \beta_3 p_{\zeta\xi}) \\
+  + \gamma_1 p_{\xi-} + \gamma_2 p_{\eta-} + \gamma_3 p_{\zeta-}
+\end{multline}
+（\texttt{pep}，\texttt{peh}，\texttt{pem} など）を \texttt{dp} に加える。
+
+\subsection{Rhie--Chow 型の項}
+\paragraph{1点おきの振動}
+\cref{eq:fs-correct} の補正では圧力勾配を中心差分 $(p'_{i+1}-p'_{i-1})/2$ で計算する。
+一次元の等間隔格子で，この勾配で補正した速度の発散を，同じ中心差分で計算すると
+\begin{equation}
+  \frac12\qty(\frac{p'_{i+2}-p'_{i}}{2} - \frac{p'_{i}-p'_{i-2}}{2})
+  = \frac{p'_{i+2}-2p'_i+p'_{i-2}}{4}
+\end{equation}
+となり，1つおきの点だけを使う「幅の広い」2階差分になる。
+1点おきに符号の変わる圧力 $p_i = A(-1)^i$ を入れると，
+$(p_{i+1}-p_{i-1})/2 = 0$，$(p_{i+2}-2p_i+p_{i-2})/4 = 0$ となって，勾配にも発散にも現れない。
+つまり，この振動（チェッカーボード）は速度に影響せず，圧力の式でも直されない。
+一方，$L$ は隣の点を使う「幅の狭い」2階差分 $p_{i+1}-2p_i+p_{i-1}$ なので，振動に $-4A(-1)^i$ と反応する。
+
+\paragraph{補正の項}
+そこで，右辺の $L p^n$ の各方向の幅の狭い2階差分の一部を，幅の広いものに置き換える項を加える（Rhie--Chow\cite{rhie1983} 型）。
+\begin{equation}
+  \alpha_1\,c_{rc}\qty[\frac{p^n_{i+2}-2p^n_i+p^n_{i-2}}{4} - \qty(p^n_{i+1}-2p^n_i+p^n_{i-1})]
+  \qquad(c_{rc}=0.02，\ 3\le i\le i_{\max}-2)
+\end{equation}
+$\eta,\zeta$ 方向も同様に $\alpha_2,\alpha_3$ を掛けて加える。両隣の点の外に点がない境界の隣（$i=2$ など）では加えない。
+括弧の中を展開すると
+\begin{equation}
+  \frac{p_{i+2}-2p_i+p_{i-2}}{4} - \qty(p_{i+1}-2p_i+p_{i-1})
+  = \frac{p_{i+2}-4p_{i+1}+6p_i-4p_{i-1}+p_{i-2}}{4}
+\end{equation}
+で，4階差分の $1/4$ である。滑らかな圧力ではほぼ 0 で，1点おきの振動 $A(-1)^i$ に対しては $4A(-1)^i$ となる。
+このとき圧力の式は $L p' = 4c_{rc}\alpha_1 A(-1)^i$，$L p' = -4\alpha_1 p'$ なので $p' = -c_{rc}A(-1)^i$ となり，
+1ステップごとに振動の振幅が $c_{rc}$ の割合で減る。
+
+以上をまとめると，解く圧力の式は
+\begin{equation}
+  \boxed{\;
+  \begin{aligned}
+  L q = {}& \frac{D^*}{\Dt} + L p^n \\
+  &+ c_{rc}\alpha_1\qty[\frac{p^n_{i+2}-2p^n_i+p^n_{i-2}}{4} - \qty(p^n_{i+1}-2p^n_i+p^n_{i-1})] \\
+  &+ (\eta,\zeta\ \text{方向も同様})
+  \end{aligned}\;}
   \label{eq:fs-poisson}
 \end{equation}
-を得る。$L$ は \cref{eq:laplacian3d} と同じ離散ラプラシアンである。
-増分形なので，定常になると補正が 0 になり，定常解が $\Dt$ や緩和係数に依存しない。
-最後の項は Rhie--Chow\cite{rhie1983} 型の補正（$c_{rc}=0.02$）で，
-中心差分の勾配には現れない1点おきの圧力振動（チェッカーボード）を抑える。
-水面（$k=1$）の圧力には，力学的条件 $p=h/\Fr^2$ をディリクレ条件として与える
-（水面のふたが効いている点は除く，\cref{sec:lid}）。
+である。右辺全体がコードの \texttt{dp} である。
+
+\subsection{水面の圧力}
+自由表面を計算するときは，水面 $k=1$ の圧力に力学的条件 \cref{eq:fs-cond-solver} を与える。
+\begin{equation}
+  q_{i,j,1} = \frac{h_{i,j}}{\Fr^2}\qquad(\texttt{qp(i,j,1)=h(i,j,1)*fdnsi})
+\end{equation}
+この値は反復中に変えない（ディリクレ条件）。水面のふたが効いている点は除く（\cref{sec:lid}）。
+
+\placecode{fortran}{ch3/pressure_rhs.f}{圧力の式の右辺（$D^*/\Dt$，$L p^n$，Rhie--Chow 型の項）}{lst:fs-prhs}
+
+% ---------------------------------------------------------------------
+\section{圧力の連立方程式の解き方}\label{sec:fs-sor}
+\cref{eq:fs-poisson} は，格子点の数だけ式がある連立1次方程式である。
+本節では，基本となる点 SOR 法から，ソルバで使っている線 SOR 法と TDMA までを説明する。
+
+\subsection{1つの点の式を書き出す}
+$L q$ の $\xi$ 方向の部分を，隣の点ごとにまとめ直す。
+\begin{align}
+  2\alpha_1 q_{\xi+} + \gamma_1 q_{\xi-} - 2\alpha_1 q_i
+  &= 2\alpha_1\frac{q_{i+1}+q_{i-1}}{2} + \gamma_1\frac{q_{i+1}-q_{i-1}}{2} - 2\alpha_1 q_i \notag\\
+  &= \underbrace{\qty(\alpha_1 + \frac{\gamma_1}{2})}_{a_E}q_{i+1}
+   + \underbrace{\qty(\alpha_1 - \frac{\gamma_1}{2})}_{a_W}q_{i-1} - 2\alpha_1 q_i
+\end{align}
+$\eta$ 方向，$\zeta$ 方向も同じで，
+\begin{equation}
+  a_N = \alpha_2 + \frac{\gamma_2}{2},\quad
+  a_S = \alpha_2 - \frac{\gamma_2}{2},\quad
+  a_T = \alpha_3 + \frac{\gamma_3}{2},\quad
+  a_B = \alpha_3 - \frac{\gamma_3}{2}
+\end{equation}
+である。まとめると，点 $(i,j,k)$ の式は
+\begin{multline}
+  \underbrace{-2(\alpha_1+\alpha_2+\alpha_3)}_{a_P}q_{i,j,k}
+  + a_E q_{i+1} + a_W q_{i-1} + a_N q_{j+1} + a_S q_{j-1} + a_T q_{k+1} + a_B q_{k-1} \\
+  + 2\qty(\beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi}) = r_{i,j,k}
+  \label{eq:fs-point}
+\end{multline}
+となる（$r$ は \cref{eq:fs-poisson} の右辺，配列 \texttt{dp}）。
+未知数 $q$ は内部の点の数（標準の格子で $95\times31\times25 = 73{,}625$ 個）ある。
+これを消去法でまとめて解くのは計算量が大きすぎるので，反復法で解く。
+
+\subsection{点 SOR 法}
+1つの点の式を，その点の値 $q_{i,j,k}$ について解く。隣の点の値は「今わかっている値」を使う。
+\begin{gather}
+  q^{\mathrm{GS}}_{i,j,k} = \frac{r_{i,j,k} - \Sigma}{a_P},\\
+  \Sigma = a_E q_{i+1} + a_W q_{i-1} + a_N q_{j+1} + a_S q_{j-1} + a_T q_{k+1} + a_B q_{k-1} + 2\beta_1 q_{\xi\eta} + \cdots
+\end{gather}
+隣の値に前の反復の値だけを使うのが Jacobi 法，すでに更新した隣の点（前進掃引なら $i-1,j-1,k-1$ の側）は
+更新後の値を使うのが Gauss--Seidel 法（GS）である。上の $q^{\mathrm{GS}}$ は後者である。
+GS で求めた変化量を $\omega$ 倍して更新するのが SOR（逐次過緩和）法である。
+\begin{equation}
+  q_{i,j,k} \leftarrow q_{i,j,k} + \omega\qty(q^{\mathrm{GS}}_{i,j,k} - q_{i,j,k})
+\end{equation}
+$\omega=1$ なら GS と同じで，$1<\omega<2$ で収束が速くなることがある。
+これを全部の点について順に行うのが1回の掃引で，前進と後退の掃引を何回も繰り返すと，すべての点の式が少しずつ満たされていく。
+
+\subsection{この格子で点 SOR 法が使えない理由}
+船体のすぐ横の格子は，壁に垂直な $j$ 方向にだけ極端に薄くなっている（境界層を解くため）。
+標準の Wigley 船の格子で測ると\cref{tab:fs-aspect}のようになる。
+
+\begin{table}[htbp]
+  \centering
+  \caption{壁の隣の格子の幅と縦横比（Wigley 船，標準の格子）}\label{tab:fs-aspect}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}\toprule
+    場所 & \shortstack{$j$ 方向の幅\\（壁の隣）} & \shortstack{$i$ 方向\\の幅} & \shortstack{$k$ 方向\\の幅} & \shortstack{縦横比\\$\Delta x/\Delta y$} \\\midrule
+    船体中央（$i=42,k=5$） & $1.1\times10^{-5}$ & $2.6\times10^{-2}$ & $7.4\times10^{-3}$ & 約 2300 \\
+    船首寄り（$i=30,k=8$） & $1.2\times10^{-5}$ & $2.4\times10^{-2}$ & $6.7\times10^{-3}$ & 約 2100 \\
+    船尾寄り（$i=60,k=3$） & $1.2\times10^{-5}$ & $1.2\times10^{-2}$ & $5.6\times10^{-3}$ & 約 1000 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+$\alpha_1 = \xi_x^2+\cdots$ は $1/(\Delta x)^2$ 程度，$\alpha_2$ は $1/(\Delta y)^2$ 程度の大きさなので，
+\begin{equation}
+  \frac{\alpha_2}{\alpha_1} \approx \qty(\frac{\Delta x}{\Delta y})^2 \approx 2300^2 \approx 5\times10^6
+\end{equation}
+である。つまり壁の近くでは，1つの点の式はほとんど $j$ 方向の隣の2点（$q_{j-1},q_{j+1}$）だけで決まり，
+$i,k$ 方向の隣の影響は100万分の1程度しかない。
+
+点 SOR 法は，1回の掃引で「隣の点の値を少し取り込む」ことしかしない。
+$j$ 方向に並んだ31個の点の値は互いに強く結びついているので，全部がそろうまでに，
+値の情報が $j=1$（船体）から $j=j_{\max}$（外側の境界）まで何往復もする必要がある。
+31点の一次元の問題を点ごとの反復で解くと，数百回以上の反復が要る（GS では点の数の2乗程度）。
+毎ステップの反復回数（標準4回）では，とても足りない。
+試験の結果（Wigley 船，300 ステップ後）を\cref{tab:fs-sor-test}に示す。
+
+\begin{table}[htbp]
+  \centering
+  \caption{点 SOR 法と線 SOR 法の比較（Wigley 船，300 ステップ後。発散・残差は小さいほど良い）}\label{tab:fs-sor-test}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}\toprule
+    解法 & \shortstack{反復回数\\/ステップ} & $\omega$ & \shortstack{速度の\\発散 rms} & \shortstack{圧力の式\\の残差} & \shortstack{計算時間\\（目安）} \\\midrule
+    線 SOR 法 & 4 & 1.0 & 0.59 & $4.7\times10^2$ & 1 倍 \\
+    点 SOR 法 & 4 & 1.0 & 238 & $2.3\times10^6$ & 約 1.5～2 倍 \\
+    点 SOR 法 & 20 & 1.8 & 22.7 & $2.3\times10^5$ & 約 2～3 倍 \\
+    点 SOR 法 & 50 & 1.8 & 9.5 & $9.0\times10^4$ & 約 3～5 倍 \\
+    点 SOR 法 & 200 & 1.9 & 4.3 & $2.2\times10^4$ & 約 10～14 倍 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+点 SOR 法は反復を50倍（200回）にしても，速度の発散が線 SOR 法の7倍残り，計算時間は10倍以上かかった。
+点 SOR 法では，この格子で連続の式を満たせない。
+
+\paragraph{$i$ 方向の格子を増やせば点 SOR 法で解けるか}
+ほとんど効果はない。理由は2つある。
+\begin{enumerate}
+  \item 縦横比はあまり変わらない：$i$ 方向の点を2倍にすると $\Delta x$ は半分になり，$\alpha_2/\alpha_1$ は $1/4$ になる。
+        それでも $5\times10^6\to1.3\times10^6$ で，$j$ 方向の結びつきが $i$ 方向より100万倍強いことは変わらない。
+        点 SOR 法が使える程度（比が10～100程度）にするには，$\Delta x$ を $\Delta y$ と同じくらい（$10^{-5}$，$i$ 方向に10万点）にする必要があり，現実的でない。
+  \item 遅い原因は $j$ 方向の点の数：比が大きいとき，点 SOR 法は「$j$ 方向の1本の線の上の一次元の問題」をほぼ別々に，点ごとの反復で解いていることになる。
+        その収束に必要な反復回数は，$j$ 方向の点の数（31）と，その線の上での係数の大きな変化（壁の隣で $\alpha_2\sim10^{10}$，外側で $\sim10^2$）で決まり，$i$ 方向の点を増やしても変わらない。
+\end{enumerate}
+逆に，壁の隣の $\Delta y$ を大きくする（$y^+$ を大きくする）と比は小さくなるが，
+境界層を解けなくなるので，壁まで解く Baldwin--Lomax モデルとは合わない。
+このため，$j$ 方向の1本の線をまとめて正確に解く線 SOR 法が，この格子に合った解き方である。
 
 \subsection{線 SOR 法}
-船体近くの格子は $j$ 方向に非常に細かい（壁の第1格子が $1\sim3\times10^{-6}L$，縦横比 1000 以上）ため，
-点ごとの SOR 法では収束しない。
-そこで $j$ 方向の線（船体から外へ向かう線）を1本ずつ取り出し，その線上の未知数を同時に解く。
-線上の式は
+点 SOR 法が1点ずつ解くのに対して，線 SOR 法は $j$ 方向に並んだ1列（線）の点をまとめて解く。
+結びつきの強い $j$ 方向は1回で完全に解いてしまい，結びつきの弱い $i,k$ 方向は，点 SOR 法と同じく「今わかっている値」を使って反復する。
+
+$(i,k)$ を固定した1列について，\cref{eq:fs-point} を $q_{j-1},q_j,q_{j+1}$ の項（未知）と，それ以外（既知として扱う）に分ける。
 \begin{equation}
-  a_j q_{j-1} + b_j q_j + c_j q_{j+1} = r_j,\qquad
-  a_j = \alpha_2 - \frac12\gamma_2,\quad b_j = -2(\alpha_1+\alpha_2+\alpha_3),\quad c_j = \alpha_2 + \frac12\gamma_2
+  \underbrace{a_S}_{a_j}q_{j-1} + \underbrace{a_P}_{b_j}q_j + \underbrace{a_N}_{c_j}q_{j+1}
+  = r_j - \mathrm{rest}_j,
 \end{equation}
-であり，$i,k$ 方向の隣接点と交差微分の項は最新の値で右辺 $r_j$ に移す（Gauss--Seidel）。
-両端は，基準の箱（$p=0$ のディリクレ条件）でなければノイマン条件とする。
-この三重対角行列を Thomas 法（前進消去・後退代入）で解き，緩和係数 $a_{cp}$（標準 1）で更新する。
-前から後ろ，後ろから前の2回の掃引を1組として，$m_p$ 組（標準 4）繰り返す。
+\begin{equation}
+  \mathrm{rest}_j = a_E q_{i+1} + a_W q_{i-1} + a_T q_{k+1} + a_B q_{k-1} + 2\beta_1 q_{\xi\eta} + 2\beta_2 q_{\eta\zeta} + 2\beta_3 q_{\zeta\xi}
+\end{equation}
+係数をコードの名前で書くと
+\begin{equation}
+\begin{aligned}
+  a_j &= \alpha_2 - \frac12\gamma_2\ (\texttt{aa}),\qquad
+  b_j = -2(\alpha_1+\alpha_2+\alpha_3)\ (\texttt{bb}),\qquad
+  c_j = \alpha_2 + \frac12\gamma_2\ (\texttt{cc}),\\
+  \mathrm{rest}_j &= 2\qty(\alpha_1 q_{\xi+} + \alpha_3 q_{\zeta+} + \beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi})
+  + \gamma_1 q_{\xi-} + \gamma_3 q_{\zeta-}\ (\texttt{rest})
+\end{aligned}
+\end{equation}
+である（$\mathrm{rest}_j$ の中の $2\alpha_1 q_{\xi+} + \gamma_1 q_{\xi-}$ は $a_E q_{i+1} + a_W q_{i-1}$ と同じもの）。
+$r'_j = r_j - \mathrm{rest}_j$（\texttt{rr}），$j_m = j_{\max}-1$ として $j=2\sim j_m$ の式を並べると，
+各式に未知数が3個（自分と両隣）しか出てこない連立方程式
+\begin{equation}
+  \mqty(b_2 & c_2 & & & \\ a_3 & b_3 & c_3 & & \\ & a_4 & b_4 & c_4 & \\ & & \ddots & \ddots & \ddots \\ & & & a_{j_m} & b_{j_m})
+  \mqty(q_2 \\ q_3 \\ q_4 \\ \vdots \\ q_{j_m})
+  = \mqty(r'_2 \\ r'_3 \\ r'_4 \\ \vdots \\ r'_{j_m})
+\end{equation}
+になる。行列で書くと対角線とその両隣だけに数がある形（三重対角行列）である。
 
-\placecode{fortran}{ch3/qpline.f}{線 SOR 法の1回の掃引}{lst:fs-qpline}
+\paragraph{両端の境界}
+$j=1$ の側では，式 $j=2$ に $q_1$ が現れる。
+\begin{itemize}
+  \item ノイマン条件 $q_1 = q_2$：$a_2q_1 + b_2q_2 = (a_2+b_2)q_2$ なので，$b_2 \leftarrow b_2 + a_2$，$a_2 \leftarrow 0$。
+  \item ディリクレ条件 $q_1 = 0$（圧力の基準の箱の中）：$a_2q_1 = 0$ なので，$a_2 \leftarrow 0$。
+\end{itemize}
+$j=j_{\max}$ の側も同様に $c_{j_m}$ を処理する。
 
-\subsection{速度の補正}
-解いた圧力で速度を $\uvec = \uvec^* - \Dt\grad p'$（$p' = p^{n+1}-p^n$）と補正し，$p$ を更新する。
+この三重対角の連立方程式を次の TDMA で解いて $q^{\mathrm{new}}_j$ を求め，点 SOR 法と同じ形で緩和する
+（$a_{cp}$：圧力の緩和係数，標準 1.0）。
+\begin{equation}
+  q_j \leftarrow q_j + a_{cp}\qty(q^{\mathrm{new}}_j - q_j)
+\end{equation}
+これを全部の $(i,k)$ の列について順に行い（前進・後退），この組を $m_p$ 回（標準4）繰り返す。
+各掃引の前に，境界の面の値を与え直す（\cref{sec:solver-bc}）。
+残差は更新前の値での $a_jq_{j-1}+b_jq_j+c_jq_{j+1}-r'_j$ の2乗和とする。
+線ごとに TDMA で解く線 SOR 法は，SIMPLE 法の教科書\cite{patankar1980}でも説明されている標準的な方法である。
+
+\subsection{TDMA（三重対角行列の消去法）}
+TDMA は特別な解法ではなく，ふつうの消去法（ガウスの消去法）を三重対角行列用に無駄を省いて書いたものである（Thomas 法ともいう）。
+未知数4個（$q_2\sim q_5$）の例で1段ずつ書く。
+\begin{align}
+  b_2q_2 + c_2q_3 &= r_2 && (1)\notag\\
+  a_3q_2 + b_3q_3 + c_3q_4 &= r_3 && (2)\notag\\
+  a_4q_3 + b_4q_4 + c_4q_5 &= r_4 && (3)\notag\\
+  a_5q_4 + b_5q_5 &= r_5 && (4)\notag
+\end{align}
+\paragraph{前進消去 1}式 (2) から $q_2$ を消す。式 (1) に $f = a_3/b_2$ を掛けて式 (2) から引くと
+\begin{equation*}
+  (b_3 - fc_2)q_3 + c_3q_4 = r_3 - fr_2
+  \quad\Longrightarrow\quad
+  b'_3q_3 + c_3q_4 = r'_3,
+\end{equation*}
+\begin{equation*}
+  \text{ただし}\ b'_3 = b_3 - fc_2,\quad r'_3 = r_3 - fr_2
+\end{equation*}
+\paragraph{前進消去 2}式 (3) から $q_3$ を消す。新しい式 (2) に $f = a_4/b'_3$ を掛けて引くと
+\begin{equation*}
+  b'_4q_4 + c_4q_5 = r'_4,\qquad b'_4 = b_4 - fc_3,\quad r'_4 = r_4 - fr'_3
+\end{equation*}
+\paragraph{前進消去 3}式 (4) から $q_4$ を消す（$f = a_5/b'_4$）。
+\begin{equation*}
+  b'_5q_5 = r'_5,\qquad b'_5 = b_5 - fc_4,\quad r'_5 = r_5 - fr'_4
+\end{equation*}
+最後の式には未知数が $q_5$ しか残っていない。
+\paragraph{後退代入}後ろから順に求める。
+\begin{equation*}
+  q_5 = \frac{r'_5}{b'_5},\qquad
+  q_4 = \frac{r'_4 - c_4q_5}{b'_4},\qquad
+  q_3 = \frac{r'_3 - c_3q_4}{b'_3},\qquad
+  q_2 = \frac{r_2 - c_2q_3}{b_2}
+\end{equation*}
+\paragraph{一般の形（$j=2\sim j_m$）}
+\begin{equation}
+\begin{aligned}
+  &\text{前進消去}\ (j=3,4,\dots,j_m)： &
+  f &= \frac{a_j}{b_{j-1}},\quad b_j \leftarrow b_j - fc_{j-1},\quad r_j \leftarrow r_j - fr_{j-1},\\
+  &\text{後退代入}： &
+  q_{j_m} &= \frac{r_{j_m}}{b_{j_m}},\quad q_j = \frac{r_j - c_jq_{j+1}}{b_j}\quad(j=j_m-1,\dots,3,2)
+\end{aligned}
+\label{eq:fs-tdma}
+\end{equation}
+ふつうの消去法は未知数 $N$ 個で $N^3$ に比例する計算が要るが，三重対角なら 0 の部分を飛ばせるので，計算は $N$ に比例するだけである。
+1列31点なら，点 SOR 法の1回分と同程度の計算量で，その列の式が厳密に解ける。
+途中で $b_j$ で割るので，$b_j$ が 0 に近づかないことが必要である。
+$|b_j| = 2(\alpha_1+\alpha_2+\alpha_3)$ は，$|\gamma_2|\le2\alpha_2$ ならば $|a_j|+|c_j| = 2\alpha_2$ より大きい（対角優位）ので，問題なく解ける。
+
+\placecode{fortran}{ch3/qpline.f}{線 SOR 法の1回の掃引（係数，境界，TDMA，緩和）}{lst:fs-qpline}
+
+% ---------------------------------------------------------------------
+\section{速度と圧力の補正}\label{sec:fs-correct}
+解いた $q$（$=p^{n+1}$）から増分 $p' = q - p^n$（\texttt{pinc}）を作り，\cref{eq:fs-correct} で速度を補正する。
+勾配は\cref{eq:chain3d} の連鎖律と中心差分で
+\begin{equation}
+\begin{aligned}
+  u^{n+1} &= u^* - \Dt\qty(\xi_x\frac{p'_{i+1}-p'_{i-1}}{2} + \eta_x\frac{p'_{j+1}-p'_{j-1}}{2} + \zeta_x\frac{p'_{k+1}-p'_{k-1}}{2}),\\
+  v^{n+1} &= v^* - \Dt\qty(\xi_y\frac{p'_{i+1}-p'_{i-1}}{2} + \eta_y\frac{p'_{j+1}-p'_{j-1}}{2} + \zeta_y\frac{p'_{k+1}-p'_{k-1}}{2}),\\
+  w^{n+1} &= w^* - \Dt\qty(\xi_z\frac{p'_{i+1}-p'_{i-1}}{2} + \eta_z\frac{p'_{j+1}-p'_{j-1}}{2} + \zeta_z\frac{p'_{k+1}-p'_{k-1}}{2})
+\end{aligned}
+\end{equation}
+とする（\texttt{pincex}，\texttt{pinchx}，\dots）。
+その後，内部の点で $p \leftarrow q$ として圧力を更新し，境界の値を与える。
+$q$ は $p^{n+1}$ を持ったまま残り，次のステップの反復の初期値になる。
+右辺の計算から補正までを $m_c$ 回（標準1）繰り返す。
 
 \placecode{fortran}{ch3/correct.f}{速度の補正と圧力の更新}{lst:fs-correct}
+
+\subsection{実装上の注意}
+\begin{itemize}
+  \item 反変速度 $U,V,W$ と $A_1$ は前のステップの $u^n$ で，$B$ の差分と TVD 補正は反復中の最新の値で計算する。
+        標準（$m_v=1$）では前進・後退の2回の掃引だけなので，$u^*$ は \cref{eq:fs-predict} の完全な解にはなっていない。
+        定常状態では $u^{n+1}=u^n$ なので，定常解には影響しない。
+  \item 線 SOR 法で陰的に解くのは $j$ 方向の3点だけである。交差微分 $\beta_1q_{\xi\eta}$，$\beta_2q_{\eta\zeta}$ は $j\pm1$ の点を含むが，前の反復の値で右辺に入れている。
+  \item 圧力の上下方向（$k$ 方向）に，1点おきの小さな振動（その場所の圧力の1割程度）が残ることがある。
+        増分形では一度入った振動が次のステップに持ち越されるためで，$c_{rc}=0.02$ では消しきれない。
+        速度はこの振動を感じないので，摩擦抵抗と波形への影響はほとんどない。
+        圧力抵抗は面要素の4隅の平均で積分するので（\cref{sec:resistance}），上下の振動はほぼ打ち消し合う。
+        ただし圧力の等高線図には縞が出る。
+\end{itemize}
+\memo{$k$ 方向の振動について，$c_{rc}$ を大きくしたときの結果を載せるか検討。}
 
 % ---------------------------------------------------------------------
 \section{Baldwin--Lomax 乱流モデル}\label{sec:bl}
 \subsection{渦粘性}
-RANS 方程式に現れるレイノルズ応力は，ブシネスクの渦粘性仮説により
-$-\overline{u_i'u_j'} = \nut\qty(\pdv*{\bar u_i}{x_j} + \pdv*{\bar u_j}{x_i}) - \frac23k\delta_{ij}$
-とモデル化する。Baldwin--Lomax モデル\cite{baldwin1978}は，
-輸送方程式を解かずに局所的な流れ場から $\nut$ を代数的に決める0方程式モデルである。
+RANS 方程式に現れるレイノルズ応力は，ブシネスクの渦粘性仮説（\cref{sec:rans}）で $\nut$ を使って表す。
+Baldwin--Lomax モデル\cite{baldwin1978}は，輸送方程式を解かずに，
+局所的な流れ場から $\nut$ を代数的に決める0方程式モデルである。
+$\nut$ は壁に近い内層と，外側の外層で別の式を使う。
+計算は $j=1$ の壁から外へ向かう各線（$i,k$ ごと）について行い，10 ステップごとに更新する。
 
-\subsection{モデル式}
-$j=1$ の壁から外へ向かう各線（$i,k$ ごと）で，
-壁からの距離 $y$（壁の法線への射影），渦度の大きさ $|\omega|$，
-摩擦速度 $u_\tau = \sqrt{\nu|u_2|/y_2}$（添字 2 は壁の隣の点），$y^+ = u_\tau y/\nu$ を求め，
+\subsection{壁からの距離}
+壁の点 $(i,1,k)$ で，壁に沿う2本の差分ベクトル
+\begin{equation}
+  \bm{t} = \bm{r}_{i+1,1,k} - \bm{r}_{i-1,1,k},\qquad
+  \bm{s} = \bm{r}_{i,1,k+1} - \bm{r}_{i,1,k-1}\qquad(\bm{r} = (x,y,z))
+\end{equation}
+の外積から，壁の単位法線ベクトルを作る。
+\begin{equation}
+  \bm{n} = \frac{\bm{t}\times\bm{s}}{|\bm{t}\times\bm{s}|},\qquad
+  \bm{t}\times\bm{s} = \qty(t_ys_z - t_zs_y,\ t_zs_x - t_xs_z,\ t_xs_y - t_ys_x)
+\end{equation}
+点 $(i,j,k)$ の壁からの距離は，壁の点からのベクトルを法線に射影した長さとする。
+\begin{equation}
+  y_j = \qty|(x_{i,j,k}-x_{i,1,k})n_x + (y_{i,j,k}-y_{i,1,k})n_y + (z_{i,j,k}-z_{i,1,k})n_z|
+\end{equation}
+（射影が 0 に近いときは，直線距離 $|\bm{r}_{i,j,k}-\bm{r}_{i,1,k}|$ を使う）。
+H 型格子では船底近くで $j$ 方向の格子線が壁に垂直でないので，直線距離を使うと壁からの距離を大きく見積もり，
+混合距離（$\nut\propto y^2$）と摩擦抵抗を過大にしてしまう。
+
+\subsection{摩擦速度と $y^+$}
+壁の隣の点（$j=2$）の速さ $|\uvec_2| = \sqrt{u_2^2+v_2^2+w_2^2}$ から，壁のせん断応力を $\nu|\uvec_2|/y_2$ と近似して
+\begin{equation}
+  u_\tau = \sqrt{\frac{\nu|\uvec_2|}{y_2}}\ (\texttt{tw}),\qquad
+  y^+_j = u_\tau\,y_j\,\Rey\ (\texttt{yp})
+\end{equation}
+とする（$\Rey = 1/\nu$）。
+
+\subsection{渦度の大きさ}
+渦度の3成分を連鎖律 \cref{eq:chain3d} で計算する。
+\begin{equation}
+  |\omega| = \sqrt{\qty(\pdv{u}{y}-\pdv{v}{x})^2 + \qty(\pdv{u}{z}-\pdv{w}{x})^2 + \qty(\pdv{w}{y}-\pdv{v}{z})^2}\ (\texttt{vol})
+\end{equation}
+ここで例えば
+\begin{equation}
+  \pdv{u}{y} = \xi_y u_{\xi-} + \eta_y u_{\eta-} + \zeta_y u_{\zeta-},\qquad
+  \pdv{v}{x} = \xi_x v_{\xi-} + \eta_x v_{\eta-} + \zeta_x v_{\zeta-}
+\end{equation}
+である。
+
+\subsection{外層の長さスケール}
+線の上で，次の関数 $F(y)$ の最大値 $F_{\max}$ と，その位置 $y_{\max}$ を探す。
+\begin{equation}
+  F(y_j) =
+  \begin{cases}
+    y_j|\omega_j|\qty(1 - e^{-y^+_j/A^+}), & \text{船体（滑りなし壁）の上の線},\\
+    y_j|\omega_j|, & \text{船体の外（中心面の上）の線}.
+  \end{cases}
+\end{equation}
+船体の外では壁がないので，壁による減衰 $(1-e^{-y^+/A^+})$ を掛けない。
+また，線の上の速さの最大と最小の差を
+\begin{equation}
+  U_{\mathrm{dif}} = \max_j|\uvec_j| - \min_j|\uvec_j|
+\end{equation}
+とする。これらから
+\begin{equation}
+  F_{\mathrm{wake}} = \min\qty(y_{\max}F_{\max},\ C_{wk}\frac{y_{\max}U_{\mathrm{dif}}^2}{F_{\max}}),\qquad
+  F_{\mathrm{Kleb}}(y) = \qty[1 + 5.5\qty(\frac{C_{\mathrm{Kleb}}\,y}{y_{\max}})^6]^{-1}
+\end{equation}
+を作る。$F_{\mathrm{Kleb}}$ は境界層の外縁で渦粘性を 0 に近づける間欠関数である。
+
+\subsection{内層と外層の渦粘性}
 \begin{align}
-  \nu_{t,\mathrm{in}} &= \qty[\kappa y\qty(1-e^{-y^+/A^+})]^2|\omega|, \\
-  \nu_{t,\mathrm{out}} &= K\,C_{cp}\,F_{\mathrm{wake}}\,F_{\mathrm{Kleb}}(y), \\
-  F(y) &= y|\omega|\qty(1-e^{-y^+/A^+}),\quad
-  F_{\mathrm{wake}} = \min\qty(y_{\max}F_{\max},\ C_{wk}\,y_{\max}\frac{U_{\mathrm{dif}}^2}{F_{\max}}),\\
-  F_{\mathrm{Kleb}}(y) &= \qty[1+5.5\qty(\frac{C_{\mathrm{Kleb}}\,y}{y_{\max}})^6]^{-1}
+  \nu_{t,\mathrm{in}}  &= \qty[\kappa\,y\qty(1 - e^{-y^+/A^+})]^2|\omega|, \\
+  \nu_{t,\mathrm{out}} &= K\,C_{cp}\,F_{\mathrm{wake}}\,F_{\mathrm{Kleb}}(y)
 \end{align}
-とする。$F_{\max}$ は $F(y)$ の最大値，$y_{\max}$ はその位置，$U_{\mathrm{dif}}$ は速度の最大と最小の差である。
-壁から外へ進み，内層の値が外層の値を初めて超えた所から外層の値に切り替える。
-計算は 10 ステップごとに行う。
-船体の外（中心面の上）では，壁に近いことによる減衰 $(1-e^{-y^+/A^+})$ を掛けない。
+内層は混合距離 $\kappa y$ に van Driest の減衰を掛けたもの，外層は境界層の厚さの尺度 $y_{\max}$ と速度の尺度で決まる値である。
+壁から外へ $j=2,3,\dots$ と進み，$\nu_{t,\mathrm{in}} \le \nu_{t,\mathrm{out}}$ の間は内層の値を使い，
+$\nu_{t,\mathrm{out}}$ が $\nu_{t,\mathrm{in}}$ 以下になった点から先は外層の値を使う。
+\begin{equation}
+  \nut = \begin{cases} \nu_{t,\mathrm{in}}, & y < y_{\mathrm{cross}},\\ \nu_{t,\mathrm{out}}, & y \ge y_{\mathrm{cross}}. \end{cases}
+\end{equation}
+入力で遷移の判定を選んだときは，線の上の $\nut$ の最大値が $C_{\mu t}\nu$（$C_{\mu t}=14$）より小さければ，その線の $\nut$ をすべて 0（層流）とする。
 定数を\cref{tab:bl-const}に示す。
 
 \begin{table}[htbp]
   \centering
   \caption{Baldwin--Lomax モデルの定数}\label{tab:bl-const}
-  \begin{tabular}{cccccc}\toprule
-    $A^+$ & $\kappa$ & $K$ & $C_{cp}$ & $C_{\mathrm{Kleb}}$ & $C_{wk}$ \\\midrule
-    26 & 0.4 & 0.0168 & 1.6 & 0.3 & 0.25 \\\bottomrule
+  \begin{tabular}{ccccccc}\toprule
+    $A^+$ & $\kappa$ & $K$ & $C_{cp}$ & $C_{\mathrm{Kleb}}$ & $C_{wk}$ & $C_{\mu t}$ \\\midrule
+    26 & 0.4 & 0.0168 & 1.6 & 0.3 & 0.25 & 14 \\\bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{境界の値}
+$i=1,i_{\max}$，$j=j_{\max}$，$k=1,k_{\max}$ の面では，1つ内側の値をそのまま使う（勾配 0）。
+$j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の外の中心面では1つ内側の値とする。
 
 \placecode{fortran}{ch3/bl.f}{$F_{\max}$，$y_{\max}$ と内層・外層の $\nut$}{lst:fs-bl}
 
@@ -251,8 +1100,17 @@ $j=1$ の壁から外へ向かう各線（$i,k$ ごと）で，
 境界は入力ファイルの「箱」（種類，$i$ の範囲，$j$ の範囲，$k$ の範囲）で指定する。
 箱は入力の順に処理され，後の箱が前の箱を上書きする。
 船の計算では，中心面（種類 9）の後に船体（種類 0）の箱を並べることで，船体の範囲だけが壁になる。
-圧力は，面の値を1つ内側の値にそろえる（ノイマン条件）のが基本で，
-基準の箱（標準は流出面）を $p=0$，水面を $p=h/\Fr^2$ とする。
+圧力の未知数 $q$ の境界の値は，線 SOR 法の各掃引の前と最後の掃引の後に，次の規則で与える。
+\begin{itemize}
+  \item すべての面でノイマン条件（1つ内側の値をそのまま使う）：
+        $q_{1,j,k}=q_{2,j,k}$，$q_{i_{\max},j,k}=q_{i_{\max}-1,j,k}$，$q_{i,1,k}=q_{i,2,k}$，
+        $q_{i,j_{\max},k}=q_{i,j_{\max}-1,k}$，$q_{i,j,k_{\max}}=q_{i,j,k_{\max}-1}$。
+  \item 水面 $k=1$：自由表面を計算するときは $q=h/\Fr^2$ のまま変えない（\cref{sec:fs-pressure}）。
+        計算しないとき（二重模型）と，水面のふたが効いている点（\cref{sec:lid}）では $q_{i,j,1}=q_{i,j,2}$。
+  \item 圧力の基準の箱（標準は外側の境界 $j=j_{\max}$ の全体）：$q=0$（ディリクレ条件）。ただし自由表面を計算するときの $k=1$ は除く。
+\end{itemize}
+すべての面がノイマン条件だと圧力に定数の不定性が残り，流出も決まらないので，基準の箱は必ず入力で与える。
+線 SOR 法の $j$ 方向の両端は，同じ規則を係数の中に入れて陰的に扱う（\cref{sec:fs-sor}）。
 
 \begin{table}[htbp]
   \centering
@@ -280,7 +1138,7 @@ $j=1$ の壁から外へ向かう各線（$i,k$ ごと）で，
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[node distance=4mm,
-      box/.style={draw,rounded corners,minimum width=34mm,minimum height=6.5mm,align=center,font=\small\ttfamily},
+      box/.style={draw,rounded corners,minimum width=30mm,minimum height=6.5mm,align=center,font=\small\ttfamily},
       lab/.style={right,font=\footnotesize,align=left},
       >={Stealth}]
     \node[box] (in) {input/grids/metric};

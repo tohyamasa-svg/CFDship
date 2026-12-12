@@ -1,0 +1,16 @@
+            pe=(p(i+1,j,k)-p(i-1,j,k))*0.5d0
+            ph=(p(i,j+1,k)-p(i,j-1,k))*0.5d0
+            ps=(p(i,j,k+1)-p(i,j,k-1))*0.5d0
+            u_b1=u_b1+ex(i,j,k)*pe+hx(i,j,k)*ph+sx(i,j,k)*ps
+            v_b1=v_b1+ey(i,j,k)*pe+hy(i,j,k)*ph+sy(i,j,k)*ps
+            w_b1=w_b1+ez(i,j,k)*pe+hz(i,j,k)*ph+sz(i,j,k)*ps
+           uden=1.+(u_a1-u_a2*veff)*dt
+           vden=1.+(v_a1-v_a2*veff)*dt
+           wden=1.+(w_a1-w_a2*veff)*dt
+           spu=(u2(i,j,k)+(-u_b1+veff*u_b2+u_b3)*dt)/uden-u(i,j,k)
+           spv=(v2(i,j,k)+(-v_b1+veff*v_b2+v_b3)*dt)/vden-v(i,j,k)
+           spw=(w2(i,j,k)+(-w_b1+veff*w_b2+w_b3)*dt)/wden-w(i,j,k)
+           resp=resp+spu**2+spv**2+spw**2
+           u(i,j,k)=u(i,j,k)+acu*spu
+           v(i,j,k)=v(i,j,k)+acu*spv
+           w(i,j,k)=w(i,j,k)+acu*spw

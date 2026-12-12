@@ -78,24 +78,96 @@ KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155），ONRT 118（(b)
 
 % ---------------------------------------------------------------------
 \section{抵抗の評価}\label{sec:resistance}
-船体表面（種類0の $j=1$ の格子面）上で，隣り合う4つの格子点で囲まれた面要素ごとに和をとって表面積分を近似し，$\frac12\rho U^2S$ で割って係数にする
-（$S$ は浸水表面積，移動格子では静止時の面積）。
-\begin{gather}
-  C_F = \frac{2}{S}\sum\nu\frac{U_t}{d}\,\Delta A,\qquad
-  C_T = C_F + C_P,\\
-  C_P = \frac{2}{S}\qty[\sum\bar{p}\,\Delta A_{yz}
-        + \sum_{\text{水線}}\qty(-\frac{h^2}{2\Fr^2})n_x\,\Delta l + (\text{移動格子の静水圧}) ]
+船体表面（種類0の $j=1$ の格子面）を，隣り合う4つの格子点 $(i,k)$，$(i+1,k)$，$(i,k+1)$，$(i+1,k+1)$ で囲まれた面要素に分け，
+面要素ごとの力の和で表面積分を近似する。力は $\frac12\rho U^2S$ で割って係数にする
+（$S$ は浸水表面積。無次元では $\rho=U=1$ なので，和に $2/S$ を掛ける）。
+
+\subsection{面要素の面積と法線}
+面要素の2本の対角線のベクトル
+\begin{equation}
+  \bm{d}_1 = \bm{r}_{i+1,1,k+1} - \bm{r}_{i,1,k},\qquad
+  \bm{d}_2 = \bm{r}_{i,1,k+1} - \bm{r}_{i+1,1,k}
+\end{equation}
+の外積
+\begin{equation}
+  \bm{E} = \bm{d}_1\times\bm{d}_2
+  = \qty(d_{1y}d_{2z}-d_{1z}d_{2y},\ d_{1z}d_{2x}-d_{1x}d_{2z},\ d_{1x}d_{2y}-d_{1y}d_{2x})
+\end{equation}
+は面要素に垂直で，その大きさの半分が面要素の面積である（平らな四角形なら厳密）。
+\begin{equation}
+  \Delta A = \frac12|\bm{E}|,\qquad
+  \Delta A_{yz} = \frac12 E_x = \frac12\qty(d_{1y}d_{2z}-d_{1z}d_{2y})
+\end{equation}
+$\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で，圧力の $x$ 方向の力に使う。
+2辺のベクトルの外積で面積を求めると1次精度で，Wigley 船では $C_P$ が 3\% 大きく出た。
+
+\subsection{摩擦抵抗}
+壁の隣の点（$j=2$）の速度を反変成分で表す。
+\begin{equation}
+  U_2 = \xi_x u + \xi_y v + \xi_z w,\qquad W_2 = \zeta_x u + \zeta_y v + \zeta_z w\qquad(\text{点 }(i,2,k))
+\end{equation}
+速度ベクトルは $\uvec = U\bm{r}_\xi + V\bm{r}_\eta + W\bm{r}_\zeta$ と書けるので，
+壁に沿う成分は $U_2\bm{r}_\xi + W_2\bm{r}_\zeta$ で，その $x$ 成分は $U_2x_\xi + W_2x_\zeta$ である
+（$x_\xi = (x_{i+1,2,k}-x_{i-1,2,k})/2$，$x_\zeta = (x_{i,2,k+1}-x_{i,2,k-1})/2$。水線 $k=1$ では片側差分 $x_{i,2,2}-x_{i,2,1}$）。
+壁からの距離は，点 $(i,2,k)$ と $(i,1,k)$ の差のベクトルを面要素の法線に射影して
+\begin{equation}
+  \delta_n = \frac{\qty|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|}{|\bm{E}|}
+\end{equation}
+とする。壁のせん断応力を $\nu\times(\text{速度})/\delta_n$ と近似して
+\begin{equation}
+  C_F = \frac{2}{S}\sum_{i,k}\nu\,\frac{U_2x_\xi + W_2x_\zeta}{\delta_n}\,\Delta A
+  \label{eq:ship-cf}
+\end{equation}
+である。
+
+\subsection{圧力抵抗}
+面要素の4隅の圧力の平均
+$\bar p = \frac14\qty(p_{i,1,k}+p_{i+1,1,k}+p_{i,1,k+1}+p_{i+1,1,k+1})$
+に投影面積を掛けて足す。さらに，自由表面と船体の動きに伴う次の項を加える。
+\begin{equation}
+  C_P = \frac{2}{S}\qty[\sum_{i,k}\bar p\,\Delta A_{yz} + F_{\mathrm{wl}} + F_{\mathrm{mg}} + F_{\mathrm{lid}}]
   \label{eq:ship-coef}
+\end{equation}
+全抵抗係数は $C_T = C_F + C_P$ である。
+
+\paragraph{水線の補正 $F_{\mathrm{wl}}$（固定格子の部分）}
+固定格子では，船体の格子は静止水面 $z=0$ までしかない。
+波の山では水面が $h$ だけ上がり，$0<-z<h$ の帯にも水が接している。
+この帯の静水圧は水面で 0，$z=0$ で $h/\Fr^2$ と直線的に変わるので，水線の単位長さあたりの力は
+$\int_0^h (h-\zeta)/\Fr^2\,d\zeta = h^2/(2\Fr^2)$ である（波の谷では逆に，乾いた帯の分を引く）。
+水線の面要素（$k=1$）の2辺のベクトル
+$\bm{a} = \bm{r}_{i+1,1,1}-\bm{r}_{i,1,1}$，$\bm{b} = \bm{r}_{i,1,2}-\bm{r}_{i,1,1}$ から
+\begin{equation}
+  A_{yz} = a_yb_z - a_zb_y,\quad A_{zx} = a_zb_x - a_xb_z,\quad
+  \Delta l = \sqrt{a_x^2+a_y^2},\quad
+  \overline{h^2} = \frac12\qty(h_i^2 + h_{i+1}^2)
+\end{equation}
+を作ると，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$（水平面内の法線の $x$ 成分）なので
+\begin{equation}
+  F_{\mathrm{wl}} = \sum_i \frac{A_{yz}}{\sqrt{A_{yz}^2+A_{zx}^2}}\,\frac{\overline{h^2}}{2\Fr^2}\,\Delta l
+\end{equation}
+となる。トランサムのある船で格子を一部だけ動かすときは，格子の上端が $-w_ih$ にあるので，
+帯の高さは $(1-w_i)h$ になり，$\overline{h^2} = \frac12\qty{((1-w_i)h_i)^2 + ((1-w_{i+1})h_{i+1})^2}$ とする（\cref{sec:transom}）。
+
+\paragraph{移動格子の静水圧 $F_{\mathrm{mg}}$}
+格子を水面まで動かした部分では，船体の格子がすでに波面まで届いているので，
+動いた面要素の上で静水圧を含む全圧力 $p + z/\Fr^2$ を積分する。
+$\sum\bar p\,\Delta A_{yz}$ に加える静水圧の部分は，静止時の格子（添字 0）での同じ積分を引いて
+\begin{gather}
+  F_{\mathrm{mg}} = \sum_{i,k}\qty(\Delta A_{yz}\frac{\bar z}{\Fr^2} - \Delta A^0_{yz}\frac{\bar z^0}{\Fr^2}),\notag\\
+  \bar z = \frac14\qty(z_{i,1,k}+z_{i+1,1,k}+z_{i,1,k+1}+z_{i+1,1,k+1}) \notag
 \end{gather}
-\begin{itemize}
-  \item 摩擦：壁から1つ目の点（$j=2$）の接線速度 $U_t$ の $x$ 成分を，壁に垂直な距離 $d$ で割った壁のせん断応力。
-  \item 圧力：面要素の4隅の格子点の $p$ の平均に，面要素の面積の $yz$ 面への投影 $\Delta A_{yz}$（$x$ 方向成分）を掛けて足す。
-  \item 水線の補正項（固定格子の部分）：水面が静止水面より $h$ だけ上がった帯の静水圧による力。
-        トランサムのある船では，重み $(1-w_i)$ を掛けた $h$ で計算する。
-  \item 移動格子の静水圧：格子を動かした部分では，動いた船体の面で全圧力（$p + z/\Fr^2$）を積分し，
-        静止時の格子での同じ積分を引く。
-  \item ふたが効いている部分では，カウンターを押す力（\cref{sec:lid}）を加える。
-\end{itemize}
+とする。閉じた物体では静止時の積分は 0 だが，差分で計算した値を引くことで離散化の誤差を除く。
+移動格子では，基準の面積 $S$ にも静止時の格子の面積を使う。
+
+\paragraph{カウンターを押す力 $F_{\mathrm{lid}}$}
+水面のふたが効いている（4隅がすべて接触している）水面の区画では，接触圧
+$P_c = \bar p - \bar h_{\mathrm{lid}}/\Fr^2$ がふたの面を押す（\cref{sec:lid}）。
+ふたの傾き $\Delta h/\Delta x$（区画の $i$ 方向の両辺の平均の差）と水平面の面積 $\Delta A_h$（対角線の外積の半分）から
+\begin{equation}
+  F_{\mathrm{lid}} = -\sum_{i,j}P_c\,\frac{\Delta h_{\mathrm{lid}}}{\Delta x}\,\Delta A_h
+\end{equation}
+とする。
 
 \placecode{fortran}{ch6/waterline.f}{水線の補正項}{lst:ship-wl}
 

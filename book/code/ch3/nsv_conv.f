@@ -22,11 +22,3 @@ c--------------------------------------
       1      u(i,j-1,k),u(i,j,k),u(i,j+1,k),u(i,j+2,k),vcon(i,j,k))
            if (lk.eq.1) u_b1=u_b1+wcon(i,j,k)*tvdc(u(i,j,k-2),
       1      u(i,j,k-1),u(i,j,k),u(i,j,k+1),u(i,j,k+2),wcon(i,j,k))
-c-------------------------------
-c viscous terms
-c-------------------------------
-           u_b2=
-      1         2.0d0*(alp1(i,j,k)*uep+alp2(i,j,k)*uhp+alp3(i,j,k)*usp
-      2               +bet1(i,j,k)*ueh+bet2(i,j,k)*uhs+bet3(i,j,k)*use)
-      3               +gam1(i,j,k)*uem+gam2(i,j,k)*uhm+gam3(i,j,k)*usm
-           u_a2=-2.0d0*(alp1(i,j,k)+alp2(i,j,k)+alp3(i,j,k))
