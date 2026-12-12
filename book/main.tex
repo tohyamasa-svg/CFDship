@@ -1,24 +1,37 @@
 % !TEX program = lualatex
+% =====================================================================
+%  数値流体力学 実践ノート ― MAC法から船舶まわりの自由表面流れまで
+% =====================================================================
 \documentclass[book,paper=b5,fontsize=10pt,openany]{jlreq}
-\usepackage{cfdbook}   % 設定は cfdbook.sty に集約
+\usepackage{cfdbook}   % 設定・執筆用マクロは cfdbook.sty に集約
 
-\title{数値流体力学 実践ノート}
+% 下書き表示: 著者メモ(\memo)・TODO を表示する。完成版では \cfddraftfalse に変更
+\cfddrafttrue
+
+\title{数値流体力学 実践ノート\\[0.5em]
+  \large ― MAC法から船舶まわりの自由表面流れまで ―}
 \author{著者名}
 \date{\today}
 
 \begin{document}
 \frontmatter
 \maketitle
-\include{chapters/00-preface}
+\include{chapters/00-introduction}      % はじめに
 \tableofcontents
 
 \mainmatter
-\include{chapters/01-governing-equations}
-\include{chapters/02-discretization}
-
-\appendix
-\include{chapters/A1-notation}
+\include{chapters/01-governing-equations}   % 第1章 基礎方程式
+\include{chapters/02-mac-poiseuille}        % 第2章 MAC法によるポアズイユ流れ
+\include{chapters/03-fractional-step}       % 第3章 フラクショナルステップ法ソルバ
+\include{chapters/04-verification}          % 第4章 基礎検証
+\include{chapters/05-free-surface}          % 第5章 自由表面の計算法
+\include{chapters/06-ship}                  % 第6章 船舶まわりの流れ
 
 \backmatter
+\include{chapters/99-afterword}             % あとがき
+
+\appendix
+\include{chapters/A1-notation}              % 付録 記号表
+
 \printbibliography[heading=bibintoc,title={参考文献}]
 \end{document}

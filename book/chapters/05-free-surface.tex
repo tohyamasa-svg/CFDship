@@ -1,0 +1,96 @@
+% =====================================================================
+%  第5章 自由表面の計算方法
+% =====================================================================
+\chapter{自由表面の計算方法}\label{ch:freesurface}
+
+船舶の造波抵抗や船体まわりの波形を求めるには，
+\cref{sec:fs-bc} の自由表面条件を数値計算に組み込む必要がある。
+本章では自由表面の計算法を概観したうえで，本書のソルバで用いる方法を説明する。
+
+\memo{元になる資料は後日指定。本章の 5.2 節以降は「境界適合格子＋高さ関数法」を仮定した雛形であり，
+  実際の手法（VOF，レベルセット等）に合わせて書き換える。}
+
+% ---------------------------------------------------------------------
+\section{自由表面計算法の分類}\label{sec:fs-classification}
+自由表面の計算法は，界面の扱い方により大きく2つに分類される（\cref{tab:fs-methods}）。
+
+\begin{description}
+  \item[界面追跡法（interface tracking）]
+    格子を自由表面に合わせて変形させ，界面を格子境界として陽に表す。
+    自由表面上で \cref{eq:kinematic,eq:dynamic} を直接課すことができ，精度が高い。
+    一方，砕波や大変形には対応しにくい。
+  \item[界面捕獲法（interface capturing）]
+    固定格子上で，界面の位置を表すスカラー関数を移流させて界面を捉える。
+    MAC 法のマーカー粒子\cite{harlow1965}，VOF 法\cite{hirt1981}，
+    レベルセット法\cite{sussman1994}などがある。大変形・砕波にも対応できるが，界面がぼやけやすい。
+\end{description}
+
+\begin{table}[htbp]
+  \centering
+  \caption{自由表面計算法の比較}\label{tab:fs-methods}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{0.19\linewidth}p{0.17\linewidth}p{0.27\linewidth}p{0.25\linewidth}}\toprule
+    方法 & 界面の表現 & 長所 & 短所 \\\midrule
+    高さ関数＋格子変形 & $z=\zeta(x,y,t)$ & 高精度，条件を厳密に課せる & 砕波・多価の水面不可 \\
+    マーカー粒子（MAC） & 粒子の分布 & 原理が単純 & 粒子数が多い \\
+    VOF & 体積率 $F$ & 質量保存がよい & 界面の再構成が必要 \\
+    レベルセット & 距離関数 $\phi=0$ & 曲率・法線が求めやすい & 質量保存が悪い \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{本書で用いる方法}\label{sec:fs-method}
+\subsection{高さ関数による自由表面の表現}
+船体まわりの定常造波問題では砕波が小さい場合が多いため，
+本書では自由表面を高さ関数 $z=\zeta(x,y,t)$ で表し，
+境界適合格子の上端を自由表面に一致させる方法を用いる（\cref{fig:fs-grid}）。
+
+\placefig[0.8\linewidth]{ch5/fs_grid.pdf}{自由表面に適合させた格子}{fig:fs-grid}
+  {船体まわりの格子の上面が波形 $\zeta$ に合わせて変形している様子（初期状態と変形後）}
+
+\subsection{運動学的条件の離散化}
+\cref{eq:kinematic} を水面の高さの時間発展方程式として解く：
+\begin{equation}
+  \pdv{\zeta}{t} = w - u\pdv{\zeta}{x} - v\pdv{\zeta}{y}.
+  \label{eq:zeta-evolution}
+\end{equation}
+右辺の移流項には風上差分を用い，時間積分は流れ場と同期させる。
+数値的な短波長振動を抑えるため，適宜平滑化（スムージング）を施す。
+
+\subsection{力学的条件の与え方}
+自由表面上の圧力は，\cref{eq:dynamic-nondim} より
+\begin{equation}
+  p = \frac{\zeta}{\Fr^2}
+\end{equation}
+として，圧力ポアソン方程式のディリクレ境界条件として与える。
+速度については接線応力ゼロ条件 \cref{eq:dynamic-tangent} から，
+法線方向勾配ゼロ（$\partial u/\partial n = \partial v/\partial n=0$）とし，
+$w$ は連続の式から定める。
+
+\subsection{格子の再生成}
+各時間ステップ（または数ステップごと）に，新しい $\zeta$ に合わせて
+格子点を鉛直方向に再配置し，メトリックを再計算する。
+
+\memo{格子の移動速度（グリッド速度）を移流項に含める必要がある点，
+  格子再生成の方法（代数的に鉛直方向に伸縮 等）を実コードに合わせて説明。}
+
+% ---------------------------------------------------------------------
+\section{消波と放射条件}\label{sec:damping}
+流出境界や側方境界で波が反射すると計算領域内の波形が乱れる。
+これを防ぐため，境界近傍に消波領域を設け，
+\begin{equation}
+  \pdv{\zeta}{t} = \cdots - \mu_d(x)\,\zeta,\qquad
+  \mu_d(x) = \mu_0\qty(\frac{x-x_d}{x_{\mathrm{out}}-x_d})^2\quad(x\ge x_d)
+\end{equation}
+のような減衰項を加える。
+
+\placefig[0.7\linewidth]{ch5/damping_zone.pdf}{消波領域の配置}{fig:damping}
+  {計算領域の平面図に，船体位置と消波領域（流出側・側方）を示す}
+
+% ---------------------------------------------------------------------
+\section{検証：二次元水中翼の造波}\label{sec:fs-verification}
+\memo{自由表面の検証計算（例：Duncan の二次元没水翼，線形理論の波長 $\lambda=2\pi U^2/g$ との比較，
+  サブマージドバンプ等）を入れるか検討。}
+
+\placefig[0.8\linewidth]{ch5/wave_profile_2d.pdf}{自由表面計算の検証例（波形の比較）}{fig:fs-verif}
+  {横軸 $x/L$，縦軸 $\zeta/L$。計算値と実験値または線形理論}

@@ -1,0 +1,137 @@
+% =====================================================================
+%  第6章 船舶まわりの流れの計算
+% =====================================================================
+\chapter{船舶まわりの流れの計算}\label{ch:ship}
+
+本章では，これまでに構築・検証したソルバを用いて，
+自由表面を伴う船体まわりの流れを計算し，水槽試験の計測値と比較する。
+
+\memo{元になる資料（対象船型，実験データ，計算条件）は後日指定。
+  以下は Wigley 船型を例とした雛形。KCS，KVLCC2，JBC 等のベンチマーク船型に変える場合は書き換える。}
+
+% ---------------------------------------------------------------------
+\section{対象船型}\label{sec:hull}
+例として，数式で船型が与えられる Wigley 船型を取り上げる。
+船長 $L$，幅 $B$，喫水 $d$ に対して，船体表面は
+\begin{equation}
+  y = \pm\frac{B}{2}\qty[1-\qty(\frac{2x}{L})^2]\qty[1-\qty(\frac{z}{d})^2]
+  \qquad\qty(-\frac{L}{2}\le x\le\frac{L}{2},\ -d\le z\le0)
+  \label{eq:wigley}
+\end{equation}
+で表される。
+
+\begin{table}[htbp]
+  \centering
+  \caption{対象船型の主要目}\label{tab:hull}
+  \begin{tabular}{lcc}\toprule
+    項目 & 記号 & 模型 \\\midrule
+    垂線間長 & $L_{pp}$ [\si{m}] & \tbd \\
+    幅 & $B$ [\si{m}] & \tbd \\
+    喫水 & $d$ [\si{m}] & \tbd \\
+    浸水表面積 & $S$ [\si{m^2}] & \tbd \\
+    方形係数 & $C_B$ & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\placefig[0.8\linewidth]{ch6/hull_shape.pdf}{対象船型（正面線図・側面図）}{fig:hull}
+  {正面線図（ボディプラン）と側面図}
+
+% ---------------------------------------------------------------------
+\section{計算格子と計算条件}\label{sec:ship-condition}
+\placefig[0.9\linewidth]{ch6/ship_grid.pdf}{船体まわりの計算格子}{fig:ship-grid}
+  {全体図と船首・船尾付近の拡大図。格子トポロジー（H-O 型等）を明記}
+
+\begin{table}[htbp]
+  \centering
+  \caption{船体まわりの流れの計算条件}\label{tab:ship-condition}
+  \begin{tabular}{ll}\toprule
+    項目 & 値 \\\midrule
+    レイノルズ数 $\Rey = UL_{pp}/\nu$ & \tbd \\
+    フルード数 $\Fr = U/\sqrt{gL_{pp}}$ & \tbd \\
+    格子数 & \tbd \\
+    壁面第1点の $y^+$ & \tbd \\
+    計算領域 & \tbd \\
+    時間刻み $\Dt$ & \tbd \\
+    乱流モデル & Baldwin--Lomax \\
+    船体姿勢（固定／自由航走） & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{抵抗の評価}\label{sec:resistance}
+船体に働く抵抗 $R_T$ は，船体表面の圧力とせん断応力を積分して求める：
+\begin{equation}
+  R_T = \underbrace{\int_S p\,n_x\,dS}_{\text{圧力抵抗 } R_P}
+      + \underbrace{\int_S \tau_{w,x}\,dS}_{\text{摩擦抵抗 } R_F}.
+\end{equation}
+これを無次元化した全抵抗係数
+\begin{equation}
+  \Ct = \frac{R_T}{\half\rho U^2S} = C_P + C_F
+\end{equation}
+を実験値と比較する。また，形状影響係数 $k$ を用いた 1+$k$ 法（ITTC 1978）では
+\begin{equation}
+  \Ct = (1+k)\,C_{F0} + C_W
+\end{equation}
+と分解する（$C_{F0}$：相当平板の摩擦抵抗係数（\cref{eq:ittc57}），$C_W$：造波抵抗係数）。
+
+% ---------------------------------------------------------------------
+\section{計算結果と実験値との比較}\label{sec:ship-result}
+\subsection{抵抗係数}
+\begin{table}[htbp]
+  \centering
+  \caption{抵抗係数の比較}\label{tab:ship-resistance}
+  \begin{tabular}{cccccc}\toprule
+    $\Fr$ & $\Ct$（実験） & $\Ct$（計算） & $E$ [\%] & $C_F$（計算） & $C_P$（計算） \\\midrule
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.75\linewidth,height=6cm,
+        xlabel={$\Fr$},ylabel={$\Ct\times10^3$},
+        legend pos=north west,legend style={font=\small}]
+      \addplot[draw=none] coordinates {(0.2,0)};
+      \plotdata[only marks,mark=o]{ch6/ct_exp.csv}{Fn}{Ct}{実験}
+      \plotdata[thick,mark=*,red]{ch6/ct_cfd.csv}{Fn}{Ct}{計算}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{全抵抗係数のフルード数による変化}\label{fig:ship-ct}
+\end{figure}
+
+\subsection{船側波形}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.85\linewidth,height=5.5cm,
+        xlabel={$x/L_{pp}$},ylabel={$\zeta/L_{pp}$},xmin=-0.5,xmax=0.5,
+        legend pos=north east,legend style={font=\small}]
+      \addplot[draw=none] coordinates {(0,0)};
+      \plotdata[only marks,mark=o]{ch6/wave_profile_exp.csv}{x}{zeta}{実験}
+      \plotdata[thick,no marks,red]{ch6/wave_profile_cfd.csv}{x}{zeta}{計算}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{船側波形の比較（$\Fr=$ \tbd）}\label{fig:wave-profile}
+\end{figure}
+
+\subsection{波紋}
+\placefig[0.9\linewidth]{ch6/wave_pattern.pdf}{船体まわりの波紋（上：計算，下：実験）}{fig:wave-pattern}
+  {自由表面高さ $\zeta$ のコンター図。ケルビン波の拡散波・横波を確認}
+
+\subsection{伴流分布}
+\placefig[0.8\linewidth]{ch6/wake.pdf}{プロペラ面における伴流分布（左：計算，右：実験）}{fig:wake}
+  {$x/L_{pp}=$ \tbd の断面における軸方向速度 $u/U$ の等値線と横断面内速度ベクトル}
+
+% ---------------------------------------------------------------------
+\section{考察}\label{sec:ship-discussion}
+\memo{
+  \begin{itemize}
+    \item 抵抗の誤差の内訳（摩擦・圧力）と，第4章の平板検証結果との関係
+    \item 船首波の波高の過小評価の有無と格子解像度
+    \item 船尾の縦渦・伴流分布に対する Baldwin--Lomax モデルの限界
+    \item 格子依存性（3種類の格子による検証）
+  \end{itemize}
+}

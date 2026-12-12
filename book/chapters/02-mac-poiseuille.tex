@@ -1,0 +1,393 @@
+% =====================================================================
+%  第2章 MAC法によるポアズイユ流れの計算
+% =====================================================================
+\chapter{MAC法によるポアズイユ流れの計算}\label{ch:mac}
+
+本章では，非圧縮性流れの代表的な解法である MAC（Marker and Cell）法を用いて，
+二次元平行平板間の流れ（ポアズイユ流れ）を計算する。
+ポアズイユ流れは解析解が存在するため，コードの正しさを確かめる最初の題材として最適である。
+
+\memo{本章のコードは後日差し替える。現在の数式・コードは雛形であり，
+  変数名・境界条件・格子の与え方を実際のコードに合わせて修正すること。}
+
+% ---------------------------------------------------------------------
+\section{MAC法の概要}\label{sec:mac-overview}
+MAC 法は Harlow と Welch\cite{harlow1965} によって自由表面流れの解法として提案された。
+もともとは流体領域を示すマーカー粒子（Marker）とセル（Cell）を用いる手法であったが，
+現在では，その中核である
+\begin{itemize}
+  \item 速度と圧力を半セルずらして配置する\textbf{スタッガード格子}，
+  \item 運動方程式の発散をとって得られる\textbf{圧力のポアソン方程式}を解き，
+        次の時刻で連続の式が満たされるように圧力を決める手順
+\end{itemize}
+を指して MAC 法と呼ぶことが多い。
+
+NS 方程式 \cref{eq:ns} の発散をとり，次の時刻 $n+1$ で連続の式
+$D^{n+1}\equiv\div{\uvec^{n+1}}=0$ が満たされることを要請すると，
+\begin{equation}
+  \laplacian p^{n+1}
+  = -\div\qty[(\uvec^n\cdot\grad)\uvec^n] + \frac{D^n}{\Dt}
+  \label{eq:mac-poisson-cont}
+\end{equation}
+が得られる（拡散項の発散は $\nu\laplacian D^n$ であり，通常は小さいとして省略するか右辺に含める）。
+右辺の $D^n/\Dt$ は，前の時刻で残った連続の式の誤差を次の時刻で打ち消す修正項であり，
+誤差の蓄積を防ぐ役割を持つ。
+
+\subsection{計算手順}
+MAC 法の1時間ステップは次のとおりである（\cref{fig:mac-flow}）。
+\begin{enumerate}
+  \item 時刻 $n$ の速度 $\uvec^n$ から移流項・拡散項を計算する。
+  \item 圧力のポアソン方程式を SOR 法で解き，$p^{n+1}$ を求める。
+  \item 運動方程式を陽的に時間積分して $\uvec^{n+1}$ を求める。
+  \item 境界条件を課し，次の時間ステップへ進む。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[node distance=6mm,
+      box/.style={draw,rounded corners,minimum width=55mm,minimum height=7mm,align=center,font=\small},
+      dec/.style={draw,diamond,aspect=2.5,inner sep=1pt,align=center,font=\small},
+      >={Stealth}]
+    \node[box] (init) {初期条件・格子の設定};
+    \node[box,below=of init] (bc) {境界条件の設定};
+    \node[box,below=of bc] (rhs) {移流項・拡散項の計算 → 中間速度 $\tilde{\uvec}$};
+    \node[box,below=of rhs] (sor) {圧力ポアソン方程式（SOR法）};
+    \node[box,below=of sor] (upd) {速度の更新 $\uvec^{n+1}=\tilde{\uvec}-\Dt\grad p^{n+1}$};
+    \node[dec,below=of upd] (conv) {定常 or\\終了時刻?};
+    \node[box,below=of conv] (out) {結果の出力};
+    \draw[->] (init)--(bc); \draw[->] (bc)--(rhs); \draw[->] (rhs)--(sor);
+    \draw[->] (sor)--(upd); \draw[->] (upd)--(conv); \draw[->] (conv)--node[right,font=\small]{Yes}(out);
+    \draw[->] (conv.east)--++(14mm,0)|-node[pos=0.25,right,font=\small]{No}(bc.east);
+  \end{tikzpicture}
+  \caption{MAC 法の計算手順}\label{fig:mac-flow}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{計算格子と変数配置}\label{sec:grid}
+\subsection{スタッガード格子}
+\cref{fig:staggered} に示すように，圧力 $p$ をセル中心 $(i,j)$ に，
+$x$ 方向速度 $u$ をセルの左右の面 $(i\pm\half,j)$ に，
+$y$ 方向速度 $v$ をセルの上下の面 $(i,j\pm\half)$ に配置する。
+このスタッガード配置により，圧力勾配と連続の式がいずれも隣接点の差分で表され，
+コロケート配置で生じる市松模様状の圧力振動（チェッカーボード不安定）を避けることができる。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.6,>={Stealth}]
+    \draw[gray!60] (0,0) grid (3,3);
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2}{
+      \fill (\i+0.5,\j+0.5) circle (1.5pt);}}
+    \foreach \i in {0,1,2,3}{\foreach \j in {0,1,2}{
+      \draw[->,thick,blue] (\i-0.15,\j+0.5)--(\i+0.15,\j+0.5);}}
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2,3}{
+      \draw[->,thick,red] (\i+0.5,\j-0.15)--(\i+0.5,\j+0.15);}}
+    \node[below right,font=\scriptsize] at (1.5,1.5) {$p_{i,j}$};
+    \node[above,font=\scriptsize,blue] at (2,1.6) {$u_{i+\frac12,j}$};
+    \node[right,font=\scriptsize,red] at (1.55,2) {$v_{i,j+\frac12}$};
+    \draw[<->] (1,-0.25)--node[below,font=\scriptsize]{$\Dx_i$}(2,-0.25);
+    \draw[<->] (3.25,1)--node[right,font=\scriptsize]{$\Dy_j$}(3.25,2);
+    \node[font=\scriptsize] at (1.5,-0.6) {$i$};
+    \node[font=\scriptsize] at (-0.4,1.5) {$j$};
+    \begin{scope}[shift={(3.9,2.2)},font=\scriptsize]
+      \fill (0,0.4) circle (1.5pt); \node[right] at (0.15,0.4) {圧力 $p$};
+      \draw[->,thick,blue] (-0.15,0)--(0.15,0); \node[right] at (0.2,0) {速度 $u$};
+      \draw[->,thick,red] (0,-0.55)--(0,-0.25); \node[right] at (0.2,-0.4) {速度 $v$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{スタッガード格子における変数の配置}\label{fig:staggered}
+\end{figure}
+
+\subsection{座標による格子の与え方}
+格子はセル境界の座標 $x_{i+\half}$ $(i=0,\dots,N_x)$，$y_{j+\half}$ $(j=0,\dots,N_y)$ を
+配列として与える。セル中心と格子幅は
+\begin{equation}
+  x_i = \half\qty(x_{i-\half}+x_{i+\half}),\qquad
+  \Dx_i = x_{i+\half}-x_{i-\half}
+\end{equation}
+で計算する（$y$ 方向も同様）。等間隔格子では $\Dx_i=\Dx$ 一定である。
+壁面近傍で格子を細かくしたい場合は，例えば
+\begin{equation}
+  y_{j+\half} = \frac{H}{2}\qty[1 - \frac{\tanh\qty(\beta(1-2j/N_y))}{\tanh\beta}]
+  \label{eq:tanh-grid}
+\end{equation}
+のような双曲線正接による集中格子を用いる（$\beta$ は集中度を表すパラメータ）。
+
+\memo{実際のコードで格子座標をどう与えているか（入力ファイル読み込み／関数生成）に合わせて記述する。
+  以下の離散式は簡単のため等間隔格子で示している。}
+
+\placefig[0.75\linewidth]{ch2/grid.pdf}{ポアズイユ流れの計算格子}{fig:poiseuille-grid}
+  {チャネル全体の格子図（$N_x\times N_y$），流入・流出・壁面の位置を示す}
+
+% ---------------------------------------------------------------------
+\section{運動方程式の離散化}\label{sec:mac-discretization}
+\subsection{時間積分}
+時間方向には1次精度のオイラー陽解法を用いる。$u$ について書くと，
+\begin{equation}
+  \frac{u^{n+1}-u^n}{\Dt}
+  = -A_u^n + \nu L_u^n - \pdv{p^{n+1}}{x}
+  \label{eq:mac-time}
+\end{equation}
+である。ここで $A_u$ は移流項，$L_u$ は拡散項（ラプラシアン）の離散近似である。
+圧力勾配の項を除いた部分で中間速度
+\begin{equation}
+  \tilde{u} = u^n + \Dt\qty(-A_u^n + \nu L_u^n)
+  \label{eq:mac-tilde}
+\end{equation}
+を定義すると，$u^{n+1} = \tilde{u} - \Dt\,\partial p^{n+1}/\partial x$ と書ける。
+
+\subsection{移流項の離散化}
+移流項は数値安定性に最も大きく影響する項である。$u$ の定義点 $(i+\half,j)$ において，
+\begin{equation}
+  A_u = u\pdv{u}{x} + v\pdv{u}{y}
+\end{equation}
+を評価する。$v$ は $u$ の定義点にないため，周囲4点の平均
+$\bar{v}_{i+\half,j} = \frac14\qty(v_{i,j-\half}+v_{i+1,j-\half}+v_{i,j+\half}+v_{i+1,j+\half})$
+を用いる。
+
+\paragraph{1次精度風上差分}
+最も単純で安定な方法は1次精度風上差分である。
+\begin{equation}
+  u\pdv{u}{x}\bigg|_{i+\half} \approx
+  \begin{cases}
+    u_{i+\half}\dfrac{u_{i+\half}-u_{i-\half}}{\Dx} & (u_{i+\half}\ge0)\\[2ex]
+    u_{i+\half}\dfrac{u_{i+\frac32}-u_{i+\half}}{\Dx} & (u_{i+\half}<0)
+  \end{cases}
+\end{equation}
+ただし打切り誤差に $\frac12|u|\Dx\,\partial^2u/\partial x^2$ の形の数値粘性を含むため，
+解が過度に拡散的になる。
+
+\paragraph{3次精度風上差分（河村・桑原スキーム）}
+高レイノルズ数流れでは，河村・桑原\cite{kawamura1984}の3次精度風上差分がよく用いられる。
+格子点 $i$ における $f\,\partial u/\partial x$ を
+\begin{equation}
+  f\pdv{u}{x}\bigg|_i \approx
+  f_i\frac{-u_{i+2}+8(u_{i+1}-u_{i-1})+u_{i-2}}{12\Dx}
+  + |f_i|\frac{u_{i+2}-4u_{i+1}+6u_i-4u_{i-1}+u_{i-2}}{4\Dx}
+  \label{eq:kk}
+\end{equation}
+で近似する。第1項は4次精度中心差分，第2項は4階微分に比例する数値粘性項であり，
+1次精度風上差分よりも数値拡散がはるかに小さい。
+
+\memo{実際のコードで採用している移流スキームに合わせて記述を残す／削る。
+  ポアズイユ流れ（完全発達）では移流項は理論上ゼロだが，助走区間では効く点に触れる。}
+
+\subsection{拡散項の離散化}
+拡散項には2次精度中心差分を用いる。
+\begin{equation}
+  L_u\big|_{i+\half,j} =
+  \frac{u_{i+\frac32,j}-2u_{i+\half,j}+u_{i-\half,j}}{\Dx^2}
+  + \frac{u_{i+\half,j+1}-2u_{i+\half,j}+u_{i+\half,j-1}}{\Dy^2}
+  \label{eq:diffusion}
+\end{equation}
+不等間隔格子では，
+$\partial^2u/\partial y^2 \approx
+\frac{1}{\Dy_j}\qty[\frac{u_{j+1}-u_j}{y_{j+1}-y_j}-\frac{u_j-u_{j-1}}{y_j-y_{j-1}}]$
+のように，面での勾配の差として評価する。
+
+% ---------------------------------------------------------------------
+\section{圧力のポアソン方程式とSOR法}\label{sec:poisson}
+\subsection{離散ポアソン方程式}
+$u^{n+1}=\tilde{u}-\Dt\,\partial p/\partial x$，$v^{n+1}=\tilde{v}-\Dt\,\partial p/\partial y$
+をセル $(i,j)$ における離散連続の式
+\begin{equation}
+  D_{i,j} = \frac{u_{i+\half,j}-u_{i-\half,j}}{\Dx}
+          + \frac{v_{i,j+\half}-v_{i,j-\half}}{\Dy} = 0
+  \label{eq:discrete-div}
+\end{equation}
+に代入すると，
+\begin{equation}
+  \frac{p_{i+1,j}-2p_{i,j}+p_{i-1,j}}{\Dx^2}
+  + \frac{p_{i,j+1}-2p_{i,j}+p_{i,j-1}}{\Dy^2}
+  = R_{i,j} \equiv \frac{\tilde{D}_{i,j}}{\Dt}
+  \label{eq:discrete-poisson}
+\end{equation}
+を得る。$\tilde{D}_{i,j}$ は中間速度 $\tilde{u},\tilde{v}$ から \cref{eq:discrete-div} で計算した発散である。
+この形は \cref{eq:mac-poisson-cont} を離散的に整合する形で書き直したものであり，
+解いた圧力で速度を修正すれば，離散連続の式が（反復の収束誤差の範囲で）厳密に満たされる。
+
+\subsection{SOR法}
+\cref{eq:discrete-poisson} は大規模な連立一次方程式であり，
+本章では SOR（Successive Over-Relaxation）法で解く。
+ガウス・ザイデル法による更新値
+\begin{equation}
+  p^{*}_{i,j} = \frac{1}{2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})}
+  \qty[\frac{p^{(m)}_{i+1,j}+p^{(m+1)}_{i-1,j}}{\Dx^2}
+      +\frac{p^{(m)}_{i,j+1}+p^{(m+1)}_{i,j-1}}{\Dy^2} - R_{i,j}]
+\end{equation}
+に対して，加速係数 $\omega$ を用いて
+\begin{equation}
+  p^{(m+1)}_{i,j} = (1-\omega)\,p^{(m)}_{i,j} + \omega\, p^{*}_{i,j}
+  \label{eq:sor}
+\end{equation}
+と更新する（$m$ は反復回数）。$1<\omega<2$ で収束が加速され，
+正方領域・等間隔格子の場合の最適値は $\omega_{\mathrm{opt}} \approx 2/(1+\sin(\pi/N))$ である。
+収束判定には残差のノルム
+\begin{equation}
+  \varepsilon = \qty[\frac{\sum_{i,j}\qty(p^{(m+1)}_{i,j}-p^{(m)}_{i,j})^2}
+                         {\sum_{i,j}\qty(p^{(m+1)}_{i,j})^2}]^{1/2} < \varepsilon_{\mathrm{tol}}
+\end{equation}
+などを用いる。
+
+\placecode{fortran}{ch2/sor.f90}{SOR法による圧力ポアソン方程式の解法（雛形）}{lst:sor}
+
+\memo{収束判定の方法（残差 or 修正量，絶対 or 相対），$\omega$ と許容誤差の値を実コードに合わせる。}
+
+% ---------------------------------------------------------------------
+\section{時間刻みと安定条件}\label{sec:dt}
+陽解法では時間刻み $\Dt$ に制約がある。移流に対する CFL 条件と，拡散に対する条件
+\begin{equation}
+  \Dt \le C\min\qty(\frac{\Dx}{|u|_{\max}},\frac{\Dy}{|v|_{\max}}),\qquad
+  \Dt \le \frac{1}{2\nu}\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})^{-1}
+  \label{eq:dt-limit}
+\end{equation}
+の両方を満たすように選ぶ（$C$ はクーラン数，通常 $0.1\sim0.5$ 程度）。
+後者は格子を細かくすると $\Dx^2$ に比例して厳しくなるため，
+壁面近傍に細かい格子を必要とする高レイノルズ数流れでは陽解法が非効率になる。
+これが \cref{ch:fs} で陰解法を導入する動機である。
+
+% ---------------------------------------------------------------------
+\section{境界条件}\label{sec:mac-bc}
+計算領域を $0\le x\le L_x$，$0\le y\le H$ とし，$y=0,H$ を壁面とする（\cref{fig:poiseuille-domain}）。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=1.0]
+    \fill[pattern=north east lines] (0,-0.2) rectangle (7,0);
+    \fill[pattern=north east lines] (0,2) rectangle (7,2.2);
+    \draw[thick] (0,0)--(7,0); \draw[thick] (0,2)--(7,2);
+    \draw[dashed] (0,0)--(0,2); \draw[dashed] (7,0)--(7,2);
+    \foreach \y in {0.2,0.4,...,1.81}{
+      \pgfmathsetmacro{\uu}{1.6*\y*(2-\y)/1}
+      \draw[->,blue] (5,\y)--++(\uu*0.8,0);}
+    \draw[blue] plot[domain=0:2,samples=40] ({5+0.8*1.6*\x*(2-\x)},\x);
+    \node[left,font=\small,align=right] at (0,1) {流入\\(周期 or 一様流)};
+    \node[right,font=\small,align=left] at (7,1) {流出\\(周期 or 勾配0)};
+    \node[below,font=\small] at (3.5,-0.25) {壁面 $u=v=0$};
+    \node[above,font=\small] at (3.5,2.25) {壁面 $u=v=0$};
+    \draw[<->] (-0.3,0)--(-0.3,2); \node[font=\small] at (-0.55,1.6) {$H$};
+    \draw[<->] (0,-0.75)--node[below,font=\small]{$L_x$}(7,-0.75);
+    \draw[->] (0.3,0.3)--(1.0,0.3) node[right,font=\scriptsize]{$x$};
+    \draw[->] (0.3,0.3)--(0.3,1.0) node[above,font=\scriptsize]{$y$};
+  \end{tikzpicture}
+  \caption{ポアズイユ流れの計算領域と境界条件}\label{fig:poiseuille-domain}
+\end{figure}
+
+\subsection{壁面（滑りなし条件）}
+壁面上で $u=v=0$ とする。スタッガード格子では $v$ は壁面上に定義されるので
+$v_{i,\half}=0$ と直接与える。$u$ は壁面から半セル離れた位置に定義されるので，
+壁の外側に仮想セル（ゴーストセル）を設け，壁面で $u=0$ となるように
+\begin{equation}
+  u_{i+\half,0} = -u_{i+\half,1}
+\end{equation}
+と与える。圧力には $\partial p/\partial n = 0$ を課す（$p_{i,0}=p_{i,1}$）。
+
+\subsection{流入・流出}
+次の2通りが考えられる。
+\begin{description}
+  \item[(a) 周期境界＋圧力勾配] $x$ 方向に周期境界条件を課し，
+    一定の圧力勾配 $-dp/dx = G$ を体積力として運動方程式に加える。
+    完全発達流れを直接計算でき，解析解との比較に適する。
+  \item[(b) 一様流入＋自由流出] 流入境界で一様流 $u=U_{\mathrm{in}}$，$v=0$，
+    流出境界で $\partial u/\partial x = \partial v/\partial x=0$ を与える。
+    助走区間を経て放物線分布へ発達する様子が観察できる。
+\end{description}
+
+\memo{実コードの境界条件はどちらか。(b) の場合は流出境界の圧力条件（$p=0$ 固定など）も記述する。}
+
+% ---------------------------------------------------------------------
+\section{ポアズイユ流れの解析解}\label{sec:poiseuille-exact}
+十分発達した平行平板間の定常流れでは $v=0$，$\partial u/\partial x=0$ であり，
+連続の式は自動的に満たされる。$x$ 方向の NS 方程式は
+\begin{equation}
+  0 = -\dv{p}{x} + \mu\dv[2]{u}{y}
+\end{equation}
+となる。$-dp/dx = G$（一定）とし，境界条件 $u(0)=u(H)=0$ のもとで積分すると，
+\begin{equation}
+  \boxed{\;u(y) = \frac{G}{2\mu}\,y\,(H-y)\;}
+  \label{eq:poiseuille}
+\end{equation}
+を得る。最大速度と断面平均速度は
+\begin{equation}
+  u_{\max} = \frac{GH^2}{8\mu},\qquad
+  \bar{u} = \frac{1}{H}\int_0^H u\,dy = \frac{GH^2}{12\mu} = \frac23u_{\max}
+\end{equation}
+であり，壁面せん断応力は $\tau_w = \mu\,(du/dy)_{y=0} = GH/2$ となる。
+平均速度とチャネル高さに基づくレイノルズ数を $\Rey = \bar{u}H/\nu$ と定義する。
+
+% ---------------------------------------------------------------------
+\section{計算条件}\label{sec:mac-condition}
+\begin{table}[htbp]
+  \centering
+  \caption{ポアズイユ流れの計算条件}\label{tab:mac-condition}
+  \begin{tabular}{ll}\toprule
+    項目 & 値 \\\midrule
+    計算領域 $L_x\times H$ & \tbd \\
+    格子数 $N_x\times N_y$ & \tbd \\
+    レイノルズ数 $\Rey$ & \tbd \\
+    時間刻み $\Dt$ & \tbd \\
+    移流項スキーム & \tbd \\
+    SOR 加速係数 $\omega$ / 収束判定値 & \tbd \\
+    境界条件（流入・流出） & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{計算結果と解析解との比較}\label{sec:mac-result}
+\cref{fig:poiseuille-profile} に，流路中央断面における速度分布の計算結果と解析解
+\cref{eq:poiseuille} を比較して示す。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.7\linewidth,height=6cm,
+        xlabel={$u/u_{\max}$},ylabel={$y/H$},xmin=0,xmax=1.1,ymin=0,ymax=1,
+        legend pos=south east,legend style={font=\small}]
+      \addplot[domain=0:1,samples=100,thick] ({4*x*(1-x)},{x});
+      \addlegendentry{解析解 \cref{eq:poiseuille}}
+      % 計算結果: data/ch2/poiseuille_profile.csv（列: y,u）を置くと自動でプロットされる
+      \plotdata[only marks,mark=o,blue]{ch2/poiseuille_profile.csv}{y}{u}{計算値}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{速度分布の比較（$x=L_x/2$）}\label{fig:poiseuille-profile}
+\end{figure}
+
+計算値と解析解の差は，相対 $L_2$ ノルム
+\begin{equation}
+  \varepsilon_{L_2} = \qty[\frac{\sum_j\qty(u_j - u_{\mathrm{exact}}(y_j))^2}
+                               {\sum_j u_{\mathrm{exact}}(y_j)^2}]^{1/2}
+  \label{eq:l2-error}
+\end{equation}
+で評価する。\cref{tab:mac-error} に格子数を変えたときの誤差を示す。
+2次精度の中心差分で離散化しているので，格子幅を半分にすると誤差はおよそ $1/4$ になると期待される。
+
+\begin{table}[htbp]
+  \centering
+  \caption{格子数と誤差の関係}\label{tab:mac-error}
+  \begin{tabular}{cccc}\toprule
+    $N_y$ & $u_{\max}$ の相対誤差 [\%] & $\varepsilon_{L_2}$ & 収束次数 \\\midrule
+    \tbd & \tbd & \tbd & --- \\
+    \tbd & \tbd & \tbd & \tbd \\
+    \tbd & \tbd & \tbd & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\placefig[0.7\linewidth]{ch2/convergence.pdf}{SOR 反復の残差履歴と定常への収束}{fig:mac-convergence}
+  {横軸: 時間ステップ，縦軸: $\max|u^{n+1}-u^n|$ および SOR 反復回数（対数軸）}
+
+\placefig[0.85\linewidth]{ch2/velocity_contour.pdf}{速度 $u$ の分布（助走区間を含む場合）}{fig:mac-contour}
+  {流入境界(b)の場合，一様流から放物線分布へ発達する様子をコンター図で示す}
+
+\memo{考察：誤差の原因（壁面ゴーストセルの扱い，SOR 収束判定，時間刻み），
+  助走距離 $L_e/H \approx 0.05\Rey$ との比較など。}
+
+% ---------------------------------------------------------------------
+\section{プログラムの構成}\label{sec:mac-code}
+本章のプログラムの主要部分を示す。
+
+\placecode{fortran}{ch2/main_loop.f90}{時間発展ループ（雛形）}{lst:mac-main}
+\placecode{fortran}{ch2/advection.f90}{移流項・拡散項の計算（雛形）}{lst:mac-adv}
+
+\begin{caution}
+  掲載しているコードは説明用の雛形である。実際のコードに差し替える際は，
+  \texttt{code/ch2/} 以下のファイルを置き換えればよい。
+\end{caution}

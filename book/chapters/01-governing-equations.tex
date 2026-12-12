@@ -1,26 +1,207 @@
-\chapter{支配方程式}\label{ch:governing}
+% =====================================================================
+%  第1章 基礎方程式の説明と導出
+% =====================================================================
+\chapter{基礎方程式}\label{ch:governing}
 
-\section{非圧縮性 Navier--Stokes 方程式}\label{sec:ns}
-非圧縮性流体の運動は，連続の式 \cref{eq:continuity} と
-運動量保存則 \cref{eq:momentum} で記述される\cite{ferziger2020}。
-\begin{align}
-  \div{\uvec} &= 0, \label{eq:continuity}\\
-  \pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec
-    &= -\frac{1}{\rho}\grad p + \nu\laplacian\uvec. \label{eq:momentum}
-\end{align}
-代表速度 $U$，代表長さ $L$ を用いるとレイノルズ数は $\Rey = UL/\nu$ である。
+本章では，以降のすべての章で用いる非圧縮性粘性流体の支配方程式を導出する。
+まず質量保存則から連続の式を，次に運動量保存則からナビエ・ストークス方程式を導き，
+最後に自由表面上で課すべき境界条件（運動学的条件と力学的条件）を示す。
+
+% ---------------------------------------------------------------------
+\section{流れの記述}\label{sec:description}
+流体の運動を記述する方法には，個々の流体粒子を追跡するラグランジュ的記述と，
+空間に固定した点で物理量を観測するオイラー的記述がある。
+CFD では通常オイラー的記述を用い，速度 $\uvec(\bm{x},t) = (u,v,w)$，
+圧力 $p(\bm{x},t)$ を空間座標 $\bm{x}=(x,y,z)$ と時刻 $t$ の関数として扱う。
+
+流体粒子に乗って見た物理量 $\phi$ の時間変化率は，実質微分
+\begin{equation}
+  \frac{D\phi}{Dt} = \pdv{\phi}{t} + (\uvec\cdot\grad)\phi
+  = \pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}
+  \label{eq:material-derivative}
+\end{equation}
+で表される。右辺第2項以降は移流（対流）による変化を表す。
+
+\placefig[0.6\linewidth]{ch1/control_volume.pdf}{検査体積と表面要素}{fig:cv}
+  {空間に固定した検査体積 $V$，その表面 $S$，外向き単位法線 $\bm{n}$}
+
+% ---------------------------------------------------------------------
+\section{連続の式}\label{sec:continuity}
+空間に固定された任意の検査体積 $V$（表面 $S$，外向き単位法線 $\bm{n}$）を考える
+（\cref{fig:cv}）。$V$ 内の質量の増加率は，表面 $S$ を通って流入する質量流量に等しい：
+\begin{equation}
+  \dv{t}\int_V \rho \, dV = -\oint_S \rho\,\uvec\cdot\bm{n}\, dS.
+\end{equation}
+右辺にガウスの発散定理を適用し，$V$ が任意であることから，
+\begin{equation}
+  \pdv{\rho}{t} + \div(\rho\uvec) = 0
+  \label{eq:continuity-compressible}
+\end{equation}
+を得る。密度 $\rho$ が一定の非圧縮性流体では，
+\begin{equation}
+  \boxed{\;\div{\uvec} = \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0\;}
+  \label{eq:continuity}
+\end{equation}
+となる。これが非圧縮性流体の連続の式であり，速度場が発散なし（ソレノイダル）であることを表す。
 
 \begin{keypoint}
-  $\Rey$ が大きいほど慣性項が支配的になり，乱流に遷移しやすい。
+  非圧縮性流れでは \cref{eq:continuity} は時間発展方程式ではなく，
+  速度場に対する\textbf{拘束条件}である。この拘束を満たすように圧力を決める仕組みが，
+  \cref{ch:mac,ch:fs} で扱う MAC 法・フラクショナルステップ法の核心となる。
 \end{keypoint}
 
-\section{物性値の例}
+% ---------------------------------------------------------------------
+\section{ナビエ・ストークス方程式}\label{sec:ns}
+\subsection{運動量保存則}
+検査体積 $V$ 内の運動量の変化率は，表面を通した運動量の流入，表面力，体積力の和に等しい：
+\begin{equation}
+  \dv{t}\int_V \rho\uvec\, dV
+  = -\oint_S \rho\uvec(\uvec\cdot\bm{n})\, dS
+  + \oint_S \bm{\sigma}\cdot\bm{n}\, dS
+  + \int_V \rho\bm{f}\, dV .
+\end{equation}
+ここで $\bm{\sigma}$ は応力テンソル，$\bm{f}$ は単位質量あたりの体積力（重力など）である。
+発散定理と連続の式を用いると，微分形の運動方程式（コーシーの運動方程式）
+\begin{equation}
+  \rho\frac{D\uvec}{Dt} = \div{\bm{\sigma}} + \rho\bm{f}
+  \label{eq:cauchy}
+\end{equation}
+を得る。
+
+\subsection{構成方程式}
+ニュートン流体では，応力テンソルは圧力とひずみ速度テンソル
+$\bm{D} = \frac{1}{2}\qty(\grad\uvec + (\grad\uvec)^{\mathsf{T}})$ を用いて
+\begin{equation}
+  \bm{\sigma} = -p\bm{I} + 2\mu\bm{D}
+  \label{eq:newtonian}
+\end{equation}
+と表される（非圧縮性の場合）。$\mu$ は粘性係数，$\nu=\mu/\rho$ は動粘性係数である。
+\cref{eq:newtonian} を \cref{eq:cauchy} に代入し，$\div{\uvec}=0$ を用いると，
+\begin{equation}
+  \boxed{\;\pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec
+    = -\frac{1}{\rho}\grad p + \nu\laplacian\uvec + \bm{f}\;}
+  \label{eq:ns}
+\end{equation}
+を得る。これが非圧縮性流体のナビエ・ストークス（Navier--Stokes, NS）方程式である。
+左辺第2項を\textbf{移流項}，右辺第2項を\textbf{拡散項（粘性項）}と呼ぶ。
+
+\subsection{成分表示と保存形}
+添字記法（総和規約）を用いると，\cref{eq:continuity,eq:ns} は
+\begin{align}
+  \pdv{u_i}{x_i} &= 0, \label{eq:continuity-index}\\
+  \pdv{u_i}{t} + \pdv{(u_j u_i)}{x_j}
+    &= -\frac{1}{\rho}\pdv{p}{x_i} + \nu\pdv{u_i}{x_j}{x_j} + f_i
+  \label{eq:ns-index}
+\end{align}
+と書ける。移流項を $\partial(u_ju_i)/\partial x_j$ と書いた形を保存形と呼ぶ。
+連続の式を満たす限り非保存形 $u_j\,\partial u_i/\partial x_j$ と等価であるが，
+離散化した後の性質（保存性・安定性）は異なる。
+
+\memo{二次元の成分表示（$u$, $v$ の式）を明示するかどうか検討。
+  第2章のコードの変数名と対応させると読みやすい。}
+
+% ---------------------------------------------------------------------
+\section{無次元化}\label{sec:nondim}
+代表長さ $L$，代表速度 $U$ を用いて
+\begin{equation}
+  \bm{x}^* = \frac{\bm{x}}{L},\quad
+  \uvec^* = \frac{\uvec}{U},\quad
+  t^* = \frac{tU}{L},\quad
+  p^* = \frac{p}{\rho U^2}
+\end{equation}
+と無次元化し，体積力を重力 $\bm{f} = -g\bm{e}_z$ とすると，
+\begin{equation}
+  \pdv{\uvec^*}{t^*} + (\uvec^*\cdot\nabla^*)\uvec^*
+  = -\nabla^* p^* + \frac{1}{\Rey}\nabla^{*2}\uvec^* - \frac{1}{\Fr^2}\bm{e}_z
+  \label{eq:ns-nondim}
+\end{equation}
+を得る。ここで
+\begin{equation}
+  \Rey = \frac{UL}{\nu}, \qquad \Fr = \frac{U}{\sqrt{gL}}
+\end{equation}
+はそれぞれレイノルズ数，フルード数である。以下，混乱のない限り $^*$ を省略する。
+
+自由表面がない場合，重力項は静水圧と釣り合うだけなので，
+$p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
+自由表面がある場合には，重力の影響は次節の境界条件を通じて現れる。
+
 \begin{table}[htbp]
   \centering
-  \caption{\SI{20}{\celsius} における物性値}\label{tab:props}
-  \begin{tabular}{lcc}\toprule
-    流体 & 密度 [\si{kg/m^3}] & 動粘性係数 [\si{m^2/s}] \\\midrule
-    水   & 998  & \num{1.0e-6} \\
-    空気 & 1.20 & \num{1.5e-5} \\\bottomrule
+  \caption{本書で扱う流れの代表的な無次元数}\label{tab:nondim}
+  \begin{tabular}{lll}\toprule
+    対象 & $\Rey$ & $\Fr$ \\\midrule
+    ポアズイユ流れ（\cref{ch:mac}） & \tbd & --- \\
+    キャビティ流れ（\cref{ch:verification}） & 100～1000 & --- \\
+    模型船（\cref{ch:ship}） & \tbd & \tbd \\\bottomrule
   \end{tabular}
 \end{table}
+
+% ---------------------------------------------------------------------
+\section{自由表面の境界条件}\label{sec:fs-bc}
+船舶が造る波のように，水と空気の境界（自由表面）を含む流れを解くには，
+自由表面上で2種類の境界条件が必要となる。
+自由表面の位置を
+\begin{equation}
+  z = \zeta(x,y,t)
+\end{equation}
+と表す（\cref{fig:fs-bc}）。
+
+\placefig[0.7\linewidth]{ch1/free_surface_bc.pdf}{自由表面と境界条件}{fig:fs-bc}
+  {水面形状 $z=\zeta(x,y,t)$，法線ベクトル $\bm{n}$，
+   運動学的条件（面に乗った粒子は面上に留まる）と力学的条件（応力の連続）を図示}
+
+\subsection{運動学的条件}
+自由表面上の流体粒子は常に自由表面上に留まる，という条件である。
+$F(x,y,z,t) = z - \zeta(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
+\begin{equation}
+  \boxed{\;\pdv{\zeta}{t} + u\pdv{\zeta}{x} + v\pdv{\zeta}{y} = w
+    \quad\text{on}\ z=\zeta\;}
+  \label{eq:kinematic}
+\end{equation}
+を得る。これは水面の高さ $\zeta$ の時間発展方程式として用いられる。
+
+\subsection{力学的条件}
+自由表面を挟んで応力が連続するという条件である。
+空気側の圧力を大気圧 $p_a$，表面張力係数を $\gamma$，表面の曲率を $\kappa$ とすると，
+\begin{equation}
+  \bm{\sigma}\cdot\bm{n} = -p_a\bm{n} + \gamma\kappa\bm{n}
+  \quad\text{on}\ z=\zeta
+  \label{eq:dynamic-full}
+\end{equation}
+となる。法線方向・接線方向成分に分けると，
+\begin{align}
+  -p + 2\mu\,\bm{n}\cdot\bm{D}\cdot\bm{n} &= -p_a + \gamma\kappa, \label{eq:dynamic-normal}\\
+  \bm{t}\cdot\bm{D}\cdot\bm{n} &= 0 \label{eq:dynamic-tangent}
+\end{align}
+である（$\bm{t}$ は接線ベクトル）。
+
+船舶の造波のように波長が十分長く高レイノルズ数の流れでは，
+表面張力と法線方向の粘性応力は圧力に比べて小さいので，これらを無視して
+\begin{equation}
+  \boxed{\;p = p_a \quad\text{on}\ z=\zeta\;}
+  \label{eq:dynamic}
+\end{equation}
+とすることが多い。$p_a = 0$ とし，前節の $p_d = p + z/\Fr^2$ を用いれば，
+無次元形で
+\begin{equation}
+  p_d = \frac{\zeta}{\Fr^2}\quad\text{on}\ z=\zeta
+  \label{eq:dynamic-nondim}
+\end{equation}
+となる。重力の効果（フルード数）はこの条件を通じて流れ場に入る。
+
+\subsection{線形化と微小振幅波}
+参考のため，非粘性・非回転の流れ（速度ポテンシャル $\phi$，$\uvec=\grad\phi$）に対して
+振幅が小さいとして線形化すると，
+\cref{eq:kinematic,eq:dynamic} は $z=0$ 上で
+\begin{equation}
+  \pdv{\zeta}{t} = \pdv{\phi}{z},\qquad
+  \pdv{\phi}{t} + g\zeta = 0
+  \label{eq:linear-fs}
+\end{equation}
+となる。両式から $\zeta$ を消去すると
+$\partial^2\phi/\partial t^2 + g\,\partial\phi/\partial z = 0$ を得る。
+深水波に対する分散関係 $\omega^2 = gk$ や，
+一様流中を進む物体が造る波の波長 $\lambda = 2\pi U^2/g$
+（無次元で $\lambda/L = 2\pi\Fr^2$）はここから導かれる。
+
+\memo{ケルビン波の図（拡散波・横波，半角 $19.47^\circ$）をここに入れるか，第5章に回すか。}

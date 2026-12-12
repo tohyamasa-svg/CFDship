@@ -1,0 +1,227 @@
+% =====================================================================
+%  第4章 基礎検証
+% =====================================================================
+\chapter{基礎検証}\label{ch:verification}
+
+\cref{ch:fs} のソルバを船体まわりの流れに適用する前に，
+解析解や信頼できる参照解が得られている基本的な流れで精度を確認する。
+本章では，ポアズイユ流れ，正方キャビティ流れ，平板の摩擦抵抗の3つを取り上げ，
+計算値と参照値の差を定量的に評価する。
+
+% ---------------------------------------------------------------------
+\section{誤差の評価方法}\label{sec:error-measure}
+計算値を $S$，参照値（解析解・実験値・ベンチマーク解）を $D$ として，
+比較誤差を
+\begin{equation}
+  E = \frac{S-D}{D}\times100\ [\%]
+  \label{eq:comparison-error}
+\end{equation}
+で定義する。分布の比較には \cref{eq:l2-error} の相対 $L_2$ ノルムを用いる。
+
+格子依存性は，格子幅比 $r$ で細かくした3種類の格子（粗・中・細）の解 $S_3,S_2,S_1$ から，
+見かけの収束次数
+\begin{equation}
+  p_{\mathrm{obs}} = \frac{\ln\qty[(S_3-S_2)/(S_2-S_1)]}{\ln r}
+\end{equation}
+とリチャードソン外挿値 $S_{\mathrm{ext}} = S_1 + (S_1-S_2)/(r^{p_{\mathrm{obs}}}-1)$ を求めて評価する。
+
+\memo{GCI（Grid Convergence Index）まで扱うか検討。}
+
+% ---------------------------------------------------------------------
+\section{ポアズイユ流れ}\label{sec:verif-poiseuille}
+\cref{ch:mac} と同じ平行平板間流れを，境界適合ソルバで計算する。
+直交格子だけでなく，意図的に歪ませた格子でも計算を行い，
+メトリックの計算と交差微分項の扱いが正しいことを確認する。
+
+\placefig[0.85\linewidth]{ch4/poiseuille_grids.pdf}{検証に用いた格子（左：直交格子，右：歪み格子）}{fig:verif-poiseuille-grid}
+  {同じ領域で直交格子と，内部格子点を正弦波状にずらした歪み格子を並べて示す}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.7\linewidth,height=6cm,
+        xlabel={$u/u_{\max}$},ylabel={$y/H$},xmin=0,xmax=1.1,ymin=0,ymax=1,
+        legend pos=south east,legend style={font=\small}]
+      \addplot[domain=0:1,samples=100,thick] ({4*x*(1-x)},{x});
+      \addlegendentry{解析解}
+      \plotdata[only marks,mark=o,blue]{ch4/poiseuille_ortho.csv}{y}{u}{直交格子}
+      \plotdata[only marks,mark=triangle,red]{ch4/poiseuille_skew.csv}{y}{u}{歪み格子}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{ポアズイユ流れの速度分布}\label{fig:verif-poiseuille}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ポアズイユ流れの誤差}\label{tab:verif-poiseuille}
+  \begin{tabular}{lccc}\toprule
+    格子 & 格子数 & $u_{\max}$ の誤差 $E$ [\%] & $\varepsilon_{L_2}$ \\\midrule
+    直交 & \tbd & \tbd & \tbd \\
+    歪み & \tbd & \tbd & \tbd \\
+    \cref{ch:mac}（MAC法） & \tbd & \tbd & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{正方キャビティ流れ}\label{sec:cavity}
+\subsection{問題設定}
+一辺 $L$ の正方形容器の上面が速度 $U$ で動く流れ（駆動キャビティ流れ）は，
+単純な形状でありながら主渦・二次渦を伴う再循環流れであり，
+非圧縮性 NS ソルバの標準的な検証問題である。
+Ghia ら\cite{ghia1982}による高精度解との比較がよく行われる。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=1.1]
+    \draw[thick] (0,3)--(0,0)--(3,0)--(3,3);
+    \draw[very thick,red] (0,3)--(3,3);
+    \draw[->,red,thick] (0.8,3.25)--(2.2,3.25) node[right,font=\small]{$U$};
+    \draw[->,thick,gray] (2.0,1.5) arc (0:330:0.55 and 0.75);
+    \draw[dashed] (1.5,0)--(1.5,3); \draw[dashed] (0,1.5)--(3,1.5);
+    \node[font=\scriptsize,below] at (1.5,0) {$x=L/2$};
+    \node[font=\scriptsize,left] at (0,1.5) {$y=L/2$};
+    \node[font=\small,below] at (1.5,-0.35) {$u=v=0$（3辺）};
+    \draw[<->] (3.3,0)--node[right,font=\small]{$L$}(3.3,3);
+  \end{tikzpicture}
+  \caption{キャビティ流れの計算領域}\label{fig:cavity-domain}
+\end{figure}
+
+\subsection{計算条件}
+\begin{table}[htbp]
+  \centering
+  \caption{キャビティ流れの計算条件}\label{tab:cavity-condition}
+  \begin{tabular}{ll}\toprule
+    項目 & 値 \\\midrule
+    レイノルズ数 $\Rey=UL/\nu$ & 100, 400, 1000 \\
+    格子数 & \tbd \\
+    格子分布（壁面集中の有無） & \tbd \\
+    時間刻み $\Dt$ & \tbd \\
+    収束判定 & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{結果}
+\cref{fig:cavity-centerline} に，中心線上の速度分布を Ghia らの結果と比較して示す。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\linewidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=0.92\linewidth,height=6cm,ticklabel style={font=\scriptsize},xlabel={$u/U$},ylabel={$y/L$},
+          xmin=-0.5,xmax=1,ymin=0,ymax=1,legend pos=north west,legend style={font=\tiny}]
+        \addplot[draw=none] coordinates {(0,0)}; % 空の場合の軸確保
+        \plotdata[thick,no marks]{ch4/cavity_re1000_u.csv}{u}{y}{本計算}
+        \plotdata[only marks,mark=o]{ch4/ghia_re1000_u.csv}{u}{y}{Ghia et al.}
+      \end{axis}
+    \end{tikzpicture}
+    \caption{$x=L/2$ における $u$}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\linewidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=0.92\linewidth,height=6cm,ticklabel style={font=\scriptsize},xlabel={$x/L$},ylabel={$v/U$},
+          xmin=0,xmax=1,ymin=-0.6,ymax=0.4,legend pos=south west,legend style={font=\tiny}]
+        \addplot[draw=none] coordinates {(0,0)};
+        \plotdata[thick,no marks]{ch4/cavity_re1000_v.csv}{x}{v}{本計算}
+        \plotdata[only marks,mark=o]{ch4/ghia_re1000_v.csv}{x}{v}{Ghia et al.}
+      \end{axis}
+    \end{tikzpicture}
+    \caption{$y=L/2$ における $v$}
+  \end{subfigure}
+  \caption{キャビティ流れの中心線上の速度分布（$\Rey=1000$）}\label{fig:cavity-centerline}
+\end{figure}
+
+\memo{\texttt{data/ch4/} に CSV を置けばプロットされる。
+  Ghia らの表の値は原論文から転記すること（列名: \texttt{y,u} / \texttt{x,v}）。}
+
+\placefig[0.9\linewidth]{ch4/cavity_streamlines.pdf}{キャビティ流れの流線（$\Rey=100,400,1000$）}{fig:cavity-stream}
+  {3つのレイノルズ数の流線図を横に並べ，主渦の中心移動と隅の二次渦の発達を示す}
+
+\begin{table}[htbp]
+  \centering
+  \caption{主渦中心の位置の比較}\label{tab:cavity-vortex}
+  \begin{tabular}{ccccc}\toprule
+    $\Rey$ & \multicolumn{2}{c}{本計算 $(x/L,\ y/L)$} & \multicolumn{2}{c}{Ghia et al.\ $(x/L,\ y/L)$} \\\midrule
+    100  & \tbd & \tbd & \tbd & \tbd \\
+    400  & \tbd & \tbd & \tbd & \tbd \\
+    1000 & \tbd & \tbd & \tbd & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{平板の摩擦抵抗}\label{sec:flatplate}
+\subsection{問題設定}
+長さ $L$ の薄い平板に一様流 $U$ が平行に流入する流れを計算し，
+平板の摩擦抵抗係数
+\begin{equation}
+  \Cf = \frac{R_F}{\half\rho U^2 S}
+\end{equation}
+（$R_F$：摩擦抵抗，$S$：浸水表面積）を経験式と比較する。
+この検証は，乱流モデル（Baldwin--Lomax）と壁面近傍格子の妥当性を確認するうえで重要であり，
+\cref{ch:ship} の船体の摩擦抵抗の精度に直結する。
+
+\subsection{摩擦抵抗の経験式}
+平板の摩擦抵抗係数として，以下の式が知られている（$\Rey=UL/\nu$）。
+\begin{align}
+  \text{層流（Blasius）：}\quad
+    & \Cf = \frac{1.328}{\sqrt{\Rey}} \label{eq:blasius}\\
+  \text{Schoenherr\cite{schoenherr1932}：}\quad
+    & \frac{0.242}{\sqrt{\Cf}} = \log_{10}(\Rey\,\Cf) \label{eq:schoenherr}\\
+  \text{ITTC 1957 モデル船-実船相関線：}\quad
+    & \Cf = \frac{0.075}{(\log_{10}\Rey-2)^2} \label{eq:ittc57}\\
+  \text{Prandtl--Schlichting：}\quad
+    & \Cf = \frac{0.455}{(\log_{10}\Rey)^{2.58}} \label{eq:ps}
+\end{align}
+局所摩擦係数 $c_f = \tau_w/(\half\rho U^2)$ についても，
+乱流境界層に対して $c_f = 0.0592\,\Rey_x^{-1/5}$（$\Rey_x=Ux/\nu$）などの式がある。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{loglogaxis}[width=0.8\linewidth,height=6.5cm,
+        xlabel={$\Rey$},ylabel={$\Cf$},xmin=1e5,xmax=1e9,ymin=1e-3,ymax=1e-2,
+        legend pos=north east,legend style={font=\small}]
+      \addplot[domain=1e5:3e6,samples=50,dashed] {1.328/sqrt(x)};
+      \addlegendentry{Blasius（層流）}
+      \addplot[domain=1e5:1e9,samples=100,thick] {0.075/(log10(x)-2)^2};
+      \addlegendentry{ITTC 1957}
+      \addplot[domain=1e5:1e9,samples=100,thick,dotted] {0.455/(log10(x))^2.58};
+      \addlegendentry{Prandtl--Schlichting}
+      \plotdata[only marks,mark=*,red]{ch4/flatplate_cf.csv}{Re}{Cf}{本計算}
+    \end{loglogaxis}
+  \end{tikzpicture}
+  \caption{平板の摩擦抵抗係数}\label{fig:flatplate-cf}
+\end{figure}
+
+\subsection{計算条件と結果}
+\begin{table}[htbp]
+  \centering
+  \caption{平板摩擦抵抗の比較}\label{tab:flatplate}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{cccccc}\toprule
+    $\Rey$ & 壁面第1点 $y^+$ & $\Cf$（本計算） & $\Cf$（Schoenherr） & $\Cf$（ITTC 1957） & $E$ [\%] \\\midrule
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+    \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\placefig[0.7\linewidth]{ch4/flatplate_loglaw.pdf}{平板乱流境界層の速度分布（壁法則との比較）}{fig:loglaw}
+  {横軸 $y^+$（対数），縦軸 $u^+$。粘性底層 $u^+=y^+$，対数則 $u^+=\frac{1}{\kappa}\ln y^++5.0$ と計算値}
+
+\memo{考察：壁面第1点の $y^+$ を変えたときの $\Cf$ の変化（格子依存性），
+  遷移の扱い（全面乱流と仮定しているか），ITTC 1957 線は厳密には平板の式ではない点に注意。}
+
+% ---------------------------------------------------------------------
+\section{まとめ}\label{sec:verif-summary}
+\begin{table}[htbp]
+  \centering
+  \caption{基礎検証のまとめ}\label{tab:verif-summary}
+  \begin{tabular}{lll}\toprule
+    検証問題 & 評価量 & 参照値との差 \\\midrule
+    ポアズイユ流れ & 速度分布 & \tbd \\
+    キャビティ流れ & 中心線速度・渦中心 & \tbd \\
+    平板摩擦抵抗 & $\Cf$ & \tbd \\\bottomrule
+  \end{tabular}
+\end{table}

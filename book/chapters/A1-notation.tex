@@ -1,7 +1,28 @@
-\chapter{記号表}
-\begin{tabular}{ll}
-  $\uvec$ & 速度ベクトル \\
-  $p$ & 圧力 \\
-  $\rho$ & 密度 \\
-  $\nu$ & 動粘性係数 \\
-\end{tabular}
+% =====================================================================
+%  付録 記号表
+% =====================================================================
+\chapter{記号表}\label{app:notation}
+
+\begin{table}[htbp]
+  \centering
+  \caption{主な記号}
+  \begin{tabular}{lll}\toprule
+    記号 & 意味 & 初出 \\\midrule
+    $\uvec=(u,v,w)$ & 速度ベクトル & \cref{sec:description} \\
+    $p$ & 圧力 & \cref{sec:description} \\
+    $\rho$ & 密度 & \cref{sec:continuity} \\
+    $\mu,\ \nu$ & 粘性係数，動粘性係数 & \cref{sec:ns} \\
+    $\nut$ & 渦動粘性係数 & \cref{sec:bl} \\
+    $\zeta$ & 自由表面の高さ & \cref{sec:fs-bc} \\
+    $\Rey$ & レイノルズ数 & \cref{sec:nondim} \\
+    $\Fr$ & フルード数 & \cref{sec:nondim} \\
+    $\xi,\eta,\zeta$ & 一般曲線座標 & \cref{sec:curvilinear} \\
+    $J$ & 座標変換のヤコビアン & \cref{sec:curvilinear} \\
+    $U^k$ & 反変速度 & \cref{sec:curvilinear} \\
+    $\phi$ & 圧力増分 & \cref{sec:fractional-step} \\
+    $\Ct,\ \Cf$ & 全抵抗係数，摩擦抵抗係数 & \cref{sec:flatplate} \\
+    $\Dt,\ \Dx,\ \Dy$ & 時間刻み，格子幅 & \cref{sec:grid} \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\memo{一般曲線座標の $\zeta$ と自由表面高さ $\zeta$ が重複している。どちらかの記号を変更する（例：水面高さを $h$ または $\eta_w$）。}
