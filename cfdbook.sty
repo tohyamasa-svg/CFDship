@@ -16,7 +16,18 @@
 \RequirePackage{subcaption}
 
 % ---- ソースコード (要 -shell-escape, Pygments) ----
-\RequirePackage[outputdir=build]{minted}
+% minted v2 (TeX Live 2023 等) は outputdir 指定が必要, v3 以降は不要 (指定するとエラー)
+\directlua{
+  local f = io.open(kpse.find_file("minted.sty") or "", "r")
+  local v2 = false
+  if f then
+    local head = f:read(4000) or ""
+    f:close()
+    v2 = head:find(" v2.", 1, true) ~= nil
+  end
+  if v2 then tex.sprint("\string\\PassOptionsToPackage{outputdir=build}{minted}") end
+}
+\RequirePackage{minted}
 \setminted{fontsize=\small,breaklines,frame=lines,linenos,autogobble}
 \renewcommand{\listingscaption}{リスト}
 \renewcommand{\listoflistingscaption}{リスト目次}
