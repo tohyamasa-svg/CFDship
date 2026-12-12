@@ -22,7 +22,7 @@
     レベルセット法\cite{sussman1994}などがある。大変形・砕波にも対応できるが，界面がぼやけやすい。
 \end{description}
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{自由表面計算法の比較}\label{tab:fs-methods}
   \small\setlength{\tabcolsep}{4pt}
@@ -158,7 +158,7 @@ $h$ を 0 に引き戻す減衰の項 $\mu h$ を加えて反射波を抑える�
 \end{equation}
 $z^0$ は静止時の格子，$r$ は計算開始直後に格子を急に動かさないための立ち上げ係数である。
 船体の上の点は，静止時の船体の線に沿って滑らせる（水線より上は，静止時の水線の位置で立てた壁として扱う）。
-格子を動かしたら計量を計算し直す。格子の移動速度は対流項に入れていない（定常解には影響しない）。
+動かした後の格子の例を\cref{fig:moving-grid}に示す。格子を動かしたら計量を計算し直す。格子の移動速度は対流項に入れていない（定常解には影響しない）。
 
 \placecode{fortran}{ch5/movegrid.f}{格子点の移動}{lst:fs-movegrid}
 
@@ -203,7 +203,7 @@ $w=0$ の部分は格子を動かさず，水面の条件を静止水面の上�
 ふたが効いている（水が船体に触れている）の3つである。
 それぞれの点で課す条件を\cref{fig:lid,tab:lid}に示す。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},font=\scriptsize]
     \begin{scope}
@@ -229,7 +229,7 @@ $w=0$ の部分は格子を動かさず，水面の条件を静止水面の上�
   \caption{普通の水面の点（左）と，ふたが効いている点（右）。条件は破線の静止水面（格子の上面）で課す}\label{fig:lid}
 \end{figure}
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{ふたの状態と課す条件}\label{tab:lid}
   \small

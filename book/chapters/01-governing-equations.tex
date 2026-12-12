@@ -3,48 +3,145 @@
 % =====================================================================
 \chapter{基礎方程式}\label{ch:governing}
 
-本章では，以降のすべての章で用いる非圧縮性粘性流体の支配方程式を導出する。
-まず質量保存則から連続の式を，次に運動量保存則からナビエ・ストークス方程式を導き，
-最後に自由表面上で課すべき境界条件（運動学的条件と力学的条件）を示す。
+本章では，本書で船のまわりの流れを解くのに用いる基礎方程式を説明する。
+まず\cref{sec:equations}で，この後用いる三つの数式――連続の式，ナビエ・ストークス方程式，自由表面の条件――を紹介する。
+続く節で，それぞれの式を導出し，各項の意味を説明する。
 
 % ---------------------------------------------------------------------
-\section{流れの記述}\label{sec:description}
-流体の運動を記述する方法には，個々の流体粒子を追跡するラグランジュ的記述と，
-空間に固定した点で物理量を観測するオイラー的記述がある。
-CFD では通常オイラー的記述を用い，速度 $\uvec(\bm{x},t) = (u,v,w)$，
-圧力 $p(\bm{x},t)$ を空間座標 $\bm{x}=(x,y,z)$ と時刻 $t$ の関数として扱う。
+\section{本書で用いる基礎方程式}\label{sec:equations}
+船のまわりの水の流れは，次の三つの数式で記述される。
+水の速度を $\uvec = (u,v,w)$，圧力を $p$，密度を $\rho$（一定），動粘性係数を $\nu$，重力などの体積力を $\bm{f}=(f_x,f_y,f_z)$ とする。
+座標は $x,y,z$，時刻は $t$ である。
 
-流体粒子に乗って見た物理量 $\phi$ の時間変化率は，実質微分
-\begin{equation}
-  \frac{D\phi}{Dt} = \pdv{\phi}{t} + (\uvec\cdot\grad)\phi
-  = \pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}
-  \label{eq:material-derivative}
-\end{equation}
-で表される。右辺第2項以降は移流（対流）による変化を表す。
+\paragraph{(1) 連続の式（質量の保存）}
+\begin{equation*}
+  \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0
+\end{equation*}
+水が湧き出したり消えたりしないこと（質量の保存）を表す。
+小さな箱に入る水と出る水の量が等しい，という条件である（\cref{sec:continuity}）。
 
-\placefig[0.6\linewidth]{ch1/fluid_element.pdf}{微小な直方体の流体要素}{fig:element}
-  {点 $(x,y,z)$ を一隅とする辺 $\delta x,\delta y,\delta z$ の直方体と，$x$ 方向の2面を出入りする質量}
+\paragraph{(2) ナビエ・ストークス方程式（運動量の保存）}
+\begin{align*}
+  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}
+  &= -\frac1\rho\pdv{p}{x} + \nu\qty(\pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z}) + f_x\\
+  \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y} + w\pdv{v}{z}
+  &= -\frac1\rho\pdv{p}{y} + \nu\qty(\pdv[2]{v}{x}+\pdv[2]{v}{y}+\pdv[2]{v}{z}) + f_y\\
+  \pdv{w}{t} + u\pdv{w}{x} + v\pdv{w}{y} + w\pdv{w}{z}
+  &= -\frac1\rho\pdv{p}{z} + \nu\qty(\pdv[2]{w}{x}+\pdv[2]{w}{y}+\pdv[2]{w}{z}) + f_z
+\end{align*}
+水の小さな粒に，ニュートンの運動方程式「質量 $\times$ 加速度 $=$ 力」を当てはめた式である。
+左辺は粒の加速度（時間変化と移流），右辺は粒に働く力（圧力の差，粘性による摩擦，重力）を表す。
+導出と各項の意味は\cref{sec:ns}で説明する。
+乱流を扱うときは，この式を時間平均したレイノルズ平均ナビエ・ストークス（RANS）方程式を用いる（\cref{sec:rans}）。
+
+\paragraph{(3) 自由表面の条件}
+水面の高さを $z = h(x,y,t)$ とすると，水面の上で
+\begin{equation*}
+  \pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = w\quad(\text{運動学的条件}),\qquad
+  p = p_a\quad(\text{力学的条件})
+\end{equation*}
+が成り立つ。運動学的条件は「水面の粒は水面から離れない」こと，
+力学的条件は「水面の圧力は大気圧 $p_a$ に等しい」ことを表す。
+船が立てる波は，この条件を通じて計算に現れる（\cref{sec:fs-bc}）。
+
+\medskip
+未知数は $u,v,w,p$ の4つ（自由表面があれば $h$ も）で，式も連続の式とナビエ・ストークス方程式の3成分の4つ（と自由表面の条件）であり，数がそろっている。
+これらを船の形に合わせた境界条件（船体の表面で速度 0 など）のもとで解けば，流れが決まる。
+以下，\cref{sec:continuity}で連続の式，\cref{sec:ns}でナビエ・ストークス方程式を導き，
+\cref{sec:rans}で乱流の扱い，
+\cref{sec:nondim}で無次元化，\cref{sec:fs-bc}で自由表面の条件を説明する。
 
 % ---------------------------------------------------------------------
 \section{連続の式}\label{sec:continuity}
-空間の点 $(x,y,z)$ に，辺の長さ $\delta x,\delta y,\delta z$ の微小な直方体を考える（\cref{fig:element}）。
-$x$ 方向に垂直な2面について，左の面から単位時間に入る質量は $\rho u\,\delta y\,\delta z$，
-右の面から出る質量はテイラー展開により
-$\qty[\rho u + \partial (\rho u)/\partial x\,\delta x]\delta y\,\delta z$ である。
-差し引き
-$-\partial (\rho u)/\partial x\,\delta x\,\delta y\,\delta z$ が直方体の中に残る。
-$y,z$ 方向も同様に考え，直方体の中の質量の増加率
-$\partial \rho/\partial t\,\delta x\,\delta y\,\delta z$ と等しいとおいて $\delta x\,\delta y\,\delta z$ で割ると，
+\placefig[0.6\linewidth]{ch1/fluid_element.pdf}{微小な直方体の流体要素}{fig:element}
+  {点 $(x,y,z)$ を一隅とする辺 $\delta x,\delta y,\delta z$ の直方体と，$x$ 方向の2面を出入りする質量}
+
+水の質量は，湧き出したり消えたりしない。
+これを，空間に固定した小さな箱に出入りする水の量で表す。
+
+\paragraph{考える箱}
+点 $(x,y,z)$ を一隅とし，辺の長さが $\delta x,\delta y,\delta z$ の小さな直方体を考える（\cref{fig:element}）。
+箱は空間に固定されていて，水は箱の面を通って出入りする。
+密度 $\rho$ の水が速さ $u$ で面に垂直に流れているとき，面積 $A$ の面を単位時間に通る質量は $\rho uA$ である
+（単位時間に $u$ だけ進むので，体積 $uA$，質量 $\rho uA$ の水が通る）。
+したがって，$x$ 軸に垂直な左の面（位置 $x$，面積 $\delta y\,\delta z$）から単位時間に入る質量は
+\begin{equation}
+  (\rho u)\big|_{x}\,\delta y\,\delta z
+\end{equation}
+であり，右の面（位置 $x+\delta x$）から出る質量は $(\rho u)\big|_{x+\delta x}\,\delta y\,\delta z$ である。
+（面の上でも $\rho u$ は場所によって少し違うが，$\delta y,\delta z$ が小さければその違いは最後に消えるので，ここでは考えない。）
+
+\paragraph{テイラー展開}
+右の面の値 $(\rho u)\big|_{x+\delta x}$ を，左の面の値 $(\rho u)\big|_x$ で表したい。そのためにテイラー展開を使う。
+1変数の関数 $f(x)$ の，$x$ から少し離れた点 $x+\delta x$ での値を，$\delta x$ のべき級数
+\begin{equation}
+  f(x+\delta x) = a_0 + a_1\,\delta x + a_2\,\delta x^2 + a_3\,\delta x^3 + \cdots
+  \label{eq:taylor-series}
+\end{equation}
+で表すとする。係数 $a_0,a_1,\dots$ は次のように決まる。
+\begin{itemize}
+  \item \cref{eq:taylor-series} に $\delta x=0$ を代入すると，$f(x) = a_0$。
+  \item 両辺を $\delta x$ で1回微分すると $f'(x+\delta x) = a_1 + 2a_2\,\delta x + 3a_3\,\delta x^2 + \cdots$。
+        $\delta x=0$ を代入して $a_1 = f'(x)$。
+  \item もう1回微分すると $f''(x+\delta x) = 2a_2 + 3\cdot2\,a_3\,\delta x + \cdots$。$\delta x=0$ を代入して $a_2 = f''(x)/2$。
+  \item 同様に $a_3 = f'''(x)/(3\cdot2\cdot1)$，一般に $a_n = f^{(n)}(x)/n!$。
+\end{itemize}
+よって
+\begin{equation}
+  f(x+\delta x) = f(x) + f'(x)\,\delta x + \frac{1}{2!}f''(x)\,\delta x^2 + \frac{1}{3!}f'''(x)\,\delta x^3 + \cdots
+  \label{eq:taylor}
+\end{equation}
+である。これがテイラー展開である。$\delta x$ が小さいとき，$\delta x^2,\delta x^3,\dots$ の項は $\delta x$ の項よりずっと小さい。
+$\rho u$ は $x,y,z,t$ の関数だが，右の面と左の面では $y,z,t$ は同じで $x$ だけが違うので，
+$y,z,t$ を止めて $x$ だけの関数とみなし，微分を偏微分に置き換えて \cref{eq:taylor} を使う。
+\begin{equation}
+  (\rho u)\big|_{x+\delta x} = (\rho u)\big|_x + \pdv{(\rho u)}{x}\,\delta x + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x^2 + \cdots
+\end{equation}
+
+\paragraph{質量の出入りの収支}
+右の面から出る質量から左の面から入る質量を引くと，$x$ 方向の正味の流出は
+\begin{equation}
+  \qty[(\rho u)\big|_{x+\delta x} - (\rho u)\big|_x]\delta y\,\delta z
+  = \qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
+\end{equation}
+となる（$(\rho u)|_x$ は打ち消し合う）。$y$ 軸，$z$ 軸に垂直な面についても，同じく
+\begin{equation}
+  \qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z,\qquad
+  \qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
+\end{equation}
+である。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その単位時間あたりの増加は
+$\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ である（箱は動かないので $\delta x\,\delta y\,\delta z$ は一定）。
+質量は湧き出したり消えたりしないので，「箱の中の質量の増加 $=$ 入る量 $-$ 出る量 $= -(\text{正味の流出})$」より
+\begin{multline}
+  \pdv{\rho}{t}\,\delta x\,\delta y\,\delta z
+  = -\qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z \\
+    -\qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z
+    -\qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
+\end{multline}
+となる。両辺を箱の体積 $\delta x\,\delta y\,\delta z$ で割り，
+\begin{equation}
+  \pdv{\rho}{t}
+  = -\qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]
+    -\qty[\pdv{(\rho v)}{y} + \cdots]
+    -\qty[\pdv{(\rho w)}{z} + \cdots]
+\end{equation}
+箱を小さくする（$\delta x,\delta y,\delta z\to0$）と，$\delta x$ などを掛けた2次以上の項はすべて 0 になる。
+こうして近似を含まない式
 \begin{equation}
   \pdv{\rho}{t} + \pdv{(\rho u)}{x} + \pdv{(\rho v)}{y} + \pdv{(\rho w)}{z} = 0
   \label{eq:continuity-compressible}
 \end{equation}
-を得る。密度 $\rho$ が一定の非圧縮性流体では，
+を得る。テイラー展開で切り捨てた項は，箱を小さくした極限で消えるので，これは近似ではない。
+
+水のように密度 $\rho$ が一定とみなせる流体（非圧縮性流体）では，$\partial\rho/\partial t=0$ であり，
+$\partial(\rho u)/\partial x = \rho\,\partial u/\partial x$ などと $\rho$ を微分の外に出せる。両辺を $\rho$ で割って
 \begin{equation}
   \boxed{\;\div{\uvec} = \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0\;}
   \label{eq:continuity}
 \end{equation}
-となる。これが非圧縮性流体の連続の式であり，速度場が発散なし（ソレノイダル）であることを表す。
+となる。これが非圧縮性流体の連続の式である。
+左辺は，単位体積の箱から単位時間に正味で流れ出す水の体積（速度の発散）であり，
+連続の式は「どの点でも，入る水と出る水の体積が等しい」ことを表す。
 
 \begin{keypoint}
   非圧縮性流れでは \cref{eq:continuity} は時間発展方程式ではなく，
@@ -55,7 +152,37 @@ $\partial \rho/\partial t\,\delta x\,\delta y\,\delta z$ と等しいとおい�
 % ---------------------------------------------------------------------
 \section{ナビエ・ストークス方程式}\label{sec:ns}
 ナビエ・ストークス方程式は，粘性流体の微小な要素に「質量 $\times$ 加速度 $=$ 力」を当てはめた式である。
-左辺の加速度は実質微分 \cref{eq:material-derivative} で書ける。
+左辺の加速度は，流体の粒に乗って見た速度の時間変化率である。
+流体の運動は，個々の粒を追いかける（ラグランジュ的記述）のではなく，空間に固定した点で速度 $\uvec(x,y,z,t)$ や圧力 $p(x,y,z,t)$ を観測する（オイラー的記述）のがふつうである。
+このとき，時刻 $t$ に点 $(x,y,z)$ にあった粒は，$\delta t$ 後には $(x+u\,\delta t,\ y+v\,\delta t,\ z+w\,\delta t)$ に移っているので，
+粒に乗って見た量 $\phi$ の変化率は
+\begin{equation}
+  \frac{D\phi}{Dt}
+  = \lim_{\delta t\to0}\frac{\phi(x+u\,\delta t,\ y+v\,\delta t,\ z+w\,\delta t,\ t+\delta t)-\phi(x,y,z,t)}{\delta t}
+\end{equation}
+である。分子の第1項を，\cref{sec:continuity}のテイラー展開 \cref{eq:taylor} で展開する。
+変数が4つあるので，1つずつ動かす。
+まず $x$ だけを $x+a$ に動かすと，$y,z,t$ を止めた1変数のテイラー展開により
+$\phi(x+a,y,z,t) = \phi + a\,\partial\phi/\partial x + (a^2\text{ 以上の項})$ である。
+続けて $y$ を $y+b$ に動かすと $b\,\partial\phi/\partial y$ が加わり，$z$，$t$ も同様なので，
+\begin{equation}
+  \phi(x+a,\ y+b,\ z+c,\ t+\tau)
+  = \phi + a\pdv{\phi}{x} + b\pdv{\phi}{y} + c\pdv{\phi}{z} + \tau\pdv{\phi}{t} + (\text{2次以上の項})
+\end{equation}
+となる（右辺の $\phi$ と微分は点 $(x,y,z,t)$ での値。2次以上の項は $a^2$，$ab$ などを含む）。
+$a=u\,\delta t$，$b=v\,\delta t$，$c=w\,\delta t$，$\tau=\delta t$ を代入すると，2次以上の項はすべて $\delta t^2$ 以上の小ささになる。
+$\phi(x,y,z,t)$ を引くと
+\begin{equation}
+  \phi(x+u\,\delta t,\ \dots,\ t+\delta t)-\phi(x,y,z,t)
+  = \delta t\qty(\pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}) + (\delta t^2\text{ 以上})
+\end{equation}
+である。$\delta t$ で割ると最後の項は $\delta t$ 以上の小ささになり，$\delta t\to0$ で消えるので
+\begin{equation}
+  \frac{D\phi}{Dt} = \pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}
+  \label{eq:material-derivative}
+\end{equation}
+となる。これを実質微分という。右辺第1項はその点での時間変化，第2項以降は粒が移動すること（移流）による変化である。
+加速度は $\phi$ を速度の各成分にした $Du/Dt$，$Dv/Dt$，$Dw/Dt$ である。
 右辺の力は，周りの流体が要素の表面に及ぼす\textbf{応力}と，重力などの体積力である。
 まず応力の形を決め，次に運動方程式を立てる。
 はじめに二次元（$x_1,x_2$ 平面）で考え，最後に三次元に拡張する。
@@ -76,7 +203,7 @@ $x_i$ 軸に垂直な面に働く $x_j$ 軸方向の単位面積あたりの力�
 \end{equation}
 で表す。これを応力テンソルと呼ぶ。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},scale=1.0]
     \draw[->] (-0.3,0)--(4.6,0) node[right]{$x_1$};
@@ -340,77 +467,6 @@ NS 方程式には，性質の異なる3種類の偏微分方程式が含まれ�
 格子点の上でそのまま差分近似する。
 
 % ---------------------------------------------------------------------
-\section{ベルヌーイの定理}\label{sec:bernoulli}
-NS 方程式 \cref{eq:ns} から，自由表面の条件（\cref{sec:fs-bc}）で用いるベルヌーイの定理を導く。
-重力は $z$ を上向きにとって $\bm{f} = -g\bm{e}_z = -g\grad z$ と書ける。
-移流項にベクトルの恒等式
-\begin{equation}
-  (\uvec\cdot\grad)\uvec = \frac12\grad|\uvec|^2 - \uvec\times(\grad\times\uvec)
-\end{equation}
-を用いると，\cref{eq:ns} に $\rho$ を掛けて
-\begin{equation}
-  \rho\qty{\pdv{\uvec}{t} + \frac12\grad|\uvec|^2 - \uvec\times(\grad\times\uvec)}
-  = -\grad p + \mu\laplacian\uvec - \rho g\grad z
-\end{equation}
-となり，勾配の項をまとめると
-\begin{equation}
-  \rho\pdv{\uvec}{t} + \grad\qty(\frac12\rho|\uvec|^2 + p + \rho gz)
-  - \rho\,\uvec\times(\grad\times\uvec) - \mu\laplacian\uvec = 0
-\end{equation}
-を得る。完全流体の定常流で
-\begin{itemize}
-  \item 非粘性：$\mu\laplacian\uvec = 0$，
-  \item 非回転：$\uvec\times(\grad\times\uvec) = 0$，
-  \item 定常：$\partial\uvec/\partial t = 0$
-\end{itemize}
-とすれば，$\grad\qty(\frac12\rho|\uvec|^2 + p + \rho gz) = 0$，すなわち
-\begin{equation}
-  \frac12\rho|\uvec|^2 + p + \rho gz = \text{const}
-\end{equation}
-となる。これがベルヌーイの定理である。
-非定常でも非回転ならば，速度ポテンシャル $\phi$（$\uvec = \grad\phi$）を用いて
-$\rho\,\partial\uvec/\partial t = \grad(\rho\,\partial\phi/\partial t)$ と書けるので，
-\begin{equation}
-  \rho\pdv{\phi}{t} + \frac12\rho|\uvec|^2 + p + \rho gz = f(t)
-  \label{eq:bernoulli-unsteady}
-\end{equation}
-となる（$f(t)$ は時間だけの任意関数）。
-
-% ---------------------------------------------------------------------
-\section{境界層方程式}\label{sec:bl-eq}
-二次元の流れで，流線形の物体の表面に沿って $x$ 座標，外向きの法線方向に $y$ 座標をとる（曲率は無視する）。
-NS 方程式と連続の式は
-\begin{align}
-  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} &= -\frac1\rho\pdv{p}{x} + \nu\qty(\pdv[2]{u}{x}+\pdv[2]{u}{y}), \label{eq:bl-x}\\
-  \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y} &= -\frac1\rho\pdv{p}{y} + \nu\qty(\pdv[2]{v}{x}+\pdv[2]{v}{y}),\\
-  \pdv{u}{x} + \pdv{v}{y} &= 0
-\end{align}
-である。物体の表面の近くには，粘性によって速度が 0 から外側の速度まで変わる薄い層（境界層）がある。
-物体の長さを $L$，境界層の厚さを $\delta$（$\delta\ll L$），外側の速度を $U$ とすると，
-\cref{eq:bl-x} の粘性項の大きさは
-\begin{equation}
-  \nu\pdv[2]{u}{x} \sim \frac{\nu U}{L^2},\qquad
-  \nu\pdv[2]{u}{y} \sim \frac{\nu U}{\delta^2}
-\end{equation}
-であり，$\nu U/L^2 \ll \nu U/\delta^2$ なので $\partial^2u/\partial x^2$ の項は省略できる。
-また，境界層の外側（$y\ge\delta$，$u=U$）では粘性を考えなくてよいので，\cref{eq:bl-x} は
-\begin{equation}
-  \pdv{U}{t} + U\pdv{U}{x} = -\frac1\rho\pdv{p}{x}
-\end{equation}
-となる。境界層は薄いので，圧力は層の中でも外側と同じとみなせる。これを \cref{eq:bl-x} の圧力項に代入すると
-\begin{equation}
-  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} = \pdv{U}{t} + U\pdv{U}{x} + \nu\pdv[2]{u}{y}
-\end{equation}
-を得る。定常流ならば
-\begin{equation}
-  \boxed{\;u\pdv{u}{x} + v\pdv{u}{y} = U\pdv{U}{x} + \nu\pdv[2]{u}{y}\;}
-  \label{eq:bl-eq}
-\end{equation}
-となる。これがプラントルの境界層方程式である。
-壁に沿う方向の粘性拡散が省略され，壁に垂直な方向の拡散だけが残る。
-船体まわりの計算格子が壁に垂直な方向（$j$ 方向）にだけ非常に細かいのは，この性質による（\cref{sec:fs-sor}）。
-
-% ---------------------------------------------------------------------
 \section{レイノルズ平均ナビエ・ストークス方程式（RANS）}\label{sec:rans}
 \subsection{RANS とは}
 船の模型試験のレイノルズ数は $10^6\sim10^7$ であり，船体まわりの境界層と伴流は乱流である。
@@ -551,12 +607,13 @@ $\nut$ を平均の流れから決める式が乱流モデルであり，本書�
   \Rey = \frac{UL}{\nu}, \qquad \Fr = \frac{U}{\sqrt{gL}}
 \end{equation}
 はそれぞれレイノルズ数，フルード数である。以下，混乱のない限り $^*$ を省略する。
+本書で扱う流れの $\Rey$ と $\Fr$ を\cref{tab:nondim}に示す。
 
 自由表面がない場合，重力項は静水圧と釣り合うだけなので，
 $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
 自由表面がある場合には，重力の影響は次節の境界条件を通じて現れる。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{本書で扱う流れの代表的な無次元数}\label{tab:nondim}
   \begin{tabular}{lll}\toprule
@@ -621,104 +678,9 @@ $F(x,y,z,t) = z - h(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
 \end{equation}
 となる。重力の効果（フルード数）はこの条件を通じて流れ場に入る。
 
-\subsection{線形化した条件}
-参考のため，非粘性・非回転の流れ（速度ポテンシャル $\phi$，$\uvec=\grad\phi$）で，
-波の振幅が小さいとして条件を線形化する。
-
-\paragraph{力学的条件}
-水面の圧力は大気圧 $p_0$ に等しく一定である。非定常のベルヌーイの定理 \cref{eq:bernoulli-unsteady} に
-水面 $z=h$ で $p=p_0$ を代入すると
-\begin{equation}
-  \qty[\pdv{\phi}{t} + \frac12|\uvec|^2 + gz]_{z=h(x,y,t)} = \frac{f(t) - p_0}{\rho}
-\end{equation}
-となる。$f(t)$ は任意でよいので $f(t) = p_0$ とおくと
-\begin{equation}
-  \qty[\pdv{\phi}{t} + \frac12|\uvec|^2 + gz]_{z=h(x,y,t)} = 0
-\end{equation}
-とできる。$h$ を微小とすると $\partial\phi/\partial t$ も同じ程度の微小量で，$|\uvec|^2$ はさらに小さい（2次の微小量）ので無視すると
-\begin{equation}
-  g\,h(x,y,t) = -\qty[\pdv{\phi}{t}]_{z=h}
-  \qquad\Longrightarrow\qquad
-  h(x,y,t) \approx -\frac1g\qty[\pdv{\phi}{t}]_{z=0}
-  \label{eq:linear-dynamic}
-\end{equation}
-を得る。波高は微小なので，$z=h$ での値を静止水面 $z=0$ での値で近似した。
-
-\paragraph{運動学的条件}
-水面 $F(x,y,z,t) = z - h(x,y,t) = 0$ の上の流体粒子は水面から離れないので
-\begin{equation}
-  \frac{DF}{Dt} = \qty(\pdv{t} + u\pdv{x} + v\pdv{y} + w\pdv{z})\qty{z - h(x,y,t)}
-  = -\pdv{h}{t} - u\pdv{h}{x} - v\pdv{h}{y} + w = 0
-\end{equation}
-である（これが \cref{eq:kinematic}）。$u\,\partial h/\partial x$，$v\,\partial h/\partial y$ は2次の微小量なので無視し，
-$w = \partial\phi/\partial z$ を用いると
-\begin{equation}
-  \pdv{h}{t} = \qty[\pdv{\phi}{z}]_{z=0}
-  \label{eq:linear-kinematic}
-\end{equation}
-となる。
-
-\paragraph{2つの条件をまとめる}
-\cref{eq:linear-dynamic} を $t$ で微分すると $\partial h/\partial t = -(1/g)\,\partial^2\phi/\partial t^2$ であり，
-これを \cref{eq:linear-kinematic} に代入して
-\begin{equation}
-  \qty[\pdv[2]{\phi}{t} + g\pdv{\phi}{z}]_{z=0} = 0
-  \label{eq:linear-fs}
-\end{equation}
-を得る。これが線形化した自由表面条件である。
-
-\subsection{微小振幅波の速度ポテンシャル}
-二次元（$x$ が水平，$z$ が上向き）で，水深 $d$ の水の上を $x$ 方向に進む波を考える。
-$\phi$ はラプラス方程式 $\partial^2\phi/\partial x^2 + \partial^2\phi/\partial z^2 = 0$（連続の式）を満たす。
-解の形を
-\begin{equation}
-  \phi = f(z)\cos(kx - nt)\qquad(k: \text{波数},\ n: \text{角振動数})
-\end{equation}
-とおいてラプラス方程式に代入すると
-\begin{equation}
-  -k^2 f(z)\cos(kx-nt) + \dv[2]{f}{z}\cos(kx-nt)
-  = \qty(\dv[2]{f}{z} - k^2 f)\cos(kx-nt) = 0
-\end{equation}
-なので，$f$ は
-\begin{equation}
-  \dv[2]{f}{z} - k^2 f = 0
-  \qquad\Longrightarrow\qquad
-  f(z) = C_1e^{kz} + C_2e^{-kz}
-\end{equation}
-となる。水底 $z=-d$ では水が底を通り抜けないので $\partial\phi/\partial z = 0$ である。
-\begin{equation}
-  k\qty(C_1e^{-kd} - C_2e^{kd}) = 0
-  \qquad\Longrightarrow\qquad
-  C_1e^{-kd} = C_2e^{kd} \equiv \frac{C}{2}
-\end{equation}
-とおくと $C_1 = (C/2)e^{kd}$，$C_2 = (C/2)e^{-kd}$ であり，
-\begin{equation}
-  \phi = \frac{C}{2}\qty{e^{k(z+d)} + e^{-k(z+d)}}\cos(kx-nt) = C\cosh k(z+d)\,\cos(kx-nt)
-\end{equation}
-となる（$\cosh a = (e^a+e^{-a})/2$）。水面の形は \cref{eq:linear-dynamic} より
-\begin{equation}
-  h = -\frac1g\qty[\pdv{\phi}{t}]_{z=0} = -\frac{Cn}{g}\cosh(kd)\,\sin(kx-nt)
-\end{equation}
-であり，振幅を $a$ とすれば $a = -(Cn/g)\cosh kd$，すなわち $C = -ga/(n\cosh kd)$ である。これを代入して
-\begin{equation}
-  \phi = -\frac{ga}{n}\frac{\cosh k(z+d)}{\cosh kd}\cos(kx-nt),\qquad
-  h = a\sin(kx-nt)
-\end{equation}
-を得る。さらに $\phi$ を \cref{eq:linear-fs} に代入すると
-$-n^2\cosh kd + gk\sinh kd = 0$，すなわち分散関係
-\begin{equation}
-  n^2 = gk\tanh kd
-  \qquad\xrightarrow{\ d\to\infty\ }\qquad
-  n^2 = gk
-\end{equation}
-が得られる。深水波の位相速度は $c = n/k = \sqrt{g/k}$ である。
-一様流 $U$ の中を進む物体が造る定常な波は，位相速度が $U$ に等しい波なので，
-$U^2 = g/k$ より波長は $\lambda = 2\pi/k = 2\pi U^2/g$（無次元で $\lambda/L = 2\pi\Fr^2$）となる。
-
 \begin{caution}
   本書のソルバ（\cref{ch:fs}）では，$z$ 軸を\textbf{下向き}にとり（静止水面 $z=0$），
   水面の高さ $h$ は上向きを正とする。したがって水面は $z=-h$ にあり，
   運動学的条件の右辺は $-w$ となる（\cref{sec:fs-eq}）。
 \end{caution}
 
-\memo{ケルビン波の図（拡散波・横波，半角 $19.47^\circ$）をここに入れるか，第5章に回すか。}

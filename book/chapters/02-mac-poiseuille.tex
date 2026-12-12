@@ -60,7 +60,7 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   違いはこの速度の補正の有無にある。
 \end{keypoint}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[node distance=5mm,
       box/.style={draw,rounded corners,minimum width=62mm,minimum height=7mm,align=center,font=\small},
@@ -175,9 +175,10 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 % ---------------------------------------------------------------------
 \section{境界条件}\label{sec:mac-bc}
 境界条件は，入力ファイルで「種類，$i$ の範囲，$j$ の範囲」を指定して与える（\cref{tab:mac-bctype}）。
+ポアズイユ流れでの境界条件の与え方を\cref{fig:poiseuille-domain}に示す。
 \texttt{bound} は \texttt{nsv} の中で，格子点を1つ更新するたびに呼ばれる。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{境界条件の種類}\label{tab:mac-bctype}
   \begin{tabular}{cll}\toprule
@@ -191,7 +192,7 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},scale=0.8]
     \fill[pattern=north east lines] (0,-0.2) rectangle (10,0);
@@ -233,7 +234,9 @@ $H$ と断面平均流速 $U$ で無次元化する（$H=1$，$\Rey = UH/\nu$）
 
 % ---------------------------------------------------------------------
 \section{計算条件}\label{sec:mac-condition}
-\begin{table}[htbp]
+計算条件を\cref{tab:mac-condition}に示す。
+
+\begin{table}[!htbp]
   \centering
   \caption{ポアズイユ流れの計算条件}\label{tab:mac-condition}
   \small\setlength{\tabcolsep}{4pt}
@@ -265,7 +268,7 @@ $x=10$～18 の流量の変化は $3\times10^{-5}$ 以下であり，定常に�
 右図は $u$ を断面の流量 $q$ で割ったものである。
 分布の形は放物線にほぼ重なり，左図のずれは流量の不足（\cref{sec:mac-flowrate}）から来ている。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[group style={group size=2 by 1,horizontal sep=14mm},
@@ -292,7 +295,7 @@ $x=10$～18 の流量の変化は $3\times10^{-5}$ 以下であり，定常に�
 計算の流量 $q$ を入れた $-12q/\Rey$ とは 0.4\% 以内で一致する。
 流入近くでは，加速のための圧力降下が加わる。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[group style={group size=1 by 2,vertical sep=14mm},
@@ -317,7 +320,7 @@ $dp/dx$ は中心線の圧力を $x=10$～18 で最小二乗の直線に当て�
 $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=10$～18 で平均した値，
 速度分布の rms 誤差は $x=15$ の断面の全点で解析解との差の二乗平均の平方根である。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{解析解との比較（$x=15$，または $x=10$～18 の平均）}\label{tab:mac-result}
   \small
@@ -351,7 +354,7 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
     流量は流入のすぐ後ろで一度 0.929（$101\times21$）まで下がり，発達した区間で 0.9646 に落ち着く。
 \end{description}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[width=0.9\linewidth,height=4.8cm,xmin=0,xmax=20,ymin=0.92,ymax=1.01,

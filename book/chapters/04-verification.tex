@@ -20,12 +20,12 @@
 % ---------------------------------------------------------------------
 \section{正方キャビティ流れ}\label{sec:cavity}
 \subsection{問題設定}
-一辺1の正方形の容器の上面（蓋）が速さ1で動く二次元流れ（駆動キャビティ流れ）を計算する。
+一辺1の正方形の容器の上面（蓋）が速さ1で動く二次元流れ（駆動キャビティ流れ）を計算する（\cref{fig:cavity-domain}）。
 単純な形状でありながら主渦と隅の二次渦を伴う再循環流れであり，
 非圧縮性 NS ソルバの標準的な検証問題である。
 基準には Ghia ら\cite{ghia1982}の高精度解を用いる。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},scale=1.1]
     \draw[thick] (0,3)--(0,0)--(3,0)--(3,3);
@@ -49,8 +49,9 @@
 \cref{fig:cavity-centerline} に中心線上の速度分布を Ghia らの結果と比較して示す。
 Ghia らの17点で比べた差の rms は，$u$ が 0.0035，$v$ が 0.0058（速度の最大値1に対して）であり，
 主渦の強さと位置がよく再現されている。
+\cref{fig:cavity-stream}に流線を示す。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[group style={group size=2 by 1,horizontal sep=14mm},
@@ -75,7 +76,7 @@ Ghia らの17点で比べた差の rms は，$u$ が 0.0035，$v$ が 0.0058（�
 幅1の2枚の平板の間の流れ（長さ20，格子 $81\times41$，$\Rey=100$）を計算する。
 十分下流の厳密解は $u = 6y(1-y)$（中心で 1.5），$dp/dx = -12/\Rey = -0.12$ である（\cref{sec:poiseuille-exact}）。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[group style={group size=2 by 1,horizontal sep=14mm},
@@ -91,6 +92,7 @@ Ghia らの17点で比べた差の rms は，$u$ が 0.0035，$v$ が 0.0058（�
   \caption{ポアズイユ流れ。左：速度分布（$x=17.05$），右：中心線の圧力}\label{fig:verif-poiseuille}
 \end{figure}
 
+\cref{fig:verif-poiseuille}に下流の速度分布と中心線の圧力を厳密解と比較して示す。
 速度分布と厳密解の差の最大は 0.0021，圧力勾配は $-0.12001$（厳密解 $-0.12$）であった。
 \cref{ch:mac} の MAC 法の計算（\cref{tab:mac-result}）と比べて，流量の不足がなく，
 圧力勾配も厳密解とよく一致している。
@@ -129,7 +131,9 @@ $y$ 方向の第1格子幅は，乱流では壁の第1点の $y^+$ が約 0.95 �
 $\Cf$ は計算履歴の後半 $1/3$ の平均である。
 
 \subsection{結果}
-\begin{table}[htbp]
+計算した摩擦抵抗係数を\cref{tab:flatplate,fig:flatplate-cf}に，Blasius の式（層流），Schoenherr の式と ITTC 1957 の線（乱流）と比較して示す。
+
+\begin{table}[!htbp]
   \centering
   \caption{平板の摩擦抵抗係数（$\times10^3$）}\label{tab:flatplate}
   \small\setlength{\tabcolsep}{4pt}
@@ -145,7 +149,7 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
   \par\smallskip\footnotesize 基準は層流で Blasius，乱流で Schoenherr。
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{semilogxaxis}[width=0.85\linewidth,height=6.5cm,
@@ -173,7 +177,9 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
 
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:verif-summary}
-\begin{table}[htbp]
+本章の検証の結果を\cref{tab:verif-summary}にまとめる。
+
+\begin{table}[!htbp]
   \centering
   \caption{基礎検証のまとめ}\label{tab:verif-summary}
   \small\setlength{\tabcolsep}{4pt}

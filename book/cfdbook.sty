@@ -82,7 +82,7 @@
 % 図:  \placefig[幅]{ファイル名(figures/ からの相対)}{キャプション}{ラベル}{説明}
 %   figures/ にファイルがあれば画像を表示，無ければ説明入りの枠を表示する
 \NewDocumentCommand{\placefig}{O{0.8\linewidth} m m m +m}{%
-  \begin{figure}[htbp]\centering
+  \begin{figure}[!htbp]\centering
     \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}%
       {\placeholderbox[#1]{\textbf{【図を挿入予定】}\\[2pt]
         \texttt{figures/\detokenize{#2}}\\[6pt]#5}}%
@@ -92,7 +92,7 @@
 % コード: \placecode[minted オプション]{言語}{ファイル名(code/ からの相対)}{キャプション}{ラベル}
 %   例: \placecode[firstnumber=110]{fortran}{ch2/mac_grids.f}{...}{...}  (元ソースの行番号で表示)
 \NewDocumentCommand{\placecode}{O{} m m m m}{%
-  \begin{listing}[htbp]
+  \begin{listing}[!htbp]
     \IfFileExists{code/#3}{\inputminted[#1]{#2}{code/#3}}%
       {\centering\placeholderbox[0.9\linewidth][2.5cm]{\textbf{【コードを挿入予定】}\\[2pt]
         \texttt{code/\detokenize{#3}}}}%

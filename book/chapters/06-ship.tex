@@ -26,7 +26,7 @@
 条件はすべて沈下・トリム固定，プロペラ・舵なしの模型スケールである。
 模型のレイノルズ数は $2.8\times10^6$～$1.3\times10^7$ の範囲にある。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{計算した船型と条件}\label{tab:ship-cases}
   \footnotesize\setlength{\tabcolsep}{3pt}
@@ -46,7 +46,7 @@
 \end{table}
 
 格子はすべて同じ方法で作った標準の H 型格子（$97\times45\times27$）であり，入力パラメータも共通である
-（\cref{tab:fs-input}）。トランサムのある4隻では，ふたの点の数は
+（\cref{tab:fs-input}）。KCS の格子を\cref{fig:ship-grid}に示す。トランサムのある4隻では，ふたの点の数は
 KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155），ONRT 118（(b) のみ），DTMB 5415 83（(b) のみ）である。
 
 \placefig[0.9\linewidth]{ch6/ship_grid.pdf}{船体まわりの計算格子（KCS の例）}{fig:ship-grid}
@@ -54,7 +54,7 @@ KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155），ONRT 118（(b)
 
 各船型の主要目を\cref{tab:ship-dims}に示す。計算では，船の大きさは $\Rey$ と $\Fr$ として与えている。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{船型の主要目（模型）}\label{tab:ship-dims}
   \footnotesize\setlength{\tabcolsep}{4pt}
@@ -181,10 +181,10 @@ $C_W = C_T - C_T^{db}$ とする。
 
 % ---------------------------------------------------------------------
 \section{全抵抗}\label{sec:ship-resistance}
-\cref{tab:ship-ct} に全抵抗係数の計算値と実験値を示す。
+\cref{tab:ship-ct,fig:ship-ct}に全抵抗係数の計算値と実験値を，\cref{fig:ship-ct-err}に実験との差を示す。
 $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後のステップの値である。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{抵抗係数の比較（$\times10^3$）}\label{tab:ship-ct}
   \small
@@ -214,7 +214,7 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
   DTC の実験値は沈下・トリム自由の値であり，計算（固定）と条件が異なる。
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[width=\linewidth,height=6cm,ybar=0pt,bar width=5pt,
@@ -231,7 +231,7 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
   \caption{全抵抗係数の比較（W は Wigley 船型とその $\Fr$）}\label{fig:ship-ct}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[width=\linewidth,height=5.5cm,
@@ -262,7 +262,7 @@ DTMB 5415 の $1+k$ が実験より大きすぎる主な原因は，ソナード
 $i_{\max}=193$ でも $C_T$ は $+15\%$ の過大である。そのうち約 $0.44\times10^{-3}$ は二重模型の $1+k$ の過大の分で，
 残りが造波抵抗の出過ぎ（$C_W$ は実験の約 1.2 倍）である。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{DTMB 5415 の格子の影響（実験：$C_T=4.23\times10^{-3}$，$1+k=1.15$）}\label{tab:dtmb-grid}
   \small
@@ -275,7 +275,9 @@ $i_{\max}=193$ でも $C_T$ は $+15\%$ の過大である。そのうち約 $0.
 
 % ---------------------------------------------------------------------
 \section{形状影響係数と造波抵抗}\label{sec:ship-k}
-\begin{table}[htbp]
+\cref{sec:resistance}の $1+k$ 法で求めた形状影響係数 $1+k$ と造波抵抗係数 $C_W$ を\cref{tab:ship-k}に示す。
+
+\begin{table}[!htbp]
   \centering
   \caption{形状影響係数 $1+k$（二重模型，ITTC 1957 基準）と造波抵抗係数 $C_W$（$\times10^3$）}\label{tab:ship-k}
   \small
@@ -316,7 +318,7 @@ Wigley 船型の $C_W$ は，フルード数による変化も含めて実験と
 船体から一定の距離の縦切りの波形を，実験と比較して示す。
 船側波形の横軸は $x/L_{pp}$（$-0.5$ が F.P.），縦切りの横軸は $x/L_{pp}$（0 が F.P.）である。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_wigley_fn0250}{$2gh/U^2$}{$x/L_{pp}$}{-0.55}{0.55}{実験\cite{shiotani1995}}\caption{$\Fr=0.25$}\end{subfigure}\hfill
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_wigley_fn0267}{$2gh/U^2$}{$x/L_{pp}$}{-0.55}{0.55}{実験\cite{shiotani1995}}\caption{$\Fr=0.267$}\end{subfigure}\\[2mm]
@@ -327,7 +329,7 @@ Wigley 船型の $C_W$ は，フルード数による変化も含めて実験と
   \caption{Wigley 船型の船側波形}\label{fig:wave-wigley}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_s60_fn0316}{$2gh/U^2$}{$x/L_{pp}$}{-0.55}{0.55}{実験\cite{toda1992}}\caption{Series 60，$\Fr=0.316$}\end{subfigure}\hfill
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_s60_fn016}{$2gh/U^2$}{$x/L_{pp}$}{-0.55}{0.55}{実験\cite{shiotani1996}}\caption{Series 60，$\Fr=0.16$}\end{subfigure}\\[2mm]
@@ -337,7 +339,7 @@ Wigley 船型の $C_W$ は，フルード数による変化も含めて実験と
   \caption{各船型の船側波形}\label{fig:wave-others}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_kcs_cut0741}{$2gh/U^2$}{$x/L_{pp}$}{-0.25}{1.65}{実験\cite{larsson2014}}\caption{KCS，$y/L_{pp}=0.0741$}\end{subfigure}\hfill
   \begin{subfigure}{0.49\linewidth}\shipplot{wave_dtmb_cut172}{$z/L_{pp}$}{$x/L_{pp}$}{-0.45}{1.05}{実験\cite{larsson2003}}\caption{DTMB 5415，$y/L_{pp}=0.172$}\end{subfigure}\\[2mm]
@@ -349,7 +351,7 @@ Wigley 船型の $C_W$ は，フルード数による変化も含めて実験と
 \cref{tab:ship-wave} に船首の波の山の高さと，実験の点での差の rms をまとめる。
 船首の山は $x/L_{pp}<-0.3$ の船側波形の最大値である。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{船首の波の山と波形の rms 誤差}\label{tab:ship-wave}
   \small
@@ -379,6 +381,7 @@ KCS の船尾の肩（$x/L_{pp}>0.94$）では，水線のすぐ上の船体が�
 KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.14）であった。
 
 \subsection{波紋}
+KCS，Series 60，Wigley 船型の計算の波紋を\cref{fig:wave-pattern-kcs,fig:wave-pattern-s60,fig:wave-pattern-wigley}に示す。
 \placefig[0.95\linewidth]{ch6/wave_pattern_kcs.pdf}{KCS の波紋（$\Fr=0.26$）}{fig:wave-pattern-kcs}
   {自由表面の高さ $z/L_{pp}\times10^3$ の等高線図（計算）。実験の図を並べる場合は出典の許諾を確認すること}
 \placefig[0.95\linewidth]{ch6/wave_pattern_s60.pdf}{Series 60 の波紋（$\Fr=0.316$）}{fig:wave-pattern-s60}
@@ -401,7 +404,7 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
 全抵抗と同じように，計算値と実験値を\cref{tab:ship-wake}，\cref{fig:ship-wake,fig:ship-wake-err}に示す。
 差 $E$ は $1-w_n$ について $(\text{計算}-\text{実験})/\text{実験}$ で求めた。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{公称伴流係数の比較（プロペラ円盤の平均）}\label{tab:ship-wake}
   \footnotesize\setlength{\tabcolsep}{3pt}
@@ -420,7 +423,7 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
   KVLCC2M と KCS は円盤平均の実験値がないので，計算値だけを示す（伴流の分布の比較は\cref{fig:wake-lines2}）。
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[width=0.9\linewidth,height=5.5cm,ybar=0pt,bar width=9pt,
@@ -439,7 +442,7 @@ KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.1
   \caption{公称伴流係数 $1-w_n$ の比較（KVLCC2M と KCS は計算のみ）}\label{fig:ship-wake}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[width=0.75\linewidth,height=5cm,
@@ -464,7 +467,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
 プロペラ面の水平線上の $u/U$ を実験と比較して示す。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.49\linewidth}\shipplot[south east]{wake_s60_circ}{$u/U$}{$r/R$}{0.15}{1.05}{実験\cite{toda1988}}\caption{Series 60（$\Fr=0.16$）}\end{subfigure}\hfill
   \begin{subfigure}{0.49\linewidth}\shipplot[south east]{wake_seiun_circ}{$u/U$}{$r/R$}{0.15}{1.05}{実験\cite{sr183}}\caption{青雲丸}\end{subfigure}\\[2mm]
@@ -473,7 +476,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
   \caption{周方向に平均した軸方向速度 $u/U$ の半径方向分布}\label{fig:wake-lines}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.49\linewidth}\shipplot[south east]{wake_seiun_lat}{$u/U$}{$y/R$（右舷）}{0}{1.45}{実験\cite{sr183}}\caption{青雲丸，軸心の高さ}\end{subfigure}\hfill
   \begin{subfigure}{0.49\linewidth}\shipplot[south east]{wake_kcs_u}{$u/U$}{$|y|/L_{pp}$}{0}{0.031}{実験\cite{hino2005}}\caption{KCS，$z/L_{pp}=-0.03$}\end{subfigure}\\[2mm]
@@ -487,6 +490,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 \placefig[0.95\linewidth]{ch6/wake_jbc_s7.pdf}{JBC の S7 断面（A.P.）の $u/U$ 分布（計算）}{fig:wake-jbc-s7}
   {同上}
 
+JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
 肥大船 JBC では，計算の $1-w_n$ が実験より 12～18\% 大きく（\cref{tab:ship-wake}），船尾の伴流の速度欠損を過小に評価している。
 これは船尾の縦渦による低速域を Baldwin--Lomax モデルが十分に再現できないためと考えられる（\cref{sec:bl}）。
 痩せ型の Series 60 と青雲丸では差は 5\% 程度である。
@@ -499,8 +503,9 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 （舵なし，プロペラなし，$\Fr=0.26$）と比較する。
 圧力は実験の圧力孔に最も近い壁の格子点の $C_p = 2p$，
 流速は実験と同じ線（$x/L_{pp}=0.9911$）上の値である。
+表面圧力を\cref{tab:kcs-cp}に，プロペラ面の流速を\cref{tab:kcs-vel}に示す。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{KCS の船尾の表面圧力 $C_p$}\label{tab:kcs-cp}
   \small\setlength{\tabcolsep}{4pt}
@@ -516,7 +521,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
   \par\smallskip\footnotesize 孔 2, 3, 6 は最寄りの壁の格子点までの距離が $0.017L_{pp}$ 以上と遠い。
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速（$w/U$ は計算・実験とも上向き正）}\label{tab:kcs-vel}
   \small

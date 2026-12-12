@@ -109,7 +109,9 @@ $u$ の式の粘性項を，積の微分 $(fg)' = f'g + fg'$ で展開する。$
 となる。以下，$\nu_{\mathrm{eff}} = \nu+\nut$（コードの \texttt{veff}）と書く。
 
 \subsection{自由表面の条件}
-自由表面の条件は，線形化して静止水面 $z=0$（$k=1$）上で課す（\cref{sec:fs-bc}）：
+自由表面の条件（\cref{sec:fs-bc}）は，本来は実際の水面 $z=-h$ の上で課すものである。
+波の高さが船の長さに比べて小さいとして，これを静止水面 $z=0$（$k=1$）の上で課す（線形化）。
+格子を水面まで動かす場合（\cref{sec:movegrid}）は，$k=1$ が実際の水面に一致する。
 \begin{equation}
   \text{運動学的条件：}\ \pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = -w,\qquad
   \text{力学的条件：}\ p = \frac{h}{\Fr^2}.
@@ -137,7 +139,7 @@ $w$ は下向きの速度なので，水面を押し上げる速度は $-w$ で�
 変数名の \texttt{e}，\texttt{h}，\texttt{s} はそれぞれ $\xi$，$\eta$，$\zeta$ を表す。
 本章で使う記号とコードの変数名の対応を\cref{tab:fs-names}に示す。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{記号とコードの変数名}\label{tab:fs-names}
   \small
@@ -174,7 +176,7 @@ $v,w,p,q$ についても同じ規則で \texttt{vem}，\texttt{wep}，\texttt{p
 \cref{fig:hgrid} の H 型格子では，$i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かう。
 $j=1$ の面は，船体の上では壁，船体の外では中心面（対称面）である。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},scale=0.82]
     % side view
@@ -431,7 +433,7 @@ $B_3$ には $\nut$ の勾配の項だけが残る。
 圧力による補正は\cref{sec:fs-pressure}で行う。
 各係数を\cref{tab:fs-coef}にまとめる（導出は以下の各節）。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{運動方程式の係数のまとめ（$u$ の式）}\label{tab:fs-coef}
   \small
@@ -800,7 +802,7 @@ $\omega=1$ なら GS と同じで，$1<\omega<2$ で収束が速くなること�
 船体のすぐ横の格子は，壁に垂直な $j$ 方向にだけ極端に薄くなっている（境界層を解くため）。
 標準の Wigley 船の格子で測ると\cref{tab:fs-aspect}のようになる。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{壁の隣の格子の幅と縦横比（Wigley 船，標準の格子）}\label{tab:fs-aspect}
   \small
@@ -827,7 +829,7 @@ $j$ 方向に並んだ31個の点の値は互いに強く結びついている�
 毎ステップの反復回数（標準4回）では，とても足りない。
 試験の結果（Wigley 船，300 ステップ後）を\cref{tab:fs-sor-test}に示す。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{点 SOR 法と線 SOR 法の比較（Wigley 船，300 ステップ後。発散・残差は小さいほど良い）}\label{tab:fs-sor-test}
   \small
@@ -1074,7 +1076,7 @@ $\nu_{t,\mathrm{out}}$ が $\nu_{t,\mathrm{in}}$ 以下になった点から先�
 入力で遷移の判定を選んだときは，線の上の $\nut$ の最大値が $C_{\mu t}\nu$（$C_{\mu t}=14$）より小さければ，その線の $\nut$ をすべて 0（層流）とする。
 定数を\cref{tab:bl-const}に示す。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{Baldwin--Lomax モデルの定数}\label{tab:bl-const}
   \begin{tabular}{ccccccc}\toprule
@@ -1099,6 +1101,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 \section{境界条件}\label{sec:solver-bc}
 境界は入力ファイルの「箱」（種類，$i$ の範囲，$j$ の範囲，$k$ の範囲）で指定する。
 箱は入力の順に処理され，後の箱が前の箱を上書きする。
+種類を\cref{tab:fs-bctype}に示す。
 船の計算では，中心面（種類 9）の後に船体（種類 0）の箱を並べることで，船体の範囲だけが壁になる。
 圧力の未知数 $q$ の境界の値は，線 SOR 法の各掃引の前と最後の掃引の後に，次の規則で与える。
 \begin{itemize}
@@ -1112,7 +1115,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 すべての面がノイマン条件だと圧力に定数の不定性が残り，流出も決まらないので，基準の箱は必ず入力で与える。
 線 SOR 法の $j$ 方向の両端は，同じ規則を係数の中に入れて陰的に扱う（\cref{sec:fs-sor}）。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{境界条件の種類}\label{tab:fs-bctype}
   \footnotesize\setlength{\tabcolsep}{3pt}
@@ -1135,7 +1138,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 収束は，運動量の残差 $\mathrm{res}_{\mathrm{mom}} = \mathrm{rms}(|\uvec^{n+1}-\uvec^n|)/\Dt$ と，
 抵抗係数の履歴が一定になることで判断する。
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[node distance=4mm,
       box/.style={draw,rounded corners,minimum width=30mm,minimum height=6.5mm,align=center,font=\small\ttfamily},
@@ -1172,7 +1175,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 \section{入力パラメータ}\label{sec:fs-input}
 KCS の計算を例に，主な入力パラメータを\cref{tab:fs-input}に示す。
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{主な入力パラメータ（KCS の例）}\label{tab:fs-input}
   \small
