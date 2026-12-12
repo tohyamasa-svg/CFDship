@@ -5,19 +5,16 @@
 
 船舶の造波抵抗や船体まわりの波形を求めるには，
 \cref{sec:fs-bc} の自由表面条件を数値計算に組み込む必要がある。
-本章では自由表面の計算法を概観したうえで，本書のソルバで用いる方法を説明する。
-
-\memo{元になる資料は後日指定。本章の 5.2 節以降は「境界適合格子＋高さ関数法」を仮定した雛形であり，
-  実際の手法（VOF，レベルセット等）に合わせて書き換える。}
+本章では自由表面の計算法を概観したうえで，本書のソルバで用いる方法
+（高さ関数＋移動格子，トランサム船尾の扱い，水線より上の船体による「ふた」）を説明する。
 
 % ---------------------------------------------------------------------
 \section{自由表面計算法の分類}\label{sec:fs-classification}
 自由表面の計算法は，界面の扱い方により大きく2つに分類される（\cref{tab:fs-methods}）。
-
 \begin{description}
   \item[界面追跡法（interface tracking）]
     格子を自由表面に合わせて変形させ，界面を格子境界として陽に表す。
-    自由表面上で \cref{eq:kinematic,eq:dynamic} を直接課すことができ，精度が高い。
+    自由表面上で運動学的条件・力学的条件を直接課すことができ，精度が高い。
     一方，砕波や大変形には対応しにくい。
   \item[界面捕獲法（interface capturing）]
     固定格子上で，界面の位置を表すスカラー関数を移流させて界面を捉える。
@@ -31,66 +28,178 @@
   \small\setlength{\tabcolsep}{4pt}
   \begin{tabular}{p{0.19\linewidth}p{0.17\linewidth}p{0.27\linewidth}p{0.25\linewidth}}\toprule
     方法 & 界面の表現 & 長所 & 短所 \\\midrule
-    高さ関数＋格子変形 & $z=\zeta(x,y,t)$ & 高精度，条件を厳密に課せる & 砕波・多価の水面不可 \\
+    高さ関数＋格子変形 & $z=-h(x,y,t)$ & 高精度，条件を厳密に課せる & 砕波・多価の水面不可 \\
     マーカー粒子（MAC） & 粒子の分布 & 原理が単純 & 粒子数が多い \\
     VOF & 体積率 $F$ & 質量保存がよい & 界面の再構成が必要 \\
     レベルセット & 距離関数 $\phi=0$ & 曲率・法線が求めやすい & 質量保存が悪い \\\bottomrule
   \end{tabular}
 \end{table}
 
-% ---------------------------------------------------------------------
-\section{本書で用いる方法}\label{sec:fs-method}
-\subsection{高さ関数による自由表面の表現}
-船体まわりの定常造波問題では砕波が小さい場合が多いため，
-本書では自由表面を高さ関数 $z=\zeta(x,y,t)$ で表し，
-境界適合格子の上端を自由表面に一致させる方法を用いる（\cref{fig:fs-grid}）。
-
-\placefig[0.8\linewidth]{ch5/fs_grid.pdf}{自由表面に適合させた格子}{fig:fs-grid}
-  {船体まわりの格子の上面が波形 $\zeta$ に合わせて変形している様子（初期状態と変形後）}
-
-\subsection{運動学的条件の離散化}
-\cref{eq:kinematic} を水面の高さの時間発展方程式として解く：
-\begin{equation}
-  \pdv{\zeta}{t} = w - u\pdv{\zeta}{x} - v\pdv{\zeta}{y}.
-  \label{eq:zeta-evolution}
-\end{equation}
-右辺の移流項には風上差分を用い，時間積分は流れ場と同期させる。
-数値的な短波長振動を抑えるため，適宜平滑化（スムージング）を施す。
-
-\subsection{力学的条件の与え方}
-自由表面上の圧力は，\cref{eq:dynamic-nondim} より
-\begin{equation}
-  p = \frac{\zeta}{\Fr^2}
-\end{equation}
-として，圧力ポアソン方程式のディリクレ境界条件として与える。
-速度については接線応力ゼロ条件 \cref{eq:dynamic-tangent} から，
-法線方向勾配ゼロ（$\partial u/\partial n = \partial v/\partial n=0$）とし，
-$w$ は連続の式から定める。
-
-\subsection{格子の再生成}
-各時間ステップ（または数ステップごと）に，新しい $\zeta$ に合わせて
-格子点を鉛直方向に再配置し，メトリックを再計算する。
-
-\memo{格子の移動速度（グリッド速度）を移流項に含める必要がある点，
-  格子再生成の方法（代数的に鉛直方向に伸縮 等）を実コードに合わせて説明。}
+本書のソルバは，水面の高さ $h(x,y,t)$ を高さ関数として追跡する界面追跡法である。
+船体の前半では水面の格子を $h$ に合わせて動かし（移動格子），
+トランサム船尾をもつ船の後半では格子を動かさずに，静止水面上で線形化した条件を課す。
 
 % ---------------------------------------------------------------------
-\section{消波と放射条件}\label{sec:damping}
-流出境界や側方境界で波が反射すると計算領域内の波形が乱れる。
-これを防ぐため，境界近傍に消波領域を設け，
+\section{運動学的条件の離散化}\label{sec:fs-kinematic}
+水面の高さ $h(i,j)$ は，水面の格子点（$k=1$）にだけある二次元の変数である。
+水面の速度を $i,j$ 方向の反変成分
 \begin{equation}
-  \pdv{\zeta}{t} = \cdots - \mu_d(x)\,\zeta,\qquad
-  \mu_d(x) = \mu_0\qty(\frac{x-x_d}{x_{\mathrm{out}}-x_d})^2\quad(x\ge x_d)
+  U^s = u\xi_x + v\xi_y,\qquad V^s = u\eta_x + v\eta_y
 \end{equation}
-のような減衰項を加える。
+（水面上の二次元の計量による）に直し，運動学的条件 \cref{eq:fs-cond-solver} を
+\begin{equation}
+  \frac{h^{n+1}-h^n}{\Dt} + U^s h_\xi + V^s h_\eta = -w
+  \label{eq:fs-kin-disc}
+\end{equation}
+と書く。これを運動方程式と同じ1次精度風上差分＋TVD 補正（\cref{eq:fs-conv}）で，
+対角を陰的にして解く。反復は $m_f$ 回（標準2），前後の掃引を緩和係数 $a_{cf}$（0.3）で繰り返す。
+外側の境界（$j=j_{\max}$）と流出（$i=i_{\max}$）の手前には減衰帯を置き，反射波を抑える。
+境界では，船体の上の $h$ を1つ外の点の値に（$h_{i,1}=h_{i,2}$），外側の境界を 0 に，流入・流出を隣の値にする。
 
-\placefig[0.7\linewidth]{ch5/damping_zone.pdf}{消波領域の配置}{fig:damping}
-  {計算領域の平面図に，船体位置と消波領域（流出側・側方）を示す}
+\placecode{fortran}{ch5/fsc_kinematic.f}{運動学的条件による水面の高さの更新}{lst:fs-kin}
+
+\subsection{船体の上の波高}
+船体のすぐそば（境界層の中）では流れがほとんど止まっているため，
+運動学的条件で $h$ を決めると波が遅れて低く出る。
+そこで船の前半（船首から船長の 50\% まで）では，
+境界層の中の水面の点の $h$ を，境界層の外縁（壁からの距離が $y^+=150$ に当たる点）の値にそろえる。
 
 % ---------------------------------------------------------------------
-\section{検証：二次元水中翼の造波}\label{sec:fs-verification}
-\memo{自由表面の検証計算（例：Duncan の二次元没水翼，線形理論の波長 $\lambda=2\pi U^2/g$ との比較，
-  サブマージドバンプ等）を入れるか検討。}
+\section{力学的条件と水面の速度}\label{sec:fs-velocity}
+\subsection{力学的条件}
+水面（$k=1$）の圧力には，力学的条件 $p = h/\Fr^2$ をそのまま与える。
+これは圧力方程式 \cref{eq:fs-poisson} のディリクレ境界条件となる。
+フルード数の効果は，この条件を通じて流れ場に入る。
 
-\placefig[0.8\linewidth]{ch5/wave_profile_2d.pdf}{自由表面計算の検証例（波形の比較）}{fig:fs-verif}
-  {横軸 $x/L$，縦軸 $\zeta/L$。計算値と実験値または線形理論}
+\subsection{水面の速度}
+水面の点（$k=1$）では運動方程式を解かず，速度を境界条件で与える。
+単純には1つ下の点の値を写せばよい（$\partial\uvec/\partial z=0$）が，
+波の山の手前では水面に近いほど上向きの速度が急に大きくなるため，
+下の2点から直線で外挿する。
+トランサムのある船では，外挿の増分に格子の動きの重み $w_i$（\cref{sec:transom}）を掛け，
+固定格子の部分では写しに戻す。
+
+\placecode{fortran}{ch5/fs_velocity.f}{水面の速度（外挿）}{lst:fs-vel}
+
+% ---------------------------------------------------------------------
+\section{移動格子}\label{sec:movegrid}
+移動格子では，毎ステップ，水面の格子点を $z=-h$ まで上下に動かし，
+その下の点をキールの深さ（$k=k_d$）まで直線的に割り振る：
+\begin{equation}
+  z_{i,j,k} = z^0_{i,j,k} - w_i\, r\, h_{i,j}\, f_k,\qquad
+  f_k = \frac{z^0_{k_d} - z^0_k}{z^0_{k_d} - z^0_1},\qquad
+  r = \min\qty(1,\ \frac{n}{n_{\mathrm{ramp}}}).
+  \label{eq:movegrid}
+\end{equation}
+$z^0$ は静止時の格子，$r$ は計算開始直後に格子を急に動かさないための立ち上げ係数である。
+船体の上の点は，静止時の船体の線に沿って滑らせる（水線より上は，静止時の水線の位置で立てた壁として扱う）。
+格子を動かしたら計量を計算し直す。格子の移動速度は対流項に入れていない（定常解には影響しない）。
+
+\placecode{fortran}{ch5/movegrid.f}{格子点の移動}{lst:fs-movegrid}
+
+\placefig[0.85\linewidth]{ch5/moving_grid.pdf}{移動格子による水面付近の格子の変形}{fig:moving-grid}
+  {船首付近の横断面または側面で，静止時の格子と，波に合わせて動かした後の格子を重ねて示す}
+
+% ---------------------------------------------------------------------
+\section{トランサム船尾の扱い}\label{sec:transom}
+幅が広く浅いトランサム船尾をもつ船では，その上で格子を動かすと，
+格子が船体の形を崩して計算が発散することがある。
+そこで「トランサムあり」と指定した船では，断面の重み $w_i$ を
+\begin{equation}
+  w_i = \begin{cases}
+    1 & (\text{船首から船長の } 45\% \text{ まで})\\
+    \text{滑らかに } 1 \to 0 & (45\% \sim 55\%)\\
+    0 & (55\% \text{ より後ろ，および船の後ろ})
+  \end{cases}
+\end{equation}
+とし，\cref{eq:movegrid} の格子の移動に掛ける。
+$w=0$ の部分は格子を動かさず，水面の条件を静止水面の上で線形化して課す。
+
+% ---------------------------------------------------------------------
+\section{水線より上の船体：水面の「ふた」}\label{sec:lid}
+\subsection{考え方}
+格子の船体は，静止水面での断面を上へまっすぐ立てた壁であり，
+水線より上の実際の船体（船尾のカウンターの下面など）をもたない。
+そのため，トランサムのある船では，計算上の船尾の水面が実際の船体の中まで上がってしまう。
+
+そこで，水面の格子点ごとに真上（または真下）の実際の船体の高さ $h_{\mathrm{lid}}$ を与え，
+水面がそこより上がらないようにする。これを本書では「ふた」と呼ぶ。
+ふたは固定格子の部分（$w_i=0$ の断面）だけで働く。
+ふたの高さは，格子と船体形状（IGES の三角形）から，次の2種類の点について求める。
+\begin{description}
+  \item[(a)] 実際の水線の外側で，真上にほぼ水平な（水平から約 $25^\circ$ 以内の）船体の面がある点：
+    その面の高さ（カウンターの下面）。
+  \item[(b)] 格子では水だが，実際の水線の内側にある点（格子が船尾を閉じる「くさび」の部分）：
+    真下のカウンターの底の深さに負号を付けた値。
+\end{description}
+
+\subsection{ふたの点の状態と条件}
+ふたの点の状態は，ふたなし，ふたはあるが効いていない（普通の水面），
+ふたが効いている（水が船体に触れている）の3つである。
+それぞれの点で課す条件を\cref{fig:lid,tab:lid}に示す。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},font=\scriptsize]
+    \begin{scope}
+      \fill[gray!35] (0,1.6) rectangle (4.2,2.0); \node at (2.1,2.25) {実際の船体（カウンター）};
+      \draw[dashed] (0,0.8)--(4.2,0.8); \node[right] at (4.2,0.8) {$z=0$};
+      \draw[thick,blue] plot[smooth] coordinates {(0,1.0) (1,1.2) (2,1.35) (3,1.25) (4.2,1.1)};
+      \node[blue] at (2,1.55) {$h<h_{\mathrm{lid}}$};
+      \foreach \x in {0.6,1.4,2.2,3.0,3.8}{\draw[->] (\x,0.2)--(\x,0.65);}
+      \node[align=left,below right] at (0,0.1) {・$h$：運動学的条件で進める\\・$p=h/\Fr^2$（ディリクレ）\\・$u,v,w$：下の点から（出入り可）};
+      \node[font=\small] at (2.1,2.8) {普通の水面の点};
+    \end{scope}
+    \begin{scope}[shift={(5.6,0)}]
+      \fill[gray!35] (0,1.6) rectangle (4.2,2.0); \node at (2.1,2.25) {実際の船体（カウンター）};
+      \draw[dashed] (0,0.8)--(4.2,0.8); \node[right] at (4.2,0.8) {$z=0$};
+      \draw[thick,blue] (0,1.6)--(4.2,1.6);
+      \node[blue] at (2.1,1.4) {$h=h_{\mathrm{lid}}$};
+      \foreach \x in {0.6,1.4,2.2,3.0,3.8}{\draw[->,red] (\x,1.75)--(\x,1.95);}
+      \node[red,right] at (4.25,1.85) {接触圧 $P_c$};
+      \node[align=left,below right] at (0,0.1) {・$h=h_{\mathrm{lid}}$（ふたの高さで止める）\\・$p$：下の点と同じ（壁と同じ）\\・$u,v$：下の点から，$w=0$};
+      \node[font=\small] at (2.1,2.8) {ふたが効いている点};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{普通の水面の点（左）と，ふたが効いている点（右）。条件は破線の静止水面（格子の上面）で課す}\label{fig:lid}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ふたの状態と課す条件}\label{tab:lid}
+  \small
+  \begin{tabular}{lll}\toprule
+    & 普通の水面 & ふたが効いている \\\midrule
+    水面の高さ $h$ & 運動学的条件（\cref{sec:fs-kinematic}） & $h = h_{\mathrm{lid}}$ \\
+    上面の圧力 & $p = h/\Fr^2$（ディリクレ） & $p_{k=1} = p_{k=2}$（ノイマン，壁と同じ） \\
+    上面の速度 & 下の点から（\cref{sec:fs-velocity}） & $u,v$ は $k=2$ から，$w=0$ \\
+    抵抗 & 水線の補正項（\cref{sec:resistance}） & 接触圧によるカウンターを押す力 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+状態の切り替えは，毎ステップの水面の更新の後に行う。
+$h$ が $h_{\mathrm{lid}}$ を超えたらふたを効かせ（$h = h_{\mathrm{lid}}$），一度効いたら離さない。
+「接触圧が負になったら離す」ことも考えられるが，カウンターの角で1列だけ離れて
+幅1セルの水面の帯が残り，計算が乱れたため用いていない。
+
+\placecode{fortran}{ch5/lid_switch.f}{ふたの切り替え}{lst:fs-lid}
+
+\subsection{カウンターを押す力}
+ふたが効いているセル（4隅とも効いている）では，水がカウンターの下面を押す力の $x$ 成分を圧力抵抗に加える。
+下面 $z=-h_{\mathrm{lid}}(x,y)$ に働く全圧力は，静水圧を除いた $p$ に高さ $h_{\mathrm{lid}}$ の分の静水圧を戻した
+\begin{equation}
+  P_c = p - \frac{h_{\mathrm{lid}}}{\Fr^2}
+\end{equation}
+である。面の外向き法線から，$x$ 方向の力は
+\begin{equation}
+  F_x = -\iint P_c\,\pdv{h_{\mathrm{lid}}}{x}\,dx\,dy
+\end{equation}
+となる（下面が後ろへ上がっていれば，船を前へ押す向き）。
+
+\begin{caution}
+  ふたは，水線のすぐ上に船体が張り出している船（KCS，DTC など）では効果が大きい。
+  一方，トランサムが水につかった船（DTMB 5415，ONRT など）では，
+  ふたは格子のくさびの部分（(b) の点）だけに働き，くさびの面を乾いたトランサムのように扱うため，
+  圧力抵抗を過大に評価する（\cref{sec:ship-resistance}）。
+  このような船では，ふたを用いないほうがよい。
+\end{caution}

@@ -3,308 +3,333 @@
 % =====================================================================
 \chapter{フラクショナルステップ法による境界適合陰解法ソルバ}\label{ch:fs}
 
-\cref{ch:mac} の MAC 法は直交等間隔格子・陽解法であり，
-船体のような複雑な形状や，壁面近傍に極めて細かい格子を要する高レイノルズ数流れには適さない。
-本章では，物体表面に沿った\textbf{境界適合格子}（一般曲線座標系）の上で，
-\textbf{フラクショナルステップ法}により時間発展を\textbf{陰的}に解くソルバを解説する。
-あわせて，乱流の効果を代数的に与える \textbf{Baldwin--Lomax モデル}を説明する。
-
-\memo{本章の離散化・解法は雛形。実コード（後日指定）の
-  変数配置（コロケート/スタッガード），陰解法の種類（近似因子分解，ADI，Crank--Nicolson 等），
-  ポアソン解法（SOR，ILU-BiCGSTAB 等）に合わせて書き換える。}
+本章では，船体まわりの流れを計算する三次元ソルバの仕組みを解説する。
+このソルバは，一般曲線座標（境界適合の H 型格子）の上で，
+非圧縮性のレイノルズ平均ナビエ・ストークス（RANS）方程式を
+\textbf{増分形のフラクショナルステップ法}で時間進行させ，定常解を求める。
+主な特徴は次のとおりである。
+\begin{itemize}
+  \item 運動方程式：対流項は1次精度風上差分＋MUSCL-TVD 補正，粘性項は中心差分。
+        対角を陰的にした点 Gauss--Seidel 法で解く。
+  \item 圧力方程式：船体から外へ向かう $j$ 方向の線 SOR 法（三重対角行列を Thomas 法で直接解く）。
+  \item 乱流モデル：Baldwin--Lomax の代数モデル。
+  \item 自由表面：水面の高さ $h$ を運動学的条件で追跡し，圧力に $p=h/\Fr^2$ を与える（\cref{ch:freesurface}）。
+\end{itemize}
+\cref{ch:mac} の二次元 MAC 法のコードと比べると，三次元化に加えて，
+圧力による速度の補正（フラクショナルステップ法），線 SOR 法，
+Rhie--Chow 型の圧力振動の抑制，高次精度の対流項が加わっている。
 
 % ---------------------------------------------------------------------
-\section{境界適合格子と一般曲線座標変換}\label{sec:curvilinear}
-\subsection{座標変換}
-物理空間 $(x,y,z)$ の格子を，計算空間 $(\xi,\eta,\zeta)$ の等間隔直交格子に写像する
-（\cref{fig:mapping}）。以下，$x_i=(x,y,z)$，$\xi^k=(\xi,\eta,\zeta)$ と書く。
+\section{基礎方程式と座標系}\label{sec:fs-eq}
+船の全長 $L$，船速 $U$，水の密度 $\rho$ で無次元化する。
+座標は $x$ を船首から船尾へ（流れの向き），$y$ を右舷へ，$z$ を\textbf{下向き}にとる（静止水面 $z=0$）。
+水面の高さ $h$ は上向きを正とするので，水面は $z=-h$ にある。
+$p$ は静水圧を除いた圧力を $\rho U^2$ で割った値である。基礎方程式は
 \begin{equation}
-  \xi = \xi(x,y,z),\quad \eta=\eta(x,y,z),\quad \zeta=\zeta(x,y,z).
+  \pdv{u_i}{x_i} = 0,\qquad
+  \pdv{u_i}{t} + u_j\pdv{u_i}{x_j}
+  = -\pdv{p}{x_i} + \pdv{x_j}\qty[(\nu+\nut)\qty(\pdv{u_i}{x_j}+\pdv{u_j}{x_i})],\qquad
+  \nu = \frac{1}{\Rey}
+  \label{eq:rans}
 \end{equation}
-計算空間では格子幅を $\Delta\xi=\Delta\eta=\Delta\zeta=1$ とすることが多い。
+である。連続の式を用いると粘性項は
+$(\nu+\nut)\laplacian u_i + \grad\nut\cdot\qty(\grad u_i + \partial\uvec/\partial x_i)$
+となり，ソルバはこの形で計算する。
+
+自由表面の条件は，線形化して静止水面 $z=0$ 上で課す：
+\begin{equation}
+  \text{運動学的条件：}\ \pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = -w,\qquad
+  \text{力学的条件：}\ p = \frac{h}{\Fr^2}.
+  \label{eq:fs-cond-solver}
+\end{equation}
+$w$ は下向きの速度なので，水面を押し上げる速度は $-w$ である。
+力学的条件は「水面上で静水圧を含む全圧力が大気圧 0 に等しい」ことを，静水圧を除いた $p$ で書いたものである
+（$\Fr = U/\sqrt{gL}$）。
+
+% ---------------------------------------------------------------------
+\section{一般曲線座標と計量}\label{sec:curvilinear}
+\subsection{H 型格子}
+格子の番号 $i,j,k$ をそのまま計算空間の座標 $\xi,\eta,\zeta$ とする（格子間隔 1）。
+\cref{fig:hgrid} の H 型格子では，$i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かう。
+$j=1$ の面は，船体の上では壁，船体の外では中心面（対称面）である。
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[>={Stealth},scale=0.95]
-    % physical space
+  \begin{tikzpicture}[>={Stealth},scale=0.82]
+    % side view
     \begin{scope}
-      \foreach \r in {1,1.4,1.8,2.2,2.6}{\draw[gray] (0:\r) arc (0:180:\r);}
-      \foreach \a in {0,22.5,...,180}{\draw[gray] (\a:1)--(\a:2.6);}
-      \fill[gray!40] (0:1) arc (0:180:1)--cycle; \draw[thick] (0:1) arc (0:180:1);
-      \node[font=\small] at (0,0.4) {物体};
-      \node[font=\small] at (0,-0.5) {物理空間 $(x,y)$};
-      \draw[->,red,thick] (90:1)--(90:1.6) node[right,font=\scriptsize]{$\eta$};
-      \draw[->,blue,thick] (100:1.05) arc (100:135:1.05);
-      \node[blue,font=\scriptsize] at (130:0.75) {$\xi$};
+      \draw[gray!50,step=0.5] (0,0) grid (7,-2.5);
+      \draw[thick] (0,0)--(7,0);
+      \fill[gray!40] (2,0)--(5,0) .. controls (4.9,-1.4) and (4.4,-1.7) .. (3.5,-1.7) .. controls (2.6,-1.7) and (2.1,-1.4) .. (2,0);
+      \node[font=\scriptsize] at (3.5,-0.8) {船体};
+      \node[above,font=\scriptsize] at (3.5,0) {$k=1$：水面（静止時 $z=0$）};
+      \node[below,font=\scriptsize] at (0,-2.5) {$i=1$ 流入};
+      \node[below,font=\scriptsize] at (2,-2.5) {$i_b$ 船首};
+      \node[below,font=\scriptsize] at (5,-2.5) {$i_s$ 船尾};
+      \node[below,font=\scriptsize] at (7,-2.5) {$i_{\max}$ 流出};
+      \draw[->,thick] (0.2,-3.2)--(1.4,-3.2) node[right,font=\scriptsize]{$i$（$x$，流れの向き）};
+      \draw[->,thick] (-0.3,0)--(-0.3,-1.2) node[below,font=\scriptsize]{$k$（$z$，下向き）};
+      \node[font=\small] at (3.5,0.75) {側面（$x$--$z$，中心面 $j=1$）};
     \end{scope}
-    \draw[->,very thick] (3.0,1.2)--node[above,font=\small]{写像}(4.2,1.2);
-    % computational space
-    \begin{scope}[shift={(4.6,0)}]
-      \draw[gray,step=0.5] (0,0) grid (4,2);
-      \draw[thick] (0,0)--(4,0);
-      \node[below,font=\scriptsize] at (2,0) {物体表面 ($\eta=0$)};
-      \node[font=\small] at (2,-0.75) {計算空間 $(\xi,\eta)$};
-      \draw[->,blue,thick] (0,2.2)--(1,2.2) node[right,font=\scriptsize]{$\xi$};
-      \draw[->,red,thick] (4.2,0)--(4.2,1) node[above,font=\scriptsize]{$\eta$};
+    % cross section
+    \begin{scope}[shift={(8.6,0)}]
+      \foreach \r in {0.6,1.0,1.5,2.1,2.8}{\draw[gray!50] (\r,0) arc (0:-90:\r);}
+      \foreach \a in {0,-15,...,-90}{\draw[gray!50] (\a:0.6)--(\a:2.8);}
+      \fill[gray!40] (0,0)--(0.6,0) arc (0:-90:0.6)--cycle;
+      \draw[thick] (0,0)--(3,0);
+      \draw[->,thick,red] (-10:0.65)--(-10:1.6) node[right,font=\scriptsize]{$j$（船体から外へ）};
+      \node[font=\scriptsize,align=center] at (0.6,0.35) {船体（$j=1$ の壁）};
+      \node[font=\small] at (1.4,0.75) {横断面（$y$--$z$，$i$ 一定）};
+      \node[font=\scriptsize,below] at (1.6,-2.8) {$j_{\max}$：外側の境界};
     \end{scope}
   \end{tikzpicture}
-  \caption{境界適合格子（O 型格子の例）と計算空間への写像}\label{fig:mapping}
+  \caption{H 型格子の番号の向き}\label{fig:hgrid}
 \end{figure}
 
-\subsection{メトリックとヤコビアン}
-連鎖律により，物理空間の微分は計算空間の微分で
+\subsection{計量}
+微分は連鎖律で計算空間の微分に直す：
 \begin{equation}
-  \pdv{x_j} = \pdv{\xi^k}{x_j}\pdv{\xi^k}
-  \label{eq:chain}
+  \pdv{f}{x} = \xi_x f_\xi + \eta_x f_\eta + \zeta_x f_\zeta\quad(y,z\ \text{も同様}),\qquad
+  f_\xi \approx \frac{f_{i+1}-f_{i-1}}{2}.
+  \label{eq:chain3d}
 \end{equation}
-と表される。$\partial\xi^k/\partial x_j$ をメトリックと呼ぶ。
-実際には格子点座標から $\partial x_j/\partial\xi^k$ を差分で求め，その逆行列として
+計量 $\xi_x,\dots$ は，格子点座標の差分 $x_\xi,\dots$ から $3\times3$ 行列の逆行列として求める。
+例えば
 \begin{equation}
-  \pdv{\xi^k}{x_j} = J\,\times(\text{$\partial x/\partial\xi$ の余因子}),\qquad
-  J = \frac{\partial(\xi,\eta,\zeta)}{\partial(x,y,z)}
-    = \qty[\det\qty(\pdv{x_j}{\xi^k})]^{-1}
+  \xi_x = \frac{y_\eta z_\zeta - y_\zeta z_\eta}{J},\qquad
+  J = \det\qty(\pdv{(x,y,z)}{(\xi,\eta,\zeta)})
 \end{equation}
-を計算する。例えば $\xi_x = J\qty(y_\eta z_\zeta - y_\zeta z_\eta)$ である。
-$1/J$ は計算空間の単位セルに対応する物理空間のセル体積を表す。
+である。境界の面では片側2次精度の差分 $(-3f_1+4f_2-f_3)/2$ を用いる。
 
-\begin{caution}
-  メトリックの差分近似が不整合だと，一様流が厳密に保存されない（自由流保存則の破れ）。
-  有限体積的な評価（セル面の面積ベクトルを用いる）でこれを満たすのが一般的である。
-\end{caution}
+\placecode{fortran}{ch3/metric.f}{計量の計算（内部の点）}{lst:fs-metric}
 
-\subsection{反変速度}
-計算空間の座標線に沿った速度成分（を $J$ 倍したもの）を反変速度
+\subsection{ラプラシアン}
+ラプラシアンは
 \begin{equation}
-  U^k = \pdv{\xi^k}{x_j}u_j,\qquad
-  \text{例えば}\ U = \xi_x u + \xi_y v + \xi_z w
-  \label{eq:contravariant}
+  \laplacian f = \alpha_1 f_{\xi\xi} + \alpha_2 f_{\eta\eta} + \alpha_3 f_{\zeta\zeta}
+  + 2\qty(\beta_1 f_{\xi\eta} + \beta_2 f_{\eta\zeta} + \beta_3 f_{\zeta\xi})
+  + \gamma_1 f_\xi + \gamma_2 f_\eta + \gamma_3 f_\zeta
+  \label{eq:laplacian3d}
 \end{equation}
-と定義する。$U^k/J$ はセル面を通過する体積流束に対応する。
-
-\subsection{変換された基礎方程式}
-連続の式と NS 方程式（\cref{eq:continuity-index,eq:ns-index}）を強保存形で変換すると，
-\begin{align}
-  &\pdv{\xi^k}\qty(\frac{U^k}{J}) = 0, \label{eq:cont-curv}\\
-  &\pdv{t}\qty(\frac{u_i}{J})
-   + \pdv{\xi^k}\qty[\frac{1}{J}\qty(U^k u_i + \pdv{\xi^k}{x_i}p)]
-   = \pdv{\xi^k}\qty[\frac{\nu+\nut}{J}\,g^{kl}\pdv{u_i}{\xi^l}]
-  \label{eq:ns-curv}
-\end{align}
-となる。ここで $g^{kl} = \pdv*{\xi^k}{x_j}\,\pdv*{\xi^l}{x_j}$ は反変計量テンソル，
-$\nut$ は乱流の渦動粘性係数（\cref{sec:bl}）である。
-粘性項は応力テンソルの転置部分 $\partial u_j/\partial x_i$ を省略した形で示した
-（$\nut$ が一様なら連続の式によりゼロとなる）。
+と表す。係数は
+\begin{equation}
+  \alpha_1 = |\grad\xi|^2,\quad \beta_1 = \grad\xi\cdot\grad\eta,\quad \gamma_1 = \laplacian\xi
+  \quad(\text{ほかも同様})
+\end{equation}
+である。$\gamma_k$ は計量の微分から連鎖律で求める。
 
 % ---------------------------------------------------------------------
-\section{フラクショナルステップ法}\label{sec:fractional-step}
-\subsection{基本的な考え方}
-フラクショナルステップ法\cite{chorin1968,kim1985}は，
-NS 方程式の時間発展を「圧力を除いた運動方程式による予測段階」と
-「連続の式を満たすように圧力で速度を修正する段階」に分割する方法である。
-一般曲線座標系への適用は Rosenfeld ら\cite{rosenfeld1991}などに詳しい。
-
-\begin{description}
-  \item[Step 1（予測段階）] 圧力勾配を除いた（または前の時刻の圧力を用いた）運動方程式を解いて，
-    中間速度 $\uvec^*$ を求める：
-    \begin{equation}
-      \frac{\uvec^*-\uvec^n}{\Dt} = -\bm{A}(\uvec) + \bm{V}(\uvec) - \grad p^n .
-      \label{eq:fs-step1}
-    \end{equation}
-  \item[Step 2（圧力補正）] 圧力の増分 $\phi = p^{n+1}-p^n$ に関するポアソン方程式
-    \begin{equation}
-      \laplacian\phi = \frac{1}{\Dt}\div{\uvec^*}
-      \label{eq:fs-step2}
-    \end{equation}
-    を解く。
-  \item[Step 3（速度修正）] 速度と圧力を更新する：
-    \begin{equation}
-      \uvec^{n+1} = \uvec^* - \Dt\grad\phi,\qquad p^{n+1} = p^n + \phi .
-      \label{eq:fs-step3}
-    \end{equation}
-\end{description}
-\cref{eq:fs-step3} の発散をとれば，\cref{eq:fs-step2} により $\div{\uvec^{n+1}}=0$ が満たされることがわかる。
-
-\begin{keypoint}
-  MAC 法（\cref{ch:mac}）との違いは，予測段階を\textbf{陰的}に解けることにある。
-  拡散項を陰的に扱えば \cref{eq:dt-limit} の拡散の制約がなくなり，
-  壁面近傍に細かい格子を用いても大きな時間刻みで計算できる。
-\end{keypoint}
-
-\subsection{予測段階の陰解法}
-\cref{eq:fs-step1} の移流項・拡散項を時刻 $n+1$（$*$）で評価し，
-$\Delta\uvec = \uvec^*-\uvec^n$ について線形化すると（デルタ形式），
+\section{運動方程式の離散化}\label{sec:nsv}
+\subsection{時間進行と陰的な対角}
+反変速度 $U=\uvec\cdot\grad\xi$，$V=\uvec\cdot\grad\eta$，$W=\uvec\cdot\grad\zeta$ を
+前のステップの速度 $\uvec^n$ で作る。
+各点で，対流項の1次風上差分の対角と粘性項の対角 $-2\nu_{\mathrm{eff}}\sum\alpha$ を陰的に扱い，
+残りを最新の値で評価して，仮の速度
 \begin{equation}
-  \qty[\bm{I} + \Dt\sum_{k=1}^{3}\qty(\delta_k \bm{A}_k - \delta_k \bm{V}_k)]\Delta\uvec
-  = \Dt\,\bm{R}^n
-  \label{eq:delta-form}
+  u^* = \frac{u^n + \Dt\qty[-B_1 + \nu_{\mathrm{eff}}B_2 + B_3]}
+             {1 + \Dt\qty[|U|+|V|+|W| + 2\nu_{\mathrm{eff}}(\alpha_1+\alpha_2+\alpha_3)]}
+  \label{eq:fs-predict}
 \end{equation}
-を得る。$\bm{R}^n$ は時刻 $n$ の陽的な右辺（残差）であり，$\delta_k$ は $\xi^k$ 方向の差分演算子，
-$\bm{A}_k,\bm{V}_k$ はそれぞれ移流・粘性項のヤコビアンに相当する係数である。
-左辺の演算子を各方向の積に近似（近似因子分解）すると，
+（$\nu_{\mathrm{eff}} = \nu+\nut$）
+を求める。$B_1$ は対流項（対角を除く）と圧力勾配 $\grad p^n$，
+$B_2$ はラプラシアン（対角を除く），$B_3$ はレイノルズ応力の残りの項である。
+これを領域の前から後ろ・後ろから前の2回の掃引（点 Gauss--Seidel）で，
+緩和係数 $a_{cu}$（標準 0.5）をかけて更新する。
+定常解を求めるので，時間精度よりも安定に進むことを優先した作り（対角を陰的にした擬似時間進行）である。
+
+\subsection{対流項：1次風上差分と MUSCL-TVD 補正}
+$\xi$ 方向の対流項は
 \begin{equation}
-  \qty[\bm{I}+\Dt(\delta_\xi A - \delta_\xi V)]
-  \qty[\bm{I}+\Dt(\delta_\eta A - \delta_\eta V)]
-  \qty[\bm{I}+\Dt(\delta_\zeta A - \delta_\zeta V)]\Delta\uvec
-  = \Dt\,\bm{R}^n
-  \label{eq:af}
+  U u_\xi \approx U\frac{u_{i+1}-u_{i-1}}{2} - |U|\qty(\frac{u_{i+1}+u_{i-1}}{2} - u_i) + U\Delta_{\mathrm{TVD}}
+  \label{eq:fs-conv}
 \end{equation}
-となり，各方向について三重対角（またはブロック）行列を順に解けばよい。
+と書ける。最初の2項が1次精度風上差分（$|U|u_i$ が対角），
+最後の項が2次精度への補正（風上側の MUSCL 再構成\cite{vanleer1979}，van Leer の制限関数\cite{vanleer1974}）である。
+補正は $\pm2$ の点がある所だけで加える。
 
-\memo{実コードの陰解法の種類に合わせる（Euler 陰解法＋近似因子分解，
-  Crank--Nicolson＋ADI，LU-SGS など）。時間精度（1次/2次）も明記。}
+\placecode{fortran}{ch3/nsv_conv.f}{$u$ の対流項と粘性項（$v,w$ も同じ形）}{lst:fs-conv}
+\placecode{fortran}{ch3/tvdc.f}{制限関数（van Leer）と TVD 補正}{lst:fs-tvd}
 
-\subsection{圧力のポアソン方程式}
-一般曲線座標系では，\cref{eq:fs-step2} は
-\begin{equation}
-  \pdv{\xi^k}\qty(\frac{g^{kl}}{J}\pdv{\phi}{\xi^l})
-  = \frac{1}{\Dt}\pdv{\xi^k}\qty(\frac{U^{*k}}{J})
-  \label{eq:poisson-curv}
-\end{equation}
-となる。非直交格子では $k\neq l$ の交差微分項が現れ，19点（3次元）の差分ステンシルとなる。
-これを SOR 法（\cref{sec:poisson}）や，ILU 前処理付き BiCGSTAB 法などの反復法で解く。
+\subsection{粘性項}
+\cref{eq:laplacian3d} を中心差分で書き，
+$f_{\xi\xi} = 2\qty(\frac{f_{i+1}+f_{i-1}}{2} - f_i)$ の $-2\alpha_1 f_i$ を対角に回す。
+交差微分は4点の差 $f_{\xi\eta} \approx (f_{i+1,j+1} - f_{i+1,j-1} - f_{i-1,j+1} + f_{i-1,j-1})/4$ で評価する。
 
-\subsection{変数配置と圧力振動の抑制}
-曲線格子でスタッガード配置を用いると実装が煩雑になるため，
-速度・圧力をすべてセル中心（格子点）に置くコロケート配置がよく用いられる。
-このとき，セル面の反変速度を単純な平均で求めると圧力の市松模様振動が生じるため，
-Rhie と Chow\cite{rhie1983}の運動量補間により面の流束を評価する。
-
-\memo{実コードの変数配置を確認して記述する。}
+\subsection{レイノルズ応力と圧力勾配}
+$\nut\laplacian u$ は粘性項に含め（$\nu_{\mathrm{eff}}$），
+残りの $\grad\nut\cdot(\grad u + \partial\uvec/\partial x)$ を $B_3$ で加える。
+圧力勾配は前のステップの $p^n$ を中心差分で用いる（増分形，\cref{sec:fs-pressure}）。
+流入速度は，静止からの計算では加速時間 $t_{\mathrm{act}}$ の間に
+$U_\infty = \frac12(1-\cos\pi t/t_{\mathrm{act}})$ で 0 から 1 まで上げる。
 
 % ---------------------------------------------------------------------
-\section{移流項・拡散項の離散化}\label{sec:fs-discretization}
-\subsection{移流項}
-移流項の右辺（陽的部分）には高次精度の風上差分を用いる。
-例えば，3次精度 MUSCL 法\cite{vanleer1979}ではセル面の値を
+\section{圧力方程式と速度の補正}\label{sec:fs-pressure}
+\subsection{増分形のフラクショナルステップ法}
+フラクショナルステップ法\cite{chorin1968,kim1985}では，
+仮の速度 $\uvec^*$ は連続の式を満たさない。次の圧力 $p^{n+1}$ と補正した速度を
 \begin{equation}
-  u^{L}_{i+\half} = u_i + \frac14\qty[(1-\kappa)\Delta_{i-\half} + (1+\kappa)\Delta_{i+\half}],\qquad
-  \Delta_{i+\half} = u_{i+1}-u_i
+  \uvec^{n+1} = \uvec^* - \Dt\grad\qty(p^{n+1}-p^n),\qquad \div{\uvec^{n+1}} = 0
 \end{equation}
-（$\kappa=1/3$ で3次精度）のように補間し，反変速度 $U$ の符号に応じて
-左右の値 $u^L,u^R$ を選択する。
-直交格子では \cref{eq:kk} の河村・桑原スキームを計算空間で適用することもできる。
-左辺（陰的部分）には，対角優位性を保つため1次精度風上差分を用いることが多い。
+で定めると，$p^{n+1}$ に関するポアソン方程式
+\begin{equation}
+  L p^{n+1} = \frac{\div{\uvec^*}}{\Dt} + L p^n
+  + c_{rc}\sum_{d}\alpha_d\qty[\frac14\qty(p_{+2}-2p_0+p_{-2}) - \qty(p_{+1}-2p_0+p_{-1})]
+  \label{eq:fs-poisson}
+\end{equation}
+を得る。$L$ は \cref{eq:laplacian3d} と同じ離散ラプラシアンである。
+増分形なので，定常になると補正が 0 になり，定常解が $\Dt$ や緩和係数に依存しない。
+最後の項は Rhie--Chow\cite{rhie1983} 型の補正（$c_{rc}=0.02$）で，
+中心差分の勾配には現れない1点おきの圧力振動（チェッカーボード）を抑える。
+水面（$k=1$）の圧力には，力学的条件 $p=h/\Fr^2$ をディリクレ条件として与える
+（水面のふたが効いている点は除く，\cref{sec:lid}）。
 
-\subsection{拡散項}
-拡散項は計算空間で2次精度中心差分により離散化する。例えば $\xi$ 方向の項は
+\subsection{線 SOR 法}
+船体近くの格子は $j$ 方向に非常に細かい（壁の第1格子が $1\sim3\times10^{-6}L$，縦横比 1000 以上）ため，
+点ごとの SOR 法では収束しない。
+そこで $j$ 方向の線（船体から外へ向かう線）を1本ずつ取り出し，その線上の未知数を同時に解く。
+線上の式は
 \begin{equation}
-  \pdv{\xi}\qty(\frac{\nu_e g^{11}}{J}\pdv{u}{\xi})
-  \approx \qty(\frac{\nu_e g^{11}}{J})_{i+\half}(u_{i+1}-u_i)
-        - \qty(\frac{\nu_e g^{11}}{J})_{i-\half}(u_i-u_{i-1})
+  a_j q_{j-1} + b_j q_j + c_j q_{j+1} = r_j,\qquad
+  a_j = \alpha_2 - \frac12\gamma_2,\quad b_j = -2(\alpha_1+\alpha_2+\alpha_3),\quad c_j = \alpha_2 + \frac12\gamma_2
 \end{equation}
-であり（$\nu_e=\nu+\nut$），交差微分項は中心差分で陽的に扱う。
+であり，$i,k$ 方向の隣接点と交差微分の項は最新の値で右辺 $r_j$ に移す（Gauss--Seidel）。
+両端は，基準の箱（$p=0$ のディリクレ条件）でなければノイマン条件とする。
+この三重対角行列を Thomas 法（前進消去・後退代入）で解き，緩和係数 $a_{cp}$（標準 1）で更新する。
+前から後ろ，後ろから前の2回の掃引を1組として，$m_p$ 組（標準 4）繰り返す。
+
+\placecode{fortran}{ch3/qpline.f}{線 SOR 法の1回の掃引}{lst:fs-qpline}
+
+\subsection{速度の補正}
+解いた圧力で速度を $\uvec = \uvec^* - \Dt\grad p'$（$p' = p^{n+1}-p^n$）と補正し，$p$ を更新する。
+
+\placecode{fortran}{ch3/correct.f}{速度の補正と圧力の更新}{lst:fs-correct}
 
 % ---------------------------------------------------------------------
 \section{Baldwin--Lomax 乱流モデル}\label{sec:bl}
-\subsection{レイノルズ平均と渦粘性}
-高レイノルズ数の乱流を直接解くことは計算量の点で現実的でないため，
-速度をアンサンブル平均と変動に分け，平均流を解く（RANS）。
-平均化によって現れるレイノルズ応力 $-\overline{u_i'u_j'}$ を，
-ブシネスクの渦粘性仮説により
-\begin{equation}
-  -\overline{u_i'u_j'} = \nut\qty(\pdv{\bar{u}_i}{x_j}+\pdv{\bar{u}_j}{x_i})
-                         - \frac23k\delta_{ij}
-\end{equation}
-とモデル化する。$\nut$ の与え方が乱流モデルである。
+\subsection{渦粘性}
+RANS 方程式に現れるレイノルズ応力は，ブシネスクの渦粘性仮説により
+$-\overline{u_i'u_j'} = \nut\qty(\pdv*{\bar u_i}{x_j} + \pdv*{\bar u_j}{x_i}) - \frac23k\delta_{ij}$
+とモデル化する。Baldwin--Lomax モデル\cite{baldwin1978}は，
+輸送方程式を解かずに局所的な流れ場から $\nut$ を代数的に決める0方程式モデルである。
 
-\subsection{モデルの概要}
-Baldwin--Lomax モデル\cite{baldwin1978}は，輸送方程式を解かずに
-局所的な流れ場から $\nut$ を代数的に決める0方程式モデルである。
-境界層を内層と外層に分け，
-\begin{equation}
-  \nut = \begin{cases}
-    (\nut)_{\mathrm{inner}} & (y \le y_c)\\
-    (\nut)_{\mathrm{outer}} & (y > y_c)
-  \end{cases}
-  \label{eq:bl}
-\end{equation}
-とする。$y$ は壁面からの法線距離，$y_c$ は内層と外層の値が最初に等しくなる距離である。
-
-\subsection{内層}
-内層では，van Driest の減衰関数を含むプラントルの混合距離モデルを用いる：
-\begin{equation}
-  (\nut)_{\mathrm{inner}} = l^2|\omega|,\qquad
-  l = \kappa y\qty[1-\exp\qty(-\frac{y^+}{A^+})].
-\end{equation}
-ここで $|\omega|$ は渦度の大きさ，
-$y^+ = y u_\tau/\nu$，$u_\tau=\sqrt{\tau_w/\rho}$ は摩擦速度である。
-
-\subsection{外層}
-外層では，関数
-\begin{equation}
-  F(y) = y|\omega|\qty[1-\exp\qty(-\frac{y^+}{A^+})]
-\end{equation}
-の最大値 $F_{\max}$ とその位置 $y_{\max}$ を用いて，
+\subsection{モデル式}
+$j=1$ の壁から外へ向かう各線（$i,k$ ごと）で，
+壁からの距離 $y$（壁の法線への射影），渦度の大きさ $|\omega|$，
+摩擦速度 $u_\tau = \sqrt{\nu|u_2|/y_2}$（添字 2 は壁の隣の点），$y^+ = u_\tau y/\nu$ を求め，
 \begin{align}
-  (\nut)_{\mathrm{outer}} &= \alpha\, C_{cp}\, F_{\mathrm{wake}}\, F_{\mathrm{Kleb}}(y), \\
-  F_{\mathrm{wake}} &= \min\qty(y_{\max}F_{\max},\; C_{wk}\,y_{\max}\frac{U_{\mathrm{dif}}^2}{F_{\max}}), \\
+  \nu_{t,\mathrm{in}} &= \qty[\kappa y\qty(1-e^{-y^+/A^+})]^2|\omega|, \\
+  \nu_{t,\mathrm{out}} &= K\,C_{cp}\,F_{\mathrm{wake}}\,F_{\mathrm{Kleb}}(y), \\
+  F(y) &= y|\omega|\qty(1-e^{-y^+/A^+}),\quad
+  F_{\mathrm{wake}} = \min\qty(y_{\max}F_{\max},\ C_{wk}\,y_{\max}\frac{U_{\mathrm{dif}}^2}{F_{\max}}),\\
   F_{\mathrm{Kleb}}(y) &= \qty[1+5.5\qty(\frac{C_{\mathrm{Kleb}}\,y}{y_{\max}})^6]^{-1}
 \end{align}
-とする。$U_{\mathrm{dif}}$ は速度の最大値と最小値の差（境界層内では $U_{\mathrm{dif}}\approx|\uvec|_{\max}$），
-$F_{\mathrm{Kleb}}$ は境界層外縁での間欠性を表すクレバノフの関数である。
-モデル定数を\cref{tab:bl-const}に示す。
+とする。$F_{\max}$ は $F(y)$ の最大値，$y_{\max}$ はその位置，$U_{\mathrm{dif}}$ は速度の最大と最小の差である。
+壁から外へ進み，内層の値が外層の値を初めて超えた所から外層の値に切り替える。
+計算は 10 ステップごとに行う。
+船体の外（中心面の上）では，壁に近いことによる減衰 $(1-e^{-y^+/A^+})$ を掛けない。
+定数を\cref{tab:bl-const}に示す。
 
 \begin{table}[htbp]
   \centering
-  \caption{Baldwin--Lomax モデルの定数\cite{baldwin1978}}\label{tab:bl-const}
+  \caption{Baldwin--Lomax モデルの定数}\label{tab:bl-const}
   \begin{tabular}{cccccc}\toprule
-    $A^+$ & $\kappa$ & $\alpha$ & $C_{cp}$ & $C_{\mathrm{Kleb}}$ & $C_{wk}$ \\\midrule
+    $A^+$ & $\kappa$ & $K$ & $C_{cp}$ & $C_{\mathrm{Kleb}}$ & $C_{wk}$ \\\midrule
     26 & 0.4 & 0.0168 & 1.6 & 0.3 & 0.25 \\\bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{特徴と注意点}
-\begin{itemize}
-  \item 輸送方程式を解かないため計算コストが小さく，安定である。
-  \item 境界層厚さを陽に必要とせず，渦度分布から外層の長さスケールを決める。
-  \item 一方，$F(y)$ の最大値の探索が複数の極大をもつ場合（剥離域，船尾の縦渦，伴流域）に不安定・不正確となりやすい。
-  \item 壁面に沿った法線方向の格子線上で探索を行うため，境界適合格子との相性がよい。
-\end{itemize}
+\placecode{fortran}{ch3/bl.f}{$F_{\max}$，$y_{\max}$ と内層・外層の $\nut$}{lst:fs-bl}
 
-\memo{実コードでの適用範囲（船体表面のみ／伴流中の扱い），$F_{\max}$ 探索範囲の制限，
-  壁面第1格子点の $y^+$ の目安（$y^+\lesssim1$）について記述。}
-
-\placefig[0.7\linewidth]{ch3/bl_profile.pdf}{平板境界層における渦動粘性係数の分布の例}{fig:bl-profile}
-  {横軸 $\nut/\nu$，縦軸 $y/\delta$。内層・外層と切替点 $y_c$ を示す}
+\begin{caution}
+  Baldwin--Lomax モデルは計算コストが小さく安定であるが，
+  $F(y)$ が複数の極大をもつ場合（剥離域，船尾の縦渦，伴流）に長さスケールの決定が不安定になりやすい。
+  肥大船の船尾伴流の予測精度を議論する際には，この限界に注意が要る（\cref{sec:ship-wake}）。
+\end{caution}
 
 % ---------------------------------------------------------------------
 \section{境界条件}\label{sec:fs-bc}
+境界は入力ファイルの「箱」（種類，$i$ の範囲，$j$ の範囲，$k$ の範囲）で指定する。
+箱は入力の順に処理され，後の箱が前の箱を上書きする。
+船の計算では，中心面（種類 9）の後に船体（種類 0）の箱を並べることで，船体の範囲だけが壁になる。
+圧力は，面の値を1つ内側の値にそろえる（ノイマン条件）のが基本で，
+基準の箱（標準は流出面）を $p=0$，水面を $p=h/\Fr^2$ とする。
+
 \begin{table}[htbp]
   \centering
-  \caption{境界条件の一覧（雛形）}\label{tab:fs-bc}
-  \begin{tabular}{lll}\toprule
-    境界 & 速度 & 圧力 \\\midrule
-    流入 & 一様流 $\uvec=(1,0,0)$ & $\partial p/\partial n=0$ \\
-    流出 & $\partial\uvec/\partial n=0$（または外挿） & $p=0$ \\
-    物体表面 & 滑りなし $\uvec=0$ & $\partial p/\partial n=0$ \\
-    対称面 & 法線成分 $=0$，接線成分の勾配 $=0$ & $\partial p/\partial n=0$ \\
-    外部境界 & 一様流 or 勾配0 & \tbd \\\bottomrule
+  \caption{境界条件の種類}\label{tab:fs-bctype}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{clll}\toprule
+    種類 & 意味 & 速度 & 船の計算での使い方 \\\midrule
+    0 & 滑りなし壁 & $u=v=w=0$ & 船体（$j=1$），抵抗を積分 \\
+    1 & 流入 & $u=U_\infty$，$v=w=0$ & $i=1$ \\
+    2・3・4 & 流出（$i,j,k$ の最大面） & $u$ は隣の値，$v=w=0$ & $i=i_{\max}$，$j=j_{\max}$ \\
+    5・6 & $xy$ 面の対称 & $u,v$ は隣の値，$w=0$ & 底面 $k=k_{\max}$ \\
+    7・8 & $yz$ 面の対称 & $u=0$，$v,w$ は隣の値 & --- \\
+    9・10 & $xz$ 面の対称 & $v=0$，$u,w$ は隣の値 & 中心面 $j=1$（船体の外） \\
+    11 & 自由表面 & 下の点から外挿 & 水面 $k=1$ \\
+    12～17 & ノイマン（各面） & 3成分とも隣の値 & --- \\\bottomrule
   \end{tabular}
 \end{table}
 
-\memo{実コードの境界条件に合わせて修正。}
-
 % ---------------------------------------------------------------------
-\section{計算手順とプログラム構成}\label{sec:fs-procedure}
+\section{計算手順}\label{sec:fs-procedure}
+1ステップの処理の順序を\cref{fig:fs-flow}に示す。
+収束は，運動量の残差 $\mathrm{res}_{\mathrm{mom}} = \mathrm{rms}(|\uvec^{n+1}-\uvec^n|)/\Dt$ と，
+抵抗係数の履歴が一定になることで判断する。
+
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[node distance=5mm,
-      box/.style={draw,rounded corners,minimum width=62mm,minimum height=7mm,align=center,font=\small},
+  \begin{tikzpicture}[node distance=4mm,
+      box/.style={draw,rounded corners,minimum width=34mm,minimum height=6.5mm,align=center,font=\small\ttfamily},
+      lab/.style={right,font=\footnotesize,align=left},
       >={Stealth}]
-    \node[box] (g) {格子の読み込み・メトリック $\partial\xi^k/\partial x_j$, $J$ の計算};
-    \node[box,below=of g] (t) {乱流モデル：$\nut$ の計算（Baldwin--Lomax）};
-    \node[box,below=of t] (s1) {Step 1：予測段階（陰解法）→ $\uvec^*$};
-    \node[box,below=of s1] (s2) {Step 2：圧力ポアソン方程式 → $\phi$};
-    \node[box,below=of s2] (s3) {Step 3：速度・圧力の修正 → $\uvec^{n+1},p^{n+1}$};
-    \node[box,below=of s3] (b) {境界条件の更新・収束判定};
-    \draw[->] (g)--(t); \draw[->] (t)--(s1); \draw[->] (s1)--(s2);
-    \draw[->] (s2)--(s3); \draw[->] (s3)--(b);
-    \draw[->] (b.east)--++(8mm,0)|-(t.east);
+    \node[box] (in) {input/grids/metric};
+    \node[lab] at (in.east) {\ 入力・格子を読み，計量を計算（最初に1回）};
+    \node[box,below=7mm of in] (res) {resistance};
+    \node[lab] at (res.east) {\ 抵抗係数 $C_F$，$C_P$};
+    \node[box,below=of res] (nsv) {nsv};
+    \node[lab] at (nsv.east) {\ 運動方程式 → 仮の速度 $\uvec^*$（圧力は $p^n$）};
+    \node[box,below=of nsv] (fsc) {fsc};
+    \node[lab] at (fsc.east) {\ 水面の高さ $h$ を運動学的条件で進める（ふたの切替）};
+    \node[box,below=of fsc] (mg) {movegrid+metric};
+    \node[lab] at (mg.east) {\ 水面の格子を $h$ まで動かし，計量を再計算};
+    \node[box,below=of mg] (pr) {pressure};
+    \node[lab] at (pr.east) {\ 圧力方程式（線 SOR）→ $p^{n+1}$，速度の補正};
+    \node[box,below=of pr] (bl) {bl};
+    \node[lab] at (bl.east) {\ Baldwin--Lomax の $\nut$（10 ステップごと）};
+    \node[box,below=of bl] (dv) {divcheck};
+    \node[lab] at (dv.east) {\ 残差・連続の式の残差を出力};
+    \node[box,below=7mm of dv] (out) {output};
+    \node[lab] at (out.east) {\ 結果の出力（最後に1回）};
+    \draw[->] (in)--(res); \draw[->] (res)--(nsv); \draw[->] (nsv)--(fsc); \draw[->] (fsc)--(mg);
+    \draw[->] (mg)--(pr); \draw[->] (pr)--(bl); \draw[->] (bl)--(dv); \draw[->] (dv)--(out);
+    \draw[->] (dv.west)--++(-6mm,0)|-node[pos=0.25,left,font=\small]{$n=1\dots n_{\max}$}(res.west);
   \end{tikzpicture}
-  \caption{フラクショナルステップ法ソルバの計算手順}\label{fig:fs-flow}
+  \caption{1ステップの処理の順序}\label{fig:fs-flow}
 \end{figure}
 
-\placecode{fortran}{ch3/metrics.f90}{メトリック・ヤコビアンの計算}{lst:fs-metrics}
-\placecode{fortran}{ch3/predictor.f90}{予測段階（陰解法）}{lst:fs-predictor}
-\placecode{fortran}{ch3/poisson.f90}{圧力ポアソン方程式}{lst:fs-poisson}
-\placecode{fortran}{ch3/baldwin_lomax.f90}{Baldwin--Lomax モデル}{lst:fs-bl}
+\placecode{fortran}{ch3/main_loop.f}{時間進行のループ}{lst:fs-main}
+
+% ---------------------------------------------------------------------
+\section{入力パラメータ}\label{sec:fs-input}
+KCS の計算を例に，主な入力パラメータを\cref{tab:fs-input}に示す。
+
+\begin{table}[htbp]
+  \centering
+  \caption{主な入力パラメータ（KCS の例）}\label{tab:fs-input}
+  \small
+  \begin{tabular}{lll}\toprule
+    パラメータ & 例 & 意味 \\\midrule
+    $n_{\max}$ & 30000 & ステップ数 \\
+    $\Rey$ & $1.33584\times10^7$ & レイノルズ数（全長 $L$ 基準） \\
+    $\Fr$ & 0.25251 & フルード数（全長 $L$ 基準） \\
+    $\Dt$ & 0.001 & 時間刻み \\
+    $t_{\mathrm{act}}$ & 1 & 加速時間 \\
+    $m_v$，$m_p$ & 1，4 & 運動方程式の反復回数，線 SOR の掃引の組の数 \\
+    $a_{cu}$，$a_{cp}$ & 0.5，1 & 速度・圧力の緩和係数 \\
+    乱流モデル & 1 & Baldwin--Lomax を使用 \\
+    $m_f$，$a_{cf}$ & 2，0.3 & 水面の式の反復回数，緩和係数 \\
+    $c_{rc}$ & 0.02 & Rhie--Chow 補正の係数 \\
+    境界の箱 & & 種類，$i$・$j$・$k$ の範囲（\cref{tab:fs-bctype}） \\\bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,8 @@
+# flat plate mean Cf x1e3 (values from the computation report table)
+Re,Cf,flow
+1e5,4.219,0
+3e5,2.401,0
+1e6,4.262,1
+3e6,3.495,1
+1e7,2.874,1
+3e7,2.447,1

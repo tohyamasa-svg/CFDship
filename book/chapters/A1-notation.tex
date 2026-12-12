@@ -13,16 +13,16 @@
     $\rho$ & 密度 & \cref{sec:continuity} \\
     $\mu,\ \nu$ & 粘性係数，動粘性係数 & \cref{sec:ns} \\
     $\nut$ & 渦動粘性係数 & \cref{sec:bl} \\
-    $\zeta$ & 自由表面の高さ & \cref{sec:fs-bc} \\
+    $h$ & 自由表面の高さ（上向き正） & \cref{sec:fs-bc} \\
     $\Rey$ & レイノルズ数 & \cref{sec:nondim} \\
     $\Fr$ & フルード数 & \cref{sec:nondim} \\
     $\xi,\eta,\zeta$ & 一般曲線座標 & \cref{sec:curvilinear} \\
-    $J$ & 座標変換のヤコビアン & \cref{sec:curvilinear} \\
-    $U^k$ & 反変速度 & \cref{sec:curvilinear} \\
-    $\phi$ & 圧力増分 & \cref{sec:fractional-step} \\
-    $\Ct,\ \Cf$ & 全抵抗係数，摩擦抵抗係数 & \cref{sec:flatplate} \\
-    $\Dt,\ \Dx,\ \Dy$ & 時間刻み，格子幅 & \cref{sec:grid} \\\bottomrule
+    $J$ & 座標変換のヤコビアン $\det(\partial x_i/\partial\xi^k)$ & \cref{sec:mac-curv} \\
+    $\alpha,\beta,\gamma$ & ラプラシアンの係数 & \cref{sec:mac-curv,sec:curvilinear} \\
+    $U,V,W$ & 反変速度 & \cref{sec:nsv} \\
+    $h_{\mathrm{lid}}$ & 水面のふたの高さ & \cref{sec:lid} \\
+    $\Ct,\ \Cf$ & 全抵抗係数，摩擦抵抗係数 & \cref{sec:resistance} \\
+    $\Dt$ & 時間刻み & \cref{sec:mac-nsv} \\\bottomrule
   \end{tabular}
 \end{table}
 
-\memo{一般曲線座標の $\zeta$ と自由表面高さ $\zeta$ が重複している。どちらかの記号を変更する（例：水面高さを $h$ または $\eta_w$）。}

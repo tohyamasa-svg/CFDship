@@ -142,30 +142,30 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
 自由表面上で2種類の境界条件が必要となる。
 自由表面の位置を
 \begin{equation}
-  z = \zeta(x,y,t)
+  z = h(x,y,t)
 \end{equation}
 と表す（\cref{fig:fs-bc}）。
 
 \placefig[0.7\linewidth]{ch1/free_surface_bc.pdf}{自由表面と境界条件}{fig:fs-bc}
-  {水面形状 $z=\zeta(x,y,t)$，法線ベクトル $\bm{n}$，
+  {水面形状 $z=h(x,y,t)$，法線ベクトル $\bm{n}$，
    運動学的条件（面に乗った粒子は面上に留まる）と力学的条件（応力の連続）を図示}
 
 \subsection{運動学的条件}
 自由表面上の流体粒子は常に自由表面上に留まる，という条件である。
-$F(x,y,z,t) = z - \zeta(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
+$F(x,y,z,t) = z - h(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
 \begin{equation}
-  \boxed{\;\pdv{\zeta}{t} + u\pdv{\zeta}{x} + v\pdv{\zeta}{y} = w
-    \quad\text{on}\ z=\zeta\;}
+  \boxed{\;\pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = w
+    \quad\text{on}\ z=h\;}
   \label{eq:kinematic}
 \end{equation}
-を得る。これは水面の高さ $\zeta$ の時間発展方程式として用いられる。
+を得る。これは水面の高さ $h$ の時間発展方程式として用いられる。
 
 \subsection{力学的条件}
 自由表面を挟んで応力が連続するという条件である。
 空気側の圧力を大気圧 $p_a$，表面張力係数を $\gamma$，表面の曲率を $\kappa$ とすると，
 \begin{equation}
   \bm{\sigma}\cdot\bm{n} = -p_a\bm{n} + \gamma\kappa\bm{n}
-  \quad\text{on}\ z=\zeta
+  \quad\text{on}\ z=h
   \label{eq:dynamic-full}
 \end{equation}
 となる。法線方向・接線方向成分に分けると，
@@ -178,13 +178,13 @@ $F(x,y,z,t) = z - \zeta(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
 船舶の造波のように波長が十分長く高レイノルズ数の流れでは，
 表面張力と法線方向の粘性応力は圧力に比べて小さいので，これらを無視して
 \begin{equation}
-  \boxed{\;p = p_a \quad\text{on}\ z=\zeta\;}
+  \boxed{\;p = p_a \quad\text{on}\ z=h\;}
   \label{eq:dynamic}
 \end{equation}
 とすることが多い。$p_a = 0$ とし，前節の $p_d = p + z/\Fr^2$ を用いれば，
 無次元形で
 \begin{equation}
-  p_d = \frac{\zeta}{\Fr^2}\quad\text{on}\ z=\zeta
+  p_d = \frac{h}{\Fr^2}\quad\text{on}\ z=h
   \label{eq:dynamic-nondim}
 \end{equation}
 となる。重力の効果（フルード数）はこの条件を通じて流れ場に入る。
@@ -194,14 +194,20 @@ $F(x,y,z,t) = z - \zeta(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
 振幅が小さいとして線形化すると，
 \cref{eq:kinematic,eq:dynamic} は $z=0$ 上で
 \begin{equation}
-  \pdv{\zeta}{t} = \pdv{\phi}{z},\qquad
-  \pdv{\phi}{t} + g\zeta = 0
+  \pdv{h}{t} = \pdv{\phi}{z},\qquad
+  \pdv{\phi}{t} + gh = 0
   \label{eq:linear-fs}
 \end{equation}
-となる。両式から $\zeta$ を消去すると
+となる。両式から $h$ を消去すると
 $\partial^2\phi/\partial t^2 + g\,\partial\phi/\partial z = 0$ を得る。
 深水波に対する分散関係 $\omega^2 = gk$ や，
 一様流中を進む物体が造る波の波長 $\lambda = 2\pi U^2/g$
 （無次元で $\lambda/L = 2\pi\Fr^2$）はここから導かれる。
+
+\begin{caution}
+  本書のソルバ（\cref{ch:fs}）では，$z$ 軸を\textbf{下向き}にとり（静止水面 $z=0$），
+  水面の高さ $h$ は上向きを正とする。したがって水面は $z=-h$ にあり，
+  運動学的条件の右辺は $-w$ となる（\cref{sec:fs-eq}）。
+\end{caution}
 
 \memo{ケルビン波の図（拡散波・横波，半角 $19.47^\circ$）をここに入れるか，第5章に回すか。}

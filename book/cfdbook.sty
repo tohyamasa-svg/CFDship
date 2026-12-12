@@ -13,7 +13,8 @@
 \RequirePackage{booktabs}
 \RequirePackage{tikz}
 \RequirePackage{pgfplots}\pgfplotsset{compat=1.18}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,patterns}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,patterns,decorations.pathreplacing}
+\usepgfplotslibrary{groupplots}
 \RequirePackage{subcaption}
 
 % ---- ソースコード (要 -shell-escape, Pygments) ----
@@ -29,7 +30,7 @@
   if v2 then tex.sprint("\string\\PassOptionsToPackage{outputdir=build}{minted}") end
 }
 \RequirePackage{minted}
-\setminted{fontsize=\small,breaklines,frame=lines,linenos,autogobble}
+\setminted{fontsize=\scriptsize,breaklines,frame=lines,linenos}
 \renewcommand{\listingscaption}{リスト}
 \renewcommand{\listoflistingscaption}{リスト目次}
 
@@ -86,19 +87,20 @@
     \caption{#3}\label{#4}%
   \end{figure}}
 
-% コード: \placecode{言語}{ファイル名(code/ からの相対)}{キャプション}{ラベル}
-\NewDocumentCommand{\placecode}{m m m m}{%
+% コード: \placecode[minted オプション]{言語}{ファイル名(code/ からの相対)}{キャプション}{ラベル}
+%   例: \placecode[firstnumber=110]{fortran}{ch2/mac_grids.f}{...}{...}  (元ソースの行番号で表示)
+\NewDocumentCommand{\placecode}{O{} m m m m}{%
   \begin{listing}[htbp]
-    \IfFileExists{code/#2}{\inputminted{#1}{code/#2}}%
+    \IfFileExists{code/#3}{\inputminted[#1]{#2}{code/#3}}%
       {\centering\placeholderbox[0.9\linewidth][2.5cm]{\textbf{【コードを挿入予定】}\\[2pt]
-        \texttt{code/\detokenize{#2}}}}%
-    \caption{#3}\label{#4}%
+        \texttt{code/\detokenize{#3}}}}%
+    \caption{#4}\label{#5}%
   \end{listing}}
 
 % CSV データがあればプロットする（pgfplots の axis 内で使用）
 % \plotdata[プロットオプション]{data/ からのファイル名}{x列}{y列}{凡例}
 \NewDocumentCommand{\plotdata}{O{only marks,mark=o} m m m m}{%
-  \IfFileExists{data/#2}{\addplot[#1] table[col sep=comma,x=#3,y=#4]{data/#2};
+  \IfFileExists{data/#2}{\addplot[#1] table[col sep=comma,comment chars={\#},x=#3,y=#4]{data/#2};
     \addlegendentry{#5}}{}}
 
 % ---- CFD 用マクロ ----
