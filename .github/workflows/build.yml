@@ -1,5 +1,8 @@
 name: Build PDF
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths: ['book/**', '.github/workflows/build.yml']
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -8,5 +11,6 @@ jobs:
       - uses: actions/checkout@v5
       - run: apt-get update && apt-get install -y python3-pygments
       - run: latexmk main.tex
+        working-directory: book
       - uses: actions/upload-artifact@v5
-        with: { name: cfd-book, path: build/main.pdf }
+        with: { name: cfd-book, path: book/build/main.pdf }
