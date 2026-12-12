@@ -1,0 +1,26 @@
+\chapter{支配方程式}\label{ch:governing}
+
+\section{非圧縮性 Navier--Stokes 方程式}\label{sec:ns}
+非圧縮性流体の運動は，連続の式 \cref{eq:continuity} と
+運動量保存則 \cref{eq:momentum} で記述される\cite{ferziger2020}。
+\begin{align}
+  \div{\uvec} &= 0, \label{eq:continuity}\\
+  \pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec
+    &= -\frac{1}{\rho}\grad p + \nu\laplacian\uvec. \label{eq:momentum}
+\end{align}
+代表速度 $U$，代表長さ $L$ を用いるとレイノルズ数は $\Rey = UL/\nu$ である。
+
+\begin{keypoint}
+  $\Rey$ が大きいほど慣性項が支配的になり，乱流に遷移しやすい。
+\end{keypoint}
+
+\section{物性値の例}
+\begin{table}[htbp]
+  \centering
+  \caption{\SI{20}{\celsius} における物性値}\label{tab:props}
+  \begin{tabular}{lcc}\toprule
+    流体 & 密度 [\si{kg/m^3}] & 動粘性係数 [\si{m^2/s}] \\\midrule
+    水   & 998  & \num{1.0e-6} \\
+    空気 & 1.20 & \num{1.5e-5} \\\bottomrule
+  \end{tabular}
+\end{table}

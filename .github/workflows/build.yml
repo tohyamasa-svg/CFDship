@@ -1,0 +1,12 @@
+name: Build PDF
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y python3-pygments
+      - run: latexmk main.tex
+      - uses: actions/upload-artifact@v4
+        with: { name: cfd-book, path: build/main.pdf }

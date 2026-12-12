@@ -1,0 +1,8 @@
+{
+  "name": "CFD Book (TeX Live)",
+  "image": "texlive/texlive:latest",
+  "postCreateCommand": "pip install --break-system-packages pygments || apt-get update && apt-get install -y python3-pygments",
+  "customizations": {
+    "vscode": { "extensions": ["James-Yu.latex-workshop"] }
+  }
+}

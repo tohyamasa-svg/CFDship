@@ -1,0 +1,24 @@
+% !TEX program = lualatex
+\documentclass[book,paper=b5,fontsize=10pt,openany]{jlreq}
+\usepackage{cfdbook}   % 設定は cfdbook.sty に集約
+
+\title{数値流体力学 実践ノート}
+\author{著者名}
+\date{\today}
+
+\begin{document}
+\frontmatter
+\maketitle
+\include{chapters/00-preface}
+\tableofcontents
+
+\mainmatter
+\include{chapters/01-governing-equations}
+\include{chapters/02-discretization}
+
+\appendix
+\include{chapters/A1-notation}
+
+\backmatter
+\printbibliography[heading=bibintoc,title={参考文献}]
+\end{document}

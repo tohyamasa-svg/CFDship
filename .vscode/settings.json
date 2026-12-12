@@ -1,0 +1,13 @@
+{
+  "latex-workshop.latex.recipes": [
+    { "name": "latexmk (LuaLaTeX)", "tools": ["latexmk"] }
+  ],
+  "latex-workshop.latex.tools": [
+    { "name": "latexmk", "command": "latexmk", "args": ["%DOC%"] }
+  ],
+  "latex-workshop.latex.outDir": "build",
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.latex.clean.subfolder.enabled": true,
+  "[latex]": { "editor.wordWrap": "on" }
+}
