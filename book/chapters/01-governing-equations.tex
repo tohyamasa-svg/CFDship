@@ -53,8 +53,40 @@
 
 % ---------------------------------------------------------------------
 \section{連続の式}\label{sec:continuity}
-\placefig[0.6\linewidth]{ch1/fluid_element.pdf}{微小な直方体の流体要素}{fig:element}
-  {点 $(x,y,z)$ を一隅とする辺 $\delta x,\delta y,\delta z$ の直方体と，$x$ 方向の2面を出入りする質量}
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},x={(1cm,0cm)},y={(0.6cm,0.45cm)},z={(0cm,1cm)}]
+    \def\dx{3.2}\def\dy{2.2}\def\dz{2}
+    % 左の面（位置 x）と右の面（位置 x+dx）
+    \fill[blue!10] (0,0,0)--(0,\dy,0)--(0,\dy,\dz)--(0,0,\dz)--cycle;
+    \fill[orange!15] (\dx,0,0)--(\dx,\dy,0)--(\dx,\dy,\dz)--(\dx,0,\dz)--cycle;
+    % 見えない辺
+    \draw[dashed,gray] (0,\dy,0)--(\dx,\dy,0) (0,\dy,0)--(0,0,0) (0,\dy,0)--(0,\dy,\dz);
+    % 見える辺
+    \draw[thick] (0,0,0)--(\dx,0,0)--(\dx,0,\dz)--(0,0,\dz)--cycle
+                 (0,0,\dz)--(0,\dy,\dz)--(\dx,\dy,\dz)--(\dx,0,\dz)
+                 (\dx,0,0)--(\dx,\dy,0)--(\dx,\dy,\dz);
+    % 一隅の点
+    \fill (0,0,0) circle (1.6pt);
+    \node[font=\small,anchor=north east] at (0,0,0) {$(x,y,z)$};
+    % 辺の長さ
+    \draw[<->] (0,0,-0.45)--node[below,font=\small]{$\delta x$}(\dx,0,-0.45);
+    \draw[<->] (\dx+0.3,0,-0.3)--node[below right,font=\small]{$\delta y$}(\dx+0.3,\dy,-0.3);
+    \draw[<->] (-0.35,0,0)--node[left,font=\small]{$\delta z$}(-0.35,0,\dz);
+    % 出入りする質量
+    \draw[->,very thick,blue] (-2.2,\dy/2,\dz/2)--(0,\dy/2,\dz/2);
+    \node[blue,font=\small,align=center,anchor=south] at (-2.0,\dy/2,\dz/2+0.15) {入る質量\\$q(x)\times\delta y\,\delta z$};
+    \draw[->,very thick,orange!90!black] (\dx,\dy/2,\dz/2)--(\dx+2.2,\dy/2,\dz/2);
+    \node[orange!90!black,font=\small,align=center,anchor=south] at (\dx+2.3,\dy/2,\dz/2+0.15) {出る質量\\$q(x+\delta x)\times\delta y\,\delta z$};
+    % 座標軸
+    \begin{scope}[shift={(-3.6,0,-0.6)}]
+      \draw[->] (0,0,0)--(0.9,0,0) node[right,font=\small]{$x$};
+      \draw[->] (0,0,0)--(0,1.0,0) node[right,font=\small]{$y$};
+      \draw[->] (0,0,0)--(0,0,0.9) node[above,font=\small]{$z$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{微小な直方体の箱と，$x$ 方向の2つの面を出入りする質量（1秒あたり）。$q=\rho u$}\label{fig:element}
+\end{figure}
 
 水の質量は，湧き出したり消えたりしない。
 これを，空間に固定した小さな箱に出入りする水の量で表す。
@@ -62,17 +94,28 @@
 \paragraph{考える箱}
 点 $(x,y,z)$ を一隅とし，辺の長さが $\delta x,\delta y,\delta z$ の小さな直方体を考える（\cref{fig:element}）。
 箱は空間に固定されていて，水は箱の面を通って出入りする。
-密度 $\rho$ の水が速さ $u$ で面に垂直に流れているとき，面積 $A$ の面を単位時間に通る質量は $\rho uA$ である
-（単位時間に $u$ だけ進むので，体積 $uA$，質量 $\rho uA$ の水が通る）。
-したがって，$x$ 軸に垂直な左の面（位置 $x$，面積 $\delta y\,\delta z$）から単位時間に入る質量は
+まず，面を1秒間に通る水の質量を考える。
+密度（1\,m$^3$ あたりの質量）$\rho$ の水が，速さ $u$ で面積 $A$ の面に垂直に流れているとする。
+水は1秒間に $u$ だけ進むので，1秒間に面を通る水は，底面積 $A$，長さ $u$ の柱の形をしている。
+その体積は $u\times A$，質量は $\rho\times u\times A$ である。
+
+ここで，密度と速さの積を
+\begin{equation*}
+  q = \rho u
+\end{equation*}
+と書く。$q$ は面積 1\,m$^2$ あたり，1秒あたりに通る水の質量である。
+$\rho$ も $u$ も場所によって違うので，$q$ も場所によって違う。$x$ 方向の位置だけに注目して，
+位置 $x$ での値を $q(x)$，位置 $x+\delta x$ での値を $q(x+\delta x)$ と書く（関数の値の書き方と同じである）。
+
+箱の左の面は位置 $x$ にあり，面積は $\delta y\times\delta z$ である。したがって，左の面から1秒間に入る質量は
 \begin{equation}
-  (\rho u)\big|_{x}\,\delta y\,\delta z
+  \text{（左の面から入る質量）} = q(x)\times\delta y\,\delta z
 \end{equation}
-であり，右の面（位置 $x+\delta x$）から出る質量は $(\rho u)\big|_{x+\delta x}\,\delta y\,\delta z$ である。
-（面の上でも $\rho u$ は場所によって少し違うが，$\delta y,\delta z$ が小さければその違いは最後に消えるので，ここでは考えない。）
+である。同じように，右の面（位置 $x+\delta x$）から1秒間に出る質量は $q(x+\delta x)\times\delta y\,\delta z$ である。
+（面の上でも $q$ は場所によって少し違うが，$\delta y,\delta z$ が小さければその違いは最後に消えるので，ここでは考えない。）
 
 \paragraph{テイラー展開}
-右の面の値 $(\rho u)\big|_{x+\delta x}$ を，左の面の値 $(\rho u)\big|_x$ で表したい。そのためにテイラー展開を使う。
+右の面の値 $q(x+\delta x)$ を，左の面の値 $q(x)$ で表したい。そのためにテイラー展開を使う。
 1変数の関数 $f(x)$ の，$x$ から少し離れた点 $x+\delta x$ での値を，$\delta x$ のべき級数
 \begin{equation}
   f(x+\delta x) = a_0 + a_1\,\delta x + a_2\,\delta x^2 + a_3\,\delta x^3 + \cdots
@@ -92,24 +135,88 @@
   \label{eq:taylor}
 \end{equation}
 である。これがテイラー展開である。$\delta x$ が小さいとき，$\delta x^2,\delta x^3,\dots$ の項は $\delta x$ の項よりずっと小さい。
-$\rho u$ は $x,y,z,t$ の関数だが，右の面と左の面では $y,z,t$ は同じで $x$ だけが違うので，
-$y,z,t$ を止めて $x$ だけの関数とみなし，微分を偏微分に置き換えて \cref{eq:taylor} を使う。
+$q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では $y,z,t$ は同じで $x$ だけが違う。
+そこで $y,z,t$ を止めて $x$ だけの関数とみなし，\cref{eq:taylor} の $f$ を $q$ に置き換える。
+ほかの変数を止めて $x$ だけで微分することを偏微分といい，$\partial q/\partial x$ と書く（記号 $\partial$ は「ラウンド」と読む）。
 \begin{equation}
-  (\rho u)\big|_{x+\delta x} = (\rho u)\big|_x + \pdv{(\rho u)}{x}\,\delta x + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x^2 + \cdots
+  q(x+\delta x) = q(x) + \pdv{q}{x}\,\delta x + \frac{1}{2}\pdv[2]{q}{x}\,\delta x^2 + \cdots
 \end{equation}
 
 \paragraph{質量の出入りの収支}
-右の面から出る質量から左の面から入る質量を引くと，$x$ 方向の正味の流出は
+箱の中の質量がどう変わるかは，水槽にたとえると分かりやすい（\cref{fig:mass-balance}(a)）。
+水槽に1秒間に入る水の量が出る量より多ければ，その差だけ水槽の水が増える。
+つまり
+\begin{equation*}
+  \text{（1秒あたりに中の質量が増える量）} = \text{（入る量）} - \text{（出る量）}
+\end{equation*}
+である。小さな箱でも同じで，箱には $x$，$y$，$z$ の3つの向きの面が2枚ずつ，合わせて6枚あり，
+それぞれの向きで「入る量」と「出る量」がある（\cref{fig:mass-balance}(b)）。
+入る量より出る量が多ければ箱の中の質量は減り，少なければ増える。
+以下，「出る量 $-$ 入る量」を\textbf{正味の流出}とよび，向きごとに求める。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}{0.42\linewidth}\centering
+    \begin{tikzpicture}[>={Stealth}]
+      % 水槽
+      \fill[blue!15] (0,0) rectangle (2.6,1.4);
+      \draw[thick] (0,2.2)--(0,0)--(2.6,0)--(2.6,2.2);
+      \draw[blue!60,thick] (0,1.4)--(2.6,1.4);
+      \draw[->,thick,blue!60] (1.3,1.45)--(1.3,1.95);
+      \node[font=\scriptsize,blue!60!black,align=center] at (1.3,0.7) {たまる量};
+      % 入る
+      \draw[->,very thick,blue] (-1.3,1.9)--(0.5,1.9)--(0.5,1.5);
+      \node[font=\scriptsize,blue,anchor=south] at (-0.5,1.95) {入る量};
+      % 出る
+      \draw[->,very thick,orange!90!black] (2.6,0.3)--(3.6,0.3);
+      \node[font=\scriptsize,orange!90!black,anchor=south] at (3.2,0.35) {出る量};
+      \node[font=\scriptsize,align=center] at (1.3,-0.5) {たまる量 $=$ 入る量 $-$ 出る量};
+    \end{tikzpicture}
+    \caption{水槽のたとえ}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.55\linewidth}\centering
+    \begin{tikzpicture}[>={Stealth}]
+      \fill[blue!8] (0,0) rectangle (2.4,2.0);
+      \draw[thick] (0,0) rectangle (2.4,2.0);
+      \node[font=\scriptsize,align=center] at (1.2,1.0) {中の質量\\$\rho\,\delta x\,\delta y\,\delta z$};
+      \draw[<->] (0,-0.25)--node[pos=0.25,below,font=\scriptsize]{$\delta x$}(2.4,-0.25);
+      \draw[<->] (-0.25,0)--node[pos=0.25,left,font=\scriptsize]{$\delta y$}(-0.25,2.0);
+      % x 方向
+      \draw[->,very thick,blue] (-1.6,1.5)--(0,1.5);
+      \node[font=\scriptsize,blue,anchor=south] at (-0.8,1.55) {入る};
+      \draw[->,very thick,orange!90!black] (2.4,1.5)--(4.0,1.5);
+      \node[font=\scriptsize,orange!90!black,anchor=south] at (3.2,1.55) {出る};
+      % y 方向
+      \draw[->,very thick,blue] (1.8,-1.1)--(1.8,0);
+      \node[font=\scriptsize,blue,anchor=west] at (1.85,-0.75) {入る};
+      \draw[->,very thick,orange!90!black] (1.8,2.0)--(1.8,3.0);
+      \node[font=\scriptsize,orange!90!black,anchor=west] at (1.85,2.6) {出る};
+      \node[font=\scriptsize] at (3.2,1.15) {$x$ 方向};
+      \node[font=\scriptsize] at (1.1,2.6) {$y$ 方向};
+      % 軸
+      \draw[->] (3.4,-1.0)--(4.0,-1.0) node[right,font=\scriptsize]{$x$};
+      \draw[->] (3.4,-1.0)--(3.4,-0.4) node[above,font=\scriptsize]{$y$};
+    \end{tikzpicture}
+    \caption{箱（上から見た図。$z$ 方向も同じ）}
+  \end{subfigure}
+  \caption{質量の出入りの収支。中の質量の増え方は，入る量と出る量の差で決まる}\label{fig:mass-balance}
+\end{figure}
+
+まず $x$ 方向について，右の面から出る質量から左の面から入る質量を引くと，$x$ 方向の正味の流出は
+\begin{equation*}
+  \qty{q(x+\delta x) - q(x)}\delta y\,\delta z
+  = \qty[\pdv{q}{x} + \frac{1}{2}\pdv[2]{q}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
+\end{equation*}
+となる（$q(x)$ は打ち消し合う）。$q=\rho u$ に戻すと
 \begin{equation}
-  \qty[(\rho u)\big|_{x+\delta x} - (\rho u)\big|_x]\delta y\,\delta z
-  = \qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
+  \text{（$x$ 方向の正味の流出）} = \qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
 \end{equation}
-となる（$(\rho u)|_x$ は打ち消し合う）。$y$ 軸，$z$ 軸に垂直な面についても，同じく
+である。$y$ 軸，$z$ 軸に垂直な面についても，同じく
 \begin{equation}
   \qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z,\qquad
   \qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
 \end{equation}
-である。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その単位時間あたりの増加は
+である。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その1秒あたりの増加は
 $\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ である（箱は動かないので $\delta x\,\delta y\,\delta z$ は一定）。
 質量は湧き出したり消えたりしないので，「箱の中の質量の増加 $=$ 入る量 $-$ 出る量 $= -(\text{正味の流出})$」より
 \begin{multline}
