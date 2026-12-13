@@ -16,7 +16,7 @@ c parfect cof
 c
               c2=-2.0d0*ya(i,j)**2*(alpha(i,j)+ganma(i,j))
               s2=(2.0d0*alpha(i,j)*pep-2.0d0*beta(i,j)*pen+2.0d0*ganma(i,j)*pnp)*ya(i,j)**2
-       .        +0.5d0*(co1*ye(i,j)*pn-co2*yn(i,j)*pe+co3*xn(i,j)*pe-co4*xe(i,j)*pn)*ya(i,j)**3
+       .        +1.0d0*(co1*ye(i,j)*pn-co2*yn(i,j)*pe+co3*xn(i,j)*pe-co4*xe(i,j)*pn)*ya(i,j)**3
               sp=(dp(i,j)-s2)/c2-p(i,j)
 *              if (resp.lt.abs(sp)) resp=abs(sp)
 *              pm(i,j)=sp
