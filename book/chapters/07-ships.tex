@@ -199,11 +199,19 @@ KCS の船尾の肩（$x/L_{pp}>0.94$）では，水線のすぐ上の船体が�
 KCS の $y/L_{pp}=0.0741$ の縦切りの船尾の波の山は 0.17（実験 0.14）であった。
 
 \subsection{波紋}
-KCS と Series 60 の計算の波紋を\cref{fig:wave-pattern-kcs,fig:wave-pattern-s60}に示す。
-\placefig[0.95\linewidth]{ch6/wave_pattern_kcs.pdf}{KCS の波紋（$\Fr=0.26$）}{fig:wave-pattern-kcs}
-  {自由表面の高さ $z/L_{pp}\times10^3$ の等高線図（計算）。実験の図を並べる場合は出典の許諾を確認すること}
-\placefig[0.95\linewidth]{ch6/wave_pattern_s60.pdf}{Series 60 の波紋（$\Fr=0.316$）}{fig:wave-pattern-s60}
-  {同上}
+Series 60，青雲丸，JBC の計算の波紋を真上から見た図を\cref{fig:wave-pattern-s60,fig:wave-pattern-seiun,fig:wave-pattern-jbc}に示す。
+Series 60 はフルード数が比較的高く（$\Fr=0.316$），船首と船尾から斜め後ろに広がるケルビン波が見え，
+船から比較的離れた位置まで波が伝播している。
+JBC はフルード数が低く（$\Fr=0.142$），その逆の傾向にある。
+
+\placefig[0.95\linewidth]{ch7/wave_pattern_s60.jpg}{Series 60（$\Fr=0.316$）の波紋（真上から，船首は左）}{fig:wave-pattern-s60}
+  {波紋（Series 60）}
+\placefig[0.95\linewidth]{ch7/wave_pattern_seiun.jpg}{青雲丸（$\Fr=0.25$）の波紋（真上から，船首は左）}{fig:wave-pattern-seiun}
+  {波紋（青雲丸）}
+\placefig[0.95\linewidth]{ch7/wave_pattern_jbc.jpg}{JBC（$\Fr=0.142$）の波紋（真上から，船首は左）}{fig:wave-pattern-jbc}
+  {波紋（JBC）}
+\cref{fig:wave-pattern-s60,fig:wave-pattern-seiun,fig:wave-pattern-jbc}の水面の色と等高線は波高 $2gh/U^2$，船体の色は圧力係数 $C_p$ である。
+色の範囲は図ごとに異なる（左上の目盛り）ので，色だけで船どうしを比べることはできない。
 
 % ---------------------------------------------------------------------
 \section{伴流}\label{sec:ship-wake}
@@ -306,6 +314,8 @@ JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験�
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
 プロペラ面の水平線上の $u/U$ を実験と比較して示す。
 また，JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
+Series 60 と青雲丸に比べ，JBC は計算と実験で傾向すら一致していない（\cref{fig:wake-lines}(c)，(d)）。
+これは，先に述べた乱流モデルの精度（\cref{sec:prop-streamlines}），およびプロペラ周辺の格子点数の少なさなどが原因として考えられる。
 
 \begin{figure}[!htbp]
   \centering
@@ -329,122 +339,7 @@ JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験�
 \placefig[0.95\linewidth]{ch6/wake_jbc_s7.pdf}{JBC の S7 断面（A.P.）の $u/U$ 分布（計算）}{fig:wake-jbc-s7}
   {同上}
 
-% ---------------------------------------------------------------------
-\section{KCS の船尾の表面圧力とプロペラ面の流速}\label{sec:kcs-sri}
-船舶技術研究所（現 海上技術安全研究所）の KCS 模型試験\cite{kume2000}
-（舵なし，プロペラなし，$\Fr=0.26$）と比較する。
-圧力は実験の圧力孔に最も近い壁の格子点の $C_p = 2p$，
-流速は実験と同じ線（$x/L_{pp}=0.9911$）上の値である。
-表面圧力を\cref{tab:kcs-cp}に，プロペラ面の流速を\cref{tab:kcs-vel}に示す。
-また，計算と実験を比べやすいように，表の値を色で表したものを\cref{fig:kcs-cp-map,fig:kcs-vel-map}に示す。
-
-\begin{table}[!htbp]
-  \centering
-  \caption{KCS の船尾の表面圧力 $C_p$}\label{tab:kcs-cp}
-  \small\setlength{\tabcolsep}{4pt}
-  \begin{tabular}{ccccccc}\toprule
-    孔 & $x/L_{pp}$ & $|y|/L_{pp}$ & $z/L_{pp}$ & 実験（95\% 不確かさ） & 計算 & 計算 $-$ 実験 \\\midrule
-    1 & 0.7998 & 0.0475 & $-0.0217$ & $-0.1227\pm0.0079$ & $-0.0989$ & $+0.0238$ \\
-    2 & 0.8495 & 0.0000 & $-0.0001$ & $-0.0642\pm0.0070$ & $-0.0731$ & $-0.0089$ \\
-    3 & 0.8497 & 0.0203 & $-0.0085$ & $-0.1107\pm0.0077$ & $-0.1035$ & $+0.0072$ \\
-    4 & 0.8496 & 0.0356 & $-0.0260$ & $-0.0690\pm0.0043$ & $-0.1035$ & $-0.0345$ \\
-    5 & 0.8745 & 0.0253 & $-0.0260$ & $-0.0409\pm0.0049$ & $-0.0361$ & $+0.0048$ \\
-    6 & 0.8994 & 0.0299 & $-0.0347$ & $+0.0127\pm0.0038$ & $-0.0459$ & $-0.0586$ \\\bottomrule
-  \end{tabular}
-  \par\smallskip\footnotesize 孔 2, 3, 6 は最寄りの壁の格子点までの距離が $0.017L_{pp}$ 以上と遠い。
-\end{table}
-
-\begin{table}[!htbp]
-  \centering
-  \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速（$w/U$ は計算・実験とも上向き正）}\label{tab:kcs-vel}
-  \small
-  \begin{tabular}{cccccc}\toprule
-    点 & $y/L_{pp}$ & $u/U$ 実験 & $u/U$ 計算 & $w/U$ 実験 & $w/U$ 計算 \\\midrule
-    1 & $-0.0110$ & 0.865 & 0.776 & $+0.163$ & $+0.083$ \\
-    2 & $-0.0082$ & 0.741 & 0.716 & $+0.127$ & $+0.070$ \\
-    3 & $-0.0055$ & 0.575 & 0.629 & $+0.039$ & $+0.041$ \\
-    4 & $-0.0027$ & 0.520 & 0.533 & $-0.088$ & $-0.007$ \\
-    5 & $+0.0000$ & 0.461 & 0.363 & $-0.160$ & $-0.070$ \\
-    6 & $+0.0027$ & 0.508 & 0.533 & $-0.078$ & $-0.007$ \\
-    7 & $+0.0055$ & 0.591 & 0.629 & $+0.039$ & $+0.041$ \\
-    8 & $+0.0082$ & 0.736 & 0.716 & $+0.118$ & $+0.070$ \\
-    9 & $+0.0110$ & 0.845 & 0.776 & $+0.153$ & $+0.083$ \\\bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[!htbp]
-  \centering
-  \pgfplotsset{kcscp/.style={width=0.78\linewidth,height=4.2cm,scale only axis=false,
-      xmin=0.785,xmax=0.93,ymin=-0.042,ymax=0.007,
-      xlabel={$x/L_{pp}$},ylabel={$z/L_{pp}$},tick label style={font=\footnotesize},
-      xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
-      yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
-      scaled ticks=false,colormap/viridis,point meta min=-0.13,point meta max=0.02,
-      colorbar,colorbar style={width=3mm,ylabel={$C_p$},
-        yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2,font=\footnotesize},
-        ytick={-0.12,-0.08,-0.04,0}}}}
-  \newcommand{\kcscpplot}[1]{%
-    \addplot[scatter,only marks,mark=*,mark size=4pt,scatter/use mapped color={draw=black,fill=mapped color},
-      point meta=explicit]
-      table[col sep=comma,comment chars={\#},x=x,y=z,meta=#1]{data/ch7/kcs_cp.csv};
-    \addplot[only marks,mark=none,visualization depends on={value \thisrow{#1}\as\cpval},
-      nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3,showpos]{\cpval}},
-      every node near coord/.style={anchor=west,font=\scriptsize,xshift=4pt}]
-      table[col sep=comma,comment chars={\#},x=x,y=z]{data/ch7/kcs_cp.csv};
-    \addplot[only marks,mark=none,visualization depends on={value \thisrow{hole}\as\hole},
-      nodes near coords={\hole},every node near coord/.style={anchor=south east,font=\scriptsize\bfseries,xshift=-2pt,yshift=2pt}]
-      table[col sep=comma,comment chars={\#},x=x,y=z]{data/ch7/kcs_cp.csv};}
-  \begin{subfigure}{\linewidth}\centering
-    \begin{tikzpicture}\begin{axis}[kcscp]\kcscpplot{exp}\end{axis}\end{tikzpicture}
-    \caption{実験\cite{kume2000}}\end{subfigure}\\[2mm]
-  \begin{subfigure}{\linewidth}\centering
-    \begin{tikzpicture}\begin{axis}[kcscp]\kcscpplot{calc}\end{axis}\end{tikzpicture}
-    \caption{計算}\end{subfigure}
-  \caption{KCS の船尾の表面圧力 $C_p$（\cref{tab:kcs-cp}の値。圧力孔の位置を側面から見て示す。太字は孔の番号，丸の右の数字は $C_p$）}\label{fig:kcs-cp-map}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
-  \pgfplotsset{kcsvel/.style={width=0.78\linewidth,height=3.2cm,
-      xmin=-0.01245,xmax=0.01245,ymin=-0.5,ymax=1.5,ytick={0,1},yticklabels={計算,実験},ytick style={draw=none},xtick pos=bottom,
-      xlabel={$y/L_{pp}$},tick label style={font=\footnotesize},
-      xtick={-0.011,-0.0055,0,0.0055,0.011},
-      xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=4},scaled ticks=false,
-      enlargelimits=false,axis on top,
-      colorbar,colorbar style={width=3mm,yticklabel style={font=\footnotesize,/pgf/number format/fixed}},
-      nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3]{\pgfplotspointmeta}},
-      every node near coord/.style={anchor=center,font=\scriptsize,color=black}}}
-  \begin{subfigure}{\linewidth}\centering
-    \begin{tikzpicture}\begin{axis}[kcsvel,colormap={oranges}{rgb255=(255,245,235) rgb255=(253,174,107) rgb255=(230,85,13)},
-        point meta min=0.3,point meta max=0.9,colorbar style={ylabel={$u/U$}}]
-      \addplot[matrix plot*,mesh/cols=9,point meta=explicit]
-        table[col sep=comma,comment chars={\#},x=y,y=row,meta=u]{data/ch7/kcs_vel_map.csv};
-    \end{axis}\end{tikzpicture}
-    \caption{軸方向速度 $u/U$}\end{subfigure}\\[2mm]
-  \begin{subfigure}{\linewidth}\centering
-    \begin{tikzpicture}\begin{axis}[kcsvel,
-        colormap={bwr}{rgb255=(67,147,195) color=(white) rgb255=(214,96,77)},
-        point meta min=-0.17,point meta max=0.17,colorbar style={ylabel={$w/U$}}]
-      \addplot[matrix plot*,mesh/cols=9,point meta=explicit]
-        table[col sep=comma,comment chars={\#},x=y,y=row,meta=w]{data/ch7/kcs_vel_map.csv};
-    \end{axis}\end{tikzpicture}
-    \caption{上下方向速度 $w/U$（上向き正）}\end{subfigure}
-  \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速（\cref{tab:kcs-vel}の値。各升の数字はその点の値）}\label{fig:kcs-vel-map}
-\end{figure}
-
-$w/U$ は計算・実験とも上向きを正として示した。
-実験の報告書の $w$ は下向きが正であり（八孔ピトー管の式 $w=V_v\sin\beta_v$ の $\beta_v$ は上の孔の圧力が高いとき正），
-符号を反転している。計算の $w$ も，格子の $z$ が下向きなので符号を反転している。
-この向きのとき，プロペラありとなしの流速の差（プロペラが作る旋回）は右回りのプロペラの向きと合う。
-また，同じ $x/L_{pp}$ で 58\,mm 下（$z/L_{pp}=-0.03$）の横線の計測\cite{hino2005}でも，計算の $w$ は実験と符号・形とも合う。
-
-$u/U$ は中心線から離れた点では実験とよく合うが，中心線上（点5）では 0.363 と実験の 0.461 より小さい。
-$w/U$ は9点すべてで計算と実験の符号が合っており，中心線付近の下向きの流れと外側の上向きの流れを捉えている。
-ただし，計算の $w/U$ の大きさは実験の約半分であり，船尾の縦渦の強さを弱く見積もっていると考えられる。
-
-\memo{$w/U$ の大きさが実験の約半分になる原因（格子解像度，乱流モデルの影響など）と，
-  中心線上の $u/U$ の過小評価について考察を加える。}
-
+\clearpage
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:ships-summary}
 \begin{itemize}
@@ -453,5 +348,4 @@ $w/U$ は9点すべてで計算と実験の符号が合っており，中心線�
   \item $1+k$ は実験と $-6.4\sim+3.4\%$ で一致し，肥大船ほど大きくなる傾向を捉えた。
   \item 船側波形の船首の山は実験の 98～99\% を再現した。
   \item 公称伴流は痩せ型船で実験と 5\% 程度で合うが，肥大船では速度欠損を過小評価しており，乱流モデルの改良が今後の課題である。
-  \item KCS のプロペラ面の上下方向の流速は実験と符号が合うが，大きさは約半分であり，船尾の縦渦を弱く見積もっている。
 \end{itemize}
