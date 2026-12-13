@@ -19,13 +19,20 @@
 \section{基礎方程式}\label{sec:mac-eq}
 二次元の非圧縮性 NS 方程式を，代表長さと代表速度で無次元化して解く。
 \begin{equation}
-  D \equiv \pdv{u}{x} + \pdv{v}{y} = 0,\qquad
-  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y}
-  = -\pdv{p}{x} + (\nu+\nut)\laplacian u
-    + \pdv{\nut}{x}\pdv{u}{x} + \pdv{\nut}{y}\pdv{u}{y}
-  \label{eq:mac-ns}
+  D \equiv \pdv{u}{x} + \pdv{v}{y} = 0
+  \label{eq:mac-cont}
 \end{equation}
-$v$ の式も同じ形である。$\nu = 1/\Rey$，$\nut$ は渦動粘性係数（Baldwin--Lomax モデル，\cref{sec:bl}）であり，
+\begin{align}
+  \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y}
+  &= -\pdv{p}{x} + \nu_{\mathrm{eff}}\qty(\pdv[2]{u}{x} + \pdv[2]{u}{y})
+    + \pdv{\nut}{x}\pdv{u}{x} + \pdv{\nut}{y}\pdv{u}{y},
+  \label{eq:mac-ns}\\
+  \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y}
+  &= -\pdv{p}{y} + \nu_{\mathrm{eff}}\qty(\pdv[2]{v}{x} + \pdv[2]{v}{y})
+    + \pdv{\nut}{x}\pdv{v}{x} + \pdv{\nut}{y}\pdv{v}{y}
+  \notag
+\end{align}
+$\nu_{\mathrm{eff}} = \nu + \nut$，$\nu = 1/\Rey$ であり，$\nut$ は渦動粘性係数（Baldwin--Lomax モデル，\cref{sec:bl}）である。
 本章の層流計算では $\nut=0$ とする。
 
 % ---------------------------------------------------------------------
@@ -63,7 +70,7 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[node distance=5mm,
-      box/.style={draw,rounded corners,minimum width=62mm,minimum height=7mm,align=center,font=\small},
+      box/.style={draw,rounded corners,minimum width=78mm,minimum height=7mm,align=center,font=\small},
       dec/.style={draw,diamond,aspect=2.5,inner sep=1pt,align=center,font=\small},
       >={Stealth}]
     \node[box] (init) {\texttt{input}・\texttt{grids}：入力・格子の読み込み};
@@ -74,7 +81,8 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
     \node[box,below=of conv] (out) {\texttt{output}：結果の出力};
     \draw[->] (init)--(nsv); \draw[->] (nsv)--(pr); \draw[->] (pr)--(bl);
     \draw[->] (bl)--(conv); \draw[->] (conv)--node[right,font=\small]{Yes}(out);
-    \draw[->] (conv.east)--++(14mm,0)|-node[pos=0.25,right,font=\small]{No}(nsv.east);
+    \coordinate (rx) at ($(nsv.east)+(8mm,0)$);
+    \draw[->] (conv.east)--(conv.east-|rx)|-node[pos=0.25,right,font=\small]{No（$n\leftarrow n+1$）}(nsv.east);
   \end{tikzpicture}
   \caption{MAC 法のコードの計算手順}\label{fig:mac-flow}
 \end{figure}
@@ -84,7 +92,7 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 % ---------------------------------------------------------------------
 \section{差分近似}\label{sec:mac-fd}
 本章のコードは有限差分法による。格子は $x,y$ 方向に等間隔の直交格子とし，
-格子間隔を $\Dx,\Dy$，格子点 $(x_i,y_j)$ での値を $f_{ij}$ と書く。
+格子間隔を $\Dx,\Dy$，格子点 $(x_i,y_j)$ での値を $f_{i,j}$ と書く。
 1階微分と2階微分は2次精度の中心差分
 \begin{equation}
   \pdv{f}{x} \approx \frac{f_{i+1,j}-f_{i-1,j}}{2\Dx},\qquad
@@ -92,8 +100,8 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   \label{eq:mac-fd1}
 \end{equation}
 \begin{equation}
-  \laplacian f \approx \frac{f_{i+1,j}-2f_{ij}+f_{i-1,j}}{\Dx^2}
-  + \frac{f_{i,j+1}-2f_{ij}+f_{i,j-1}}{\Dy^2}
+  \laplacian f \approx \frac{f_{i+1,j}-2f_{i,j}+f_{i-1,j}}{\Dx^2}
+  + \frac{f_{i,j+1}-2f_{i,j}+f_{i,j-1}}{\Dy^2}
   \label{eq:mac-laplacian}
 \end{equation}
 で近似する。\cref{eq:mac-laplacian} は通常の5点差分である。
@@ -103,28 +111,174 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 
 
 % ---------------------------------------------------------------------
+\section{連立方程式の反復解法}\label{sec:mac-iter}
+差分近似をすると，格子点ごとに1つの式ができ，全体では格子点の数だけの式をもつ連立1次方程式になる。
+$101\times21$ の格子では約2000元である。これを消去法でまともに解くのは大変なので，本書のコードはいずれも\textbf{反復法}で解く。
+反復法は「各式を自分の未知数について解いた形に直し，適当な値から始めて何度も代入し直す」方法である。
+まず小さな例で考え方を説明する。
+
+\subsection{Jacobi 法}
+次の3元の連立方程式を考える。
+\begin{equation}
+  \mqty(2 & 1 & 0\\ 0 & 1 & 1\\ 1 & 0 & 1)\mqty(x_1\\ x_2\\ x_3) = \mqty(0\\ 0\\ 1)
+  \qquad\Longleftrightarrow\qquad
+  \left\{\begin{aligned}
+    2x_1 + x_2 &= 0\\
+    x_2 + x_3 &= 0\\
+    x_1 + x_3 &= 1
+  \end{aligned}\right.
+  \label{eq:iter-ex}
+\end{equation}
+正解は $x_1 = 1/3$，$x_2 = -2/3$，$x_3 = 2/3$ である。
+
+\paragraph{手順1：各式を自分の未知数について解く}
+1つ目の式を $x_1$ について，2つ目を $x_2$ について，3つ目を $x_3$ について解く。
+\begin{equation}
+  x_1 = -\frac12 x_2,\qquad x_2 = -x_3,\qquad x_3 = 1 - x_1
+\end{equation}
+
+\paragraph{手順2：更新の式にする}
+右辺に前の段階の値（上付きの $n$），左辺に更新後の値（$n+1$）を置く。
+\begin{equation}
+  x_1^{n+1} = -\frac12 x_2^n,\qquad x_2^{n+1} = -x_3^n,\qquad x_3^{n+1} = 1 - x_1^n
+  \label{eq:jacobi-ex}
+\end{equation}
+定数の項も行列に入れるため，4つ目の成分に 1 を置くと，行列の掛け算1回で書ける。
+\begin{equation}
+  \mqty(x_1^{n+1}\\ x_2^{n+1}\\ x_3^{n+1}\\ 1)
+  = \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)
+    \mqty(x_1^n\\ x_2^n\\ x_3^n\\ 1)
+\end{equation}
+
+\paragraph{手順3：適当な初期値から繰り返す}
+$x_1^0 = 1$，$x_2^0 = 0$，$x_3^0 = 0$ から始めると，
+\begin{equation*}
+  \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(1\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 0\\ 1),\qquad
+  \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(0\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 1\\ 1),\ \dots
+\end{equation*}
+となる。これを繰り返した結果を\cref{tab:jacobi-ex}に示す。
+13回目で $x_1 = 5/16 = 0.3125$，$x_2 = -5/8$，$x_3 = 5/8$ となり，正解にかなり近づく。
+30回で，3つとも正解との差が $10^{-3}$ より小さくなる。
+このように，すべての未知数を前の段階の値だけから一斉に更新する方法を \textbf{Jacobi 法}という。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Jacobi 法と Gauss--Seidel 法の反復の様子（\cref{eq:iter-ex}，初期値 $(1,0,0)$）}\label{tab:jacobi-ex}
+  \small
+  \begin{tabular}{rccc@{\hspace{8mm}}ccc}\toprule
+    & \multicolumn{3}{c}{Jacobi 法} & \multicolumn{3}{c}{Gauss--Seidel 法} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $n$ & $x_1$ & $x_2$ & $x_3$ & $x_1$ & $x_2$ & $x_3$ \\\midrule
+    0 & 1 & 0 & 0 & 1 & 0 & 0 \\
+    1 & 0 & 0 & 0 & 0 & 0 & 1 \\
+    2 & 0 & 0 & 1 & 0 & $-1$ & 1 \\
+    3 & 0 & $-1$ & 1 & $1/2$ & $-1$ & $1/2$ \\
+    4 & $1/2$ & $-1$ & 1 & $1/2$ & $-1/2$ & $1/2$ \\
+    5 & $1/2$ & $-1$ & $1/2$ & $1/4$ & $-1/2$ & $3/4$ \\
+    6 & $1/2$ & $-1/2$ & $1/2$ & $1/4$ & $-3/4$ & $3/4$ \\
+    7 & $1/4$ & $-1/2$ & $1/2$ & $3/8$ & $-3/4$ & $5/8$ \\
+    8 & $1/4$ & $-1/2$ & $3/4$ & $3/8$ & $-5/8$ & $5/8$ \\
+    9 & $1/4$ & $-3/4$ & $3/4$ & $5/16$ & $-5/8$ & $11/16$ \\
+    10 & $3/8$ & $-3/4$ & $3/4$ & $5/16$ & $-11/16$ & $11/16$ \\
+    11 & $3/8$ & $-3/4$ & $5/8$ & & & \\
+    12 & $3/8$ & $-5/8$ & $5/8$ & & & \\
+    13 & $5/16$ & $-5/8$ & $5/8$ & & & \\
+    $\vdots$ & & $\vdots$ & & & $\vdots$ & \\
+    正解 & $1/3$ & $-2/3$ & $2/3$ & $1/3$ & $-2/3$ & $2/3$ \\
+    \midrule
+    \multicolumn{4}{l}{差が $10^{-3}$ 未満になる回数：30 回} & \multicolumn{3}{l}{20 回} \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Gauss--Seidel 法}
+\cref{eq:jacobi-ex} では，$x_3^{n+1}$ を計算するときにはすでに $x_1^{n+1}$ が求まっているのに，古い $x_1^n$ を使っている。
+求まった値はすぐに使うことにすると，
+\begin{equation}
+  x_1^{n+1} = -\frac12 x_2^n,\qquad x_2^{n+1} = -x_3^n,\qquad x_3^{n+1} = 1 - x_1^{\,n+1}
+\end{equation}
+となる（3つ目の式の右辺だけが変わった）。これを \textbf{Gauss--Seidel 法}という。
+\cref{tab:jacobi-ex}の右側のように，Jacobi 法と同じ値の並びを約2/3の回数でたどり，20回で差が $10^{-3}$ 未満になる。
+新しい値を入れる場所がいらない（配列を上書きすればよい）ので，プログラムも簡単になる。
+
+\subsection{SOR 法}
+Gauss--Seidel 法で求めた値を $x^{\mathrm{GS}}$ とし，今の値からの変化量を $\omega$ 倍して更新する方法を
+\textbf{SOR 法}（逐次過緩和法）という。
+\begin{equation}
+  x \leftarrow x + \omega\qty(x^{\mathrm{GS}} - x)
+  \label{eq:sor}
+\end{equation}
+$\omega = 1$ なら Gauss--Seidel 法そのものである。
+$\omega>1$ は「変化の向きに少し行き過ぎさせる」ことで，収束を速める。$\omega<1$ は変化を控えめにして，計算を安定させる（不足緩和）。
+
+効果を，ラプラス方程式の差分 $q_{j-1} - 2q_j + q_{j+1} = 0$ を例に見る。
+両端を $q_1 = 0$，$q_7 = 1$ とし，中の5点 $q_2\sim q_6$ を $0$ から反復する（正解は $q_j = (j-1)/6$ の直線）。
+各点の式を $q_j$ について解くと $q_j = (q_{j-1}+q_{j+1})/2$ であり，これに\cref{eq:sor}を当てはめる。
+正解との差が $10^{-3}$ 未満になるまでの反復回数は\cref{tab:sor-ex}のとおりで，
+$\omega = 1.4$ 前後で Gauss--Seidel 法の半分以下になる。$\omega$ を大きくしすぎると，かえって遅くなる（$\omega\ge2$ では発散する）。
+最もよい $\omega$ は問題によって変わる。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{$q_{j-1} - 2q_j + q_{j+1} = 0$（未知数5個）の反復回数（正解との差が $10^{-3}$ 未満になるまで）}\label{tab:sor-ex}
+  \small
+  \begin{tabular}{lcccccccc}\toprule
+    解法 & Jacobi & \multicolumn{7}{c}{SOR（$\omega=1$ は Gauss--Seidel）} \\
+    \cmidrule(lr){3-9}
+    $\omega$ & --- & 1.0 & 1.2 & 1.3 & 1.4 & 1.5 & 1.7 & 1.9 \\\midrule
+    反復回数 & 45 & 24 & 15 & 11 & 10 & 11 & 18 & 63 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{格子の上での反復}
+格子の上の差分式でも手順は同じである。点 $(i,j)$ の式を $f_{i,j}$ について解き，
+左下の点から右上の点へ順に（$i,j$ の増える向きに）更新していく。
+これを全部の点について1回行うことを\textbf{掃引}という。
+Gauss--Seidel 法では，前進の掃引のとき，左と下の点（$i-1$，$j-1$）はすでに更新した値を，右と上の点（$i+1$，$j+1$）は前の値を使う。
+本章のコードでは，運動方程式（\cref{sec:mac-nsv}）と圧力のポアソン方程式（\cref{sec:poisson}）の両方をこの方法で解く。
+
+% ---------------------------------------------------------------------
 \section{運動方程式の離散化}\label{sec:mac-nsv}
 \subsection{時間進行}
-時間方向には後退オイラーの陰解法を用いる。対流速度は前のステップの値 $u^n$ に固定し，
-生じる連立方程式を Gauss--Seidel 法の反復（$m_1$ 回）で近似的に解く。
-各反復では，前進と後退の向きに1回ずつ掃引する。点 $(i,j)$ の更新式は
+時間方向には後退オイラーの陰解法を用いる。$u$ の式 \cref{eq:mac-ns} の各項を，点 $(i,j)$ の未知の値 $u^{n+1}_{i,j}$ に掛かる係数 $A$ と，残り $B$ に分ける
+（\cref{ch:fs} と同じ書き方である）。
 \begin{equation}
-  u_{ij}^{\mathrm{new}} = \frac{u_{ij}^n + \Dt\qty(-s_1 + s_2 - p_x + r_x)}{1 + \Dt\qty(c_1^{u} - c_2^{u})},
-  \qquad
-  u_{ij} \leftarrow u_{ij} + a_{cu}\qty(u_{ij}^{\mathrm{new}} - u_{ij})
+  \underbrace{\frac{u^{n+1}-u^n}{\Dt}}_{\text{時間微分}}
+  + \underbrace{A_1^u u^{n+1} + B_1^u}_{\text{対流項}}
+  = -p_x + \nu_{\mathrm{eff}}\underbrace{\qty(A_2 u^{n+1} + B_2^u)}_{\text{ラプラシアン}}
+  + \underbrace{B_3^u}_{\nut\text{ の勾配の項}}
+  \label{eq:mac-AB}
+\end{equation}
+各記号は次のとおりである（括弧内はコードの変数名）。
+\begin{itemize}
+  \item $A_1^u$，$B_1^u$：対流項の対角係数と残りの部分（\texttt{c1u}，\texttt{s1u}。次項で導く）。
+  \item $A_2$，$B_2^u$：ラプラシアン \cref{eq:mac-laplacian} の対角係数と隣の点の部分。
+        $\nu_{\mathrm{eff}}$ を掛けたものがコードの \texttt{c2}，\texttt{s2u} である。
+        \begin{equation*}
+          A_2 = -2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2}),\qquad
+          B_2^u = \frac{u_{i+1,j}+u_{i-1,j}}{\Dx^2}+\frac{u_{i,j+1}+u_{i,j-1}}{\Dy^2}
+        \end{equation*}
+  \item $p_x$：圧力勾配 $(p_{i+1,j}-p_{i-1,j})/(2\Dx)$（\texttt{px}）。
+  \item $B_3^u$：$\nut$ の勾配の項 $\nu_{t,x}u_x + \nu_{t,y}u_y$（\texttt{rex}）。$u_x = \partial u/\partial x$ などは中心差分で求める。
+\end{itemize}
+\cref{eq:mac-AB} の両辺に $\Dt$ を掛け，$u^{n+1}$ の項を左辺に集めると
+\begin{equation}
+  \boxed{\;
+  u^{n+1} = \frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u - p_x + B_3^u)\Dt}
+                 {1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}\;}
+  \label{eq:mac-predict}
+\end{equation}
+となる。$v$ の式も同じ手順で，係数に添字 $v$ を付けて区別する（\texttt{c1v}，\texttt{s1v}，\texttt{s2v}，$p_y$，\texttt{rey}）。
+
+$B_1^u$，$B_2^u$ には隣の点の未知の値が含まれるので，\cref{eq:mac-predict} は全部の点の連立方程式である。
+これを Gauss--Seidel 法の反復（\cref{sec:mac-iter}）で解く。
+\cref{eq:mac-predict} の値と今の値の差を $\delta u$ とし，緩和係数 $a_{cu}$ を掛けて更新する。
+\begin{equation}
+  \delta u = \underbrace{\frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u - p_x + B_3^u)\Dt}{1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}}_{\text{\cref{eq:mac-predict}}} - u^{(m)}_{i,j}\ (\texttt{spu}),\qquad
+  u^{(m+1)}_{i,j} = u^{(m)}_{i,j} + a_{cu}\,\delta u
   \label{eq:mac-update}
 \end{equation}
-である。各記号の意味は次のとおりである。
-\begin{itemize}
-  \item $s_1$：対流項のうち隣接点を含む部分，$c_1^{u}$：対流項の対角係数（風上差分のときのみ）
-  \item $s_2$, $c_2^{u}$：粘性項 \cref{eq:mac-laplacian} の隣接点の部分と対角係数
-        \begin{gather*}
-          s_2 = (\nu+\nut)\qty(\frac{u_{i+1,j}+u_{i-1,j}}{\Dx^2}+\frac{u_{i,j+1}+u_{i,j-1}}{\Dy^2}),\\
-          c_2^{u} = -2(\nu+\nut)\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})
-        \end{gather*}
-  \item $p_x$：圧力勾配（中心差分），$r_x$：渦粘性の勾配の項
-  \item $a_{cu}$：速度の緩和係数
-\end{itemize}
+$u^{(m)}$ は反復の途中の値である。反復1回では，$i,j$ の増える向きと減る向きに1回ずつ掃引し，これを $m_1$ 回繰り返す。
+対流の速度（$A_1$，$B_1$ の中の $u$，$v$ と $|u|$，$|v|$）は前のステップの値 $u^n,v^n$ に固定する。
 粘性項も対流項も陰的に扱うため，$\Dt$ を大きくとっても発散しにくい。
 
 \subsection{対流項（ハイブリッド法）}
@@ -132,10 +286,18 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 中心差分（$P_e<2$）と1次精度風上差分（$P_e\ge2$）を切り替える。
 風上差分は「中心差分＋数値粘性」の形で書かれ，$x$ 方向では
 \begin{equation}
-  u\pdv{u}{x} \approx u\frac{u_{i+1}-u_{i-1}}{2\Dx} - \frac{|u|}{2\Dx}\qty(u_{i+1}-2u_i+u_{i-1})
+  u\pdv{u}{x} \approx u\frac{u_{i+1,j}-u_{i-1,j}}{2\Dx} - \frac{|u|}{2\Dx}\qty(u_{i+1,j}-2u_{i,j}+u_{i-1,j})
   \label{eq:hybrid}
 \end{equation}
-となる。第2項のうち $u_i$ の部分が対角係数 $c_1^u$（左辺）に，$u_{i\pm1}$ の部分が $s_1$ に入る。
+となる。第2項のうち $u_{i,j}$ の部分 $+|u|/\Dx$ が対角係数 $A_1^u$ に，$u_{i\pm1,j}$ の部分が $B_1^u$ に入る。
+$y$ 方向も同じで，まとめると
+\begin{align}
+  A_1^u &= a_x\qty(\frac{|u|}{\Dx} + \frac{|v|}{\Dy})\ (\texttt{c1u}),\\
+  B_1^u &= u\frac{u_{i+1,j}-u_{i-1,j}}{2\Dx} - a_x|u|\frac{u_{i+1,j}+u_{i-1,j}}{2\Dx}\notag\\
+        &\quad + v\frac{u_{i,j+1}-u_{i,j-1}}{2\Dy} - a_x|v|\frac{u_{i,j+1}+u_{i,j-1}}{2\Dy}\ (\texttt{s1u})
+\end{align}
+である。$a_x$ は $x$ 方向のペクレ数による切り替え（$P_e<2$ で 0，$P_e\ge2$ で 1）である。
+$v$ の式では $y$ 方向のペクレ数による切り替え $a_y$ を用いる。
 
 \placecode[firstnumber=195]{fortran}{ch2/mac_nsv_terms.f}{対流項・粘性項（\texttt{nsv}）}{lst:mac-nsv}
 \placecode[firstnumber=234]{fortran}{ch2/mac_nsv_update.f}{圧力勾配・渦粘性の項と更新（\texttt{nsv}）}{lst:mac-update}
@@ -155,20 +317,29 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 
 \placecode[firstnumber=292]{fortran}{ch2/mac_pressure_rhs.f}{ポアソン方程式の右辺（\texttt{pressure}）}{lst:mac-rhs}
 
-\subsection{緩和付き Gauss--Seidel 法（SOR 法）}
-\cref{eq:mac-laplacian} の差分式を $p_{ij}$ について解くと，
-\begin{gather}
-  p_{ij}^{\mathrm{new}} = \frac{R_{ij} - s_2^{p}}{c_2^{p}},\qquad
-  c_2^{p} = -2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2}),\\
-  s_2^{p} = \frac{p_{i+1,j}+p_{i-1,j}}{\Dx^2} + \frac{p_{i,j+1}+p_{i,j-1}}{\Dy^2}
-\end{gather}
-となる（$R_{ij}$ は右辺）。これに緩和係数 $\omega$（コードの \texttt{acp}）をかけて
+\subsection{緩和付き Gauss--Seidel 法}
+\cref{eq:mac-poisson} を \cref{eq:mac-laplacian} で差分近似すると，点 $(i,j)$ の式は
 \begin{equation}
-  p_{ij} \leftarrow p_{ij} + \omega\qty(p_{ij}^{\mathrm{new}} - p_{ij})
+  \underbrace{-2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})}_{a_P\ (\texttt{c2})}p_{i,j}
+  + \underbrace{\frac{1}{\Dx^2}}_{a_E}p_{i+1,j} + \underbrace{\frac{1}{\Dx^2}}_{a_W}p_{i-1,j}
+  + \underbrace{\frac{1}{\Dy^2}}_{a_N}p_{i,j+1} + \underbrace{\frac{1}{\Dy^2}}_{a_S}p_{i,j-1}
+  = r_{i,j}
+  \label{eq:mac-point}
 \end{equation}
-と更新し，$m_2$ 回反復する。$\omega>1$ とすれば SOR 法，$\omega=1$ ならば Gauss--Seidel 法である。
-本章の計算では $\omega = 1.0$ とした。
-境界の値は反復ごとに入れ直し，上下の壁と流入境界で $\partial p/\partial n=0$，流出境界で $p=0$ とする。
+となる（$r_{i,j}$ は \cref{eq:mac-poisson} の右辺，配列 \texttt{dp}）。
+係数の名前（$a_P$，$a_E$ など）は\cref{ch:fs}の圧力方程式（\cref{sec:fs-sor}）と同じにしてある。
+これを $p_{i,j}$ について解くと
+\begin{equation}
+  p^{\mathrm{GS}}_{i,j} = \frac{r_{i,j} - \Sigma}{a_P},\qquad
+  \Sigma = a_E p_{i+1,j} + a_W p_{i-1,j} + a_N p_{i,j+1} + a_S p_{i,j-1}\ (\texttt{s2})
+\end{equation}
+であり，\cref{sec:mac-iter}の SOR 法と同じく，変化量に緩和係数 $a_{cp}$（\texttt{acp}）を掛けて更新する。
+\begin{equation}
+  p_{i,j} \leftarrow p_{i,j} + a_{cp}\qty(p^{\mathrm{GS}}_{i,j} - p_{i,j})
+\end{equation}
+$a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_{cp} = 1.0$（Gauss--Seidel 法）とした。
+掃引は $i,j$ の増える向きに行い，これを $m_2$ 回繰り返す。
+各掃引の前に，境界の値を入れ直す（\cref{sec:mac-bc}）。
 
 \placecode[firstnumber=342]{fortran}{ch2/mac_pressure_gs.f}{Gauss--Seidel 反復（\texttt{pressure}）}{lst:mac-gs}
 
@@ -176,7 +347,6 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 \section{境界条件}\label{sec:mac-bc}
 境界条件は，入力ファイルで「種類，$i$ の範囲，$j$ の範囲」を指定して与える（\cref{tab:mac-bctype}）。
 ポアズイユ流れでの境界条件の与え方を\cref{fig:poiseuille-domain}に示す。
-\texttt{bound} は \texttt{nsv} の中で，格子点を1つ更新するたびに呼ばれる。
 
 \begin{table}[!htbp]
   \centering
@@ -215,6 +385,89 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   \end{tikzpicture}
   \caption{ポアズイユ流れの計算領域と境界条件}\label{fig:poiseuille-domain}
 \end{figure}
+
+\subsection{格子点での与え方}
+境界の上にも格子点を置き，境界の点では運動方程式も圧力の式も解かずに，値を直接与える。
+\cref{fig:mac-bc-grid}に，流入と下の壁の付近，流出と下の壁の付近の格子点を示す。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=0.95,
+      inner/.style={circle,draw,inner sep=1.6pt},
+      wall/.style={rectangle,fill=black,inner sep=2.2pt},
+      inl/.style={regular polygon,regular polygon sides=3,fill=blue!70,inner sep=1.2pt},
+      outl/.style={diamond,fill=orange!80!black,inner sep=1.8pt}]
+    % (a) inlet + bottom wall
+    \begin{scope}
+      \draw[gray!60] (0,0) grid (3,3);
+      \fill[pattern=north east lines] (-0.2,-0.3) rectangle (3.2,0);
+      \draw[very thick] (-0.2,0)--(3.2,0);
+      \foreach \i in {0,...,3} \node[wall] at (\i,0) {};
+      \foreach \j in {1,2,3} \node[inl] at (0,\j) {};
+      \foreach \i in {1,2,3} \foreach \j in {1,2,3} \node[inner,fill=white] at (\i,\j) {};
+      \foreach \i/\l in {0/1,1/2,2/3,3/4} \node[below,font=\scriptsize] at (\i,-0.3) {$i=\l$};
+      \foreach \j/\l in {0/1,1/2,2/3,3/4} \node[left,font=\scriptsize] at (-0.25,\j) {$j=\l$};
+      \draw[->,thick,blue] (-1.9,1.5)--(-1.0,1.5);
+      \node[font=\scriptsize,blue,align=center] at (-1.45,1.85) {流入};
+      \draw[->,red,thick] (2.15,1)--(2.15,0.12);
+      \node[right,font=\scriptsize,red] at (2.15,0.5) {$p_{i,1}=p_{i,2}$};
+      \draw[->,red,thick] (1,3.15) to[bend right=40] (0.08,3.15);
+      \node[above,font=\scriptsize,red] at (0.6,3.35) {$p_{1,j}=p_{2,j}$};
+      \node[font=\small] at (1.5,-1.0) {(a) 流入と下の壁の付近};
+    \end{scope}
+    % (b) outlet + bottom wall
+    \begin{scope}[shift={(6.3,0)}]
+      \draw[gray!60] (0,0) grid (3,3);
+      \fill[pattern=north east lines] (-0.2,-0.3) rectangle (3.2,0);
+      \draw[very thick] (-0.2,0)--(3.2,0);
+      \foreach \i in {0,...,3} \node[wall] at (\i,0) {};
+      \foreach \j in {1,2,3} \node[outl] at (3,\j) {};
+      \foreach \i in {0,1,2} \foreach \j in {1,2,3} \node[inner,fill=white] at (\i,\j) {};
+      \node[below,font=\scriptsize] at (2,-0.3) {$i_{\max}-1$};
+      \node[below,font=\scriptsize] at (3,-0.3) {$i_{\max}$};
+      \draw[->,orange!80!black,thick] (2.12,2) to[bend left=40] (2.88,2);
+      \node[above,font=\scriptsize,orange!80!black,align=center] at (2.5,3.15) {$u_{i_{\max},j}=u_{i_{\max}-1,j}$\\$v=0$，$p=0$};
+      \draw[->,thick,orange!80!black] (3.55,2)--(4.3,2);
+      \node[font=\scriptsize,orange!80!black] at (3.95,2.4) {流出};
+      \node[font=\small] at (1.5,-1.0) {(b) 流出と下の壁の付近};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{境界の格子点と与える値（○：運動方程式・圧力の式を解く点，■：壁 $u=v=0$，▲：流入 $u=U_{\mathrm{in}}$，$v=0$，◆：流出。赤の矢印：圧力の値を写す向き）}\label{fig:mac-bc-grid}
+\end{figure}
+
+\paragraph{壁（種類3）}
+壁の上の点 $j=1$ に $u_{i,1}=v_{i,1}=0$ を与える（滑りなし条件）。
+壁に垂直な速度 $v$ が 0 なのは流れが壁を通り抜けないため，壁に沿う速度 $u$ が 0 なのは粘性によって流体が壁に付着するためである。
+
+\paragraph{流入（種類1）}
+$i=1$ の点に $u_{1,j}=U_{\mathrm{in}}$，$v_{1,j}=0$ を与える。$U_{\mathrm{in}}$ は計算の始めに 0 から 1 まで滑らかに上げる（\cref{sec:mac-nsv}）。
+
+\paragraph{流出（種類8）}
+流れが十分に発達して $x$ 方向に変化しないとみなし，$\partial u/\partial x = 0$ を
+\begin{equation}
+  \frac{u_{i_{\max},j} - u_{i_{\max}-1,j}}{\Dx} = 0
+  \qquad\Longrightarrow\qquad
+  u_{i_{\max},j} = u_{i_{\max}-1,j}
+\end{equation}
+と差分で近似する（1つ内側の値を写す）。$v$ は 0 とする。
+
+\paragraph{圧力}
+壁と流入では，壁に垂直な向きの圧力の勾配を 0 とする（$\partial p/\partial n=0$，ノイマン条件）。
+壁の上では速度が 0 なので，壁に垂直な向きの運動方程式から，圧力の勾配はほぼ 0 になるためである。
+流出と同じく差分で近似すると，1つ内側の値を写すことになる。
+\begin{equation}
+  p_{i,1} = p_{i,2},\qquad p_{i,j_{\max}} = p_{i,j_{\max}-1},\qquad p_{1,j} = p_{2,j}
+\end{equation}
+流出では $p_{i_{\max},j} = 0$ とする（ディリクレ条件）。
+ポアソン方程式は圧力の差（勾配）しか決めないので，すべての境界をノイマン条件にすると圧力に定数の不定性が残る。
+流出で値を決めることで，圧力の基準が定まる。
+
+\paragraph{与えるタイミングと角の点}
+速度の境界の値は，運動方程式の反復で格子点を1つ更新するたびに入れ直す（\texttt{bound}）。
+境界の範囲は入力の順に処理し，後の指定が前の指定を上書きする。
+本章の計算では流入を $j=2\sim j_{\max}-1$ に指定しているので，流入の列の両端（角の点 $(1,1)$，$(1,j_{\max})$）は壁となり $u=0$ である。
+この角で流入の $u=1$ と壁の $u=0$ が隣り合うことが，流量の不足の原因の一つになる（\cref{sec:mac-flowrate}）。
+圧力の境界の値は，圧力の反復の各掃引の前に入れ直す。
 
 % ---------------------------------------------------------------------
 \section{ポアズイユ流れの解析解}\label{sec:poiseuille-exact}
@@ -374,26 +627,3 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
 2次精度の振る舞いを示す。
 発達した区間で流れが解析解どおりの放物線となり，圧力勾配と壁の摩擦がその流量に見合った値になっていることから，
 運動方程式と圧力方程式の離散化は正しく働いているといえる。
-
-% ---------------------------------------------------------------------
-\section{コードを読んで気づいた点}\label{sec:mac-notes}
-コードは変更せずに用いた。以下に，読んで気づいた点と本章の計算への影響を記す。
-\begin{enumerate}
-  \item \textbf{ポアソン方程式の2次の項の符号}（\cref{lst:mac-rhs}）：
-    \cref{eq:mac-poisson} では速度勾配の2次の項は負であるが，コードでは正になっている。
-    発達した区間では $u_x=v_y=v_x=0$ なのでこの項は 0 である。
-    符号を直して計算すると，発達した区間の流量は 0.9646 から 0.9660 になったが，
-    流量でそろえた比較は小数4桁まで同じであった。
-  \item \textbf{圧力の Gauss--Seidel の後退の掃引}：
-    内側のループに向きが付いていないため，後退の向きの掃引は実行されない。
-    計算は正しく進み，反復の回数が実質的に半分になるだけである。
-  \item \textbf{ハイブリッド法の切り替え}（\cref{lst:mac-nsv}）：
-    $u$ の式は $x,y$ の両方向に $x$ 方向のペクレ数による切り替えを，
-    $v$ の式は両方向に $y$ 方向の切り替えを用いており，方向ごとの切り替えになっていない。
-    発達した区間では影響しない。
-  \item \textbf{渦粘性の勾配の項}（\cref{lst:mac-update}）：
-    $\grad\nut\cdot\grad u$ のみで，$\grad\nut\cdot\partial\uvec/\partial x$ の部分がない。
-    層流の本章では $\nut=0$ なので影響しない。
-\end{enumerate}
-
-\memo{第3章のソルバでは，これらの点（2次の項の扱い，渦粘性の勾配の項など）がどう改められたかを対応づけて書くと流れがよい。}

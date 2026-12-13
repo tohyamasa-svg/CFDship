@@ -784,7 +784,7 @@ $\eta$ 方向，$\zeta$ 方向も同じで，
 これを消去法でまとめて解くのは計算量が大きすぎるので，反復法で解く。
 
 \subsection{点 SOR 法}
-1つの点の式を，その点の値 $q_{i,j,k}$ について解く。隣の点の値は「今わかっている値」を使う。
+1つの点の式を，その点の値 $q_{i,j,k}$ について解く。隣の点の値は「今わかっている値」を使う（反復法の考え方は\cref{sec:mac-iter}の例を参照）。
 \begin{gather}
   q^{\mathrm{GS}}_{i,j,k} = \frac{r_{i,j,k} - \Sigma}{a_P},\\
   \Sigma = a_E q_{i+1} + a_W q_{i-1} + a_N q_{j+1} + a_S q_{j-1} + a_T q_{k+1} + a_B q_{k-1} + 2\beta_1 q_{\xi\eta} + \cdots
@@ -909,6 +909,78 @@ $j=j_{\max}$ の側も同様に $c_{j_m}$ を処理する。
 各掃引の前に，境界の面の値を与え直す（\cref{sec:solver-bc}）。
 残差は更新前の値での $a_jq_{j-1}+b_jq_j+c_jq_{j+1}-r'_j$ の2乗和とする。
 線ごとに TDMA で解く線 SOR 法は，SIMPLE 法の教科書\cite{patankar1980}でも説明されている標準的な方法である。
+
+\paragraph{簡単な例}
+点 SOR 法と線 SOR 法の違いを，小さな例で比べる（\cref{fig:line-ex}）。
+格子点 $i,j = 1\sim5$ のうち，内部の $3\times3$ 点 $(i,j = 2\sim4)$ が未知数である。
+各点の式を
+\begin{equation}
+  1\cdot q_{i+1,j} + 1\cdot q_{i-1,j} + 100\,q_{i,j+1} + 100\,q_{i,j-1} - 202\,q_{i,j} = 0
+\end{equation}
+とする（$a_E=a_W=1$，$a_N=a_S=100$，$a_P=-202$）。
+$j$ 方向の結びつきが $i$ 方向の100倍強い，壁の近くの格子をまねた式である。
+境界の値は $j=1$ で $q=0$，$j=5$ で $q=1$，$i=1,5$ で $q=(j-1)/4$ とする。
+正解は $q_{i,j} = (j-1)/4$（$j$ 方向の直線）であり，内部の値を 0 から反復する。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=0.9,
+      pt/.style={circle,draw,fill=white,inner sep=1.6pt},
+      bd/.style={rectangle,fill=black,inner sep=2pt}]
+    \draw[gray!50] (0,0) grid (4,4);
+    \fill[blue!10,rounded corners] (1.7,0.7) rectangle (2.3,3.3);
+    \draw[blue,thick,rounded corners] (1.7,0.7) rectangle (2.3,3.3);
+    \foreach \i in {0,...,4} {\node[bd] at (\i,0) {}; \node[bd] at (\i,4) {};}
+    \foreach \j in {1,2,3} {\node[bd] at (0,\j) {}; \node[bd] at (4,\j) {};}
+    \foreach \i in {1,2,3} \foreach \j in {1,2,3} \node[pt] at (\i,\j) {};
+    \foreach \i/\l in {0/1,1/2,2/3,3/4,4/5} \node[below,font=\scriptsize] at (\i,-0.15) {$i=\l$};
+    \foreach \j/\l in {0/0,1/0.25,2/0.5,3/0.75,4/1} \node[left,font=\scriptsize] at (-0.15,\j) {$q=\l$};
+    \foreach \j/\l in {0/1,1/2,2/3,3/4,4/5} \node[right,font=\scriptsize] at (4.15,\j) {$j=\l$};
+    % coupling
+    \draw[<->,very thick,red] (3,1.12)--(3,1.88) node[midway,right,font=\scriptsize]{100};
+    \draw[<->,thin,red] (2.12,1.5)--(2.88,1.5);
+    \node[above,font=\scriptsize,red] at (2.5,1.5) {1};
+    \node[above,font=\scriptsize,blue,align=center] at (2,4.3) {線（$i=3$ の列）を\\まとめて解く};
+  \end{tikzpicture}
+  \caption{点 SOR 法と線 SOR 法を比べる例（■：境界の値，○：未知数）}\label{fig:line-ex}
+\end{figure}
+
+点 SOR 法（Gauss--Seidel，$\omega=1$）では，$j=2$ の行から $j=4$ の行へ，各行の中は $i$ の増える向きに1点ずつ更新する。
+線 SOR 法（$a_{cp}=1$）では，$i=2,3,4$ の各列について，$j=2\sim4$ の3点の式
+\begin{equation}
+\begin{aligned}
+  -202\,q_{i,2} + 100\,q_{i,3} &= -100\,q_{i,1} - (q_{i+1,2} + q_{i-1,2}),\\
+  100\,q_{i,2} - 202\,q_{i,3} + 100\,q_{i,4} &= -(q_{i+1,3} + q_{i-1,3}),\\
+  100\,q_{i,3} - 202\,q_{i,4} &= -100\,q_{i,5} - (q_{i+1,4} + q_{i-1,4})
+\end{aligned}
+\end{equation}
+を TDMA でまとめて解く（右辺の $q_{i\pm1,j}$ には今わかっている値を使う）。
+中央の列 $i=3$ の値の変化を\cref{tab:line-ex}に示す。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{中央の列 $i=3$ の値の変化（正解は $0.25,\ 0.5,\ 0.75$）}\label{tab:line-ex}
+  \small
+  \begin{tabular}{lcccc}\toprule
+    & 掃引の回数 & $q_{3,2}$ & $q_{3,3}$ & $q_{3,4}$ \\\midrule
+    点 SOR 法 & 1 & 0.000 & 0.000 & 0.498 \\
+              & 2 & 0.000 & 0.248 & 0.623 \\
+              & 3 & 0.123 & 0.373 & 0.686 \\
+              & 5 & 0.218 & 0.468 & 0.734 \\
+              & 8 & 0.246 & 0.496 & 0.748 \\
+              & 11 & 0.249 & 0.499 & 0.750 \\\midrule
+    線 SOR 法 & 1 & 0.244 & 0.490 & 0.741 \\
+              & 2 & 0.250 & 0.500 & 0.750 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+点 SOR 法では，1回の掃引で $j=5$ の境界の値が1点ずつしか下へ伝わらず，誤差は掃引1回でおよそ半分にしかならない。
+全部の点で正解との差が $10^{-3}$ 未満になるのは11回目である。
+線 SOR 法では，強く結びついた $j$ 方向を1回で正確に解くので，1回目でほぼ正しい分布になり，2回目で差が $10^{-3}$ 未満になる。
+残る誤差は，弱い $i$ 方向の結びつき（1/202）から来る分だけである。
+この例は $j$ 方向に3点だけであるが，点 SOR 法の反復回数は $j$ 方向の点の数とともに増え（点の数の2乗程度），
+結びつきの比も実際の格子ではこの例の100よりはるかに大きい。
+このためソルバの格子（$j$ 方向に31点，比 $\sim10^6$）では，\cref{tab:fs-sor-test}のような大きな差になる。
 
 \subsection{TDMA（三重対角行列の消去法）}
 TDMA は特別な解法ではなく，ふつうの消去法（ガウスの消去法）を三重対角行列用に無駄を省いて書いたものである（Thomas 法ともいう）。
@@ -1103,6 +1175,101 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 箱は入力の順に処理され，後の箱が前の箱を上書きする。
 種類を\cref{tab:fs-bctype}に示す。
 船の計算では，中心面（種類 9）の後に船体（種類 0）の箱を並べることで，船体の範囲だけが壁になる。
+
+\subsection{速度の境界条件}
+\cref{ch:mac}と同じく，境界の上の格子点では運動方程式を解かず，速度を直接与える。
+船の計算での各面の条件を，船の横断面（$i$ 一定）で\cref{fig:fs-bc-grid}(a) に示す。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=0.78,
+      pt/.style={circle,draw,fill=white,inner sep=1.4pt},
+      hull/.style={rectangle,fill=black,inner sep=2pt},
+      sym/.style={regular polygon,regular polygon sides=3,fill=green!50!black,inner sep=1.1pt},
+      fs/.style={circle,fill=blue!70,inner sep=1.8pt},
+      ob/.style={diamond,fill=orange!80!black,inner sep=1.6pt}]
+    % (a) cross section
+    \begin{scope}
+      \draw[gray!50] (0,0) grid (5,-5);
+      \fill[gray!30] (-0.45,0) rectangle (0,-2.5);
+      \draw[very thick] (0,0)--(0,-2.5);
+      \draw[dashed,green!50!black,thick] (0,-2.5)--(0,-5);
+      \foreach \k in {1,...,4} \foreach \j in {1,...,4} \node[pt] at (\j,-\k) {};
+      \foreach \k in {0,1,2} \node[hull] at (0,-\k) {};
+      \foreach \k in {3,4} \node[sym] at (0,-\k) {};
+      \foreach \j in {1,...,5} \node[fs] at (\j,0) {};
+      \foreach \j in {0,...,5} \node[sym] at (\j,-5) {};
+      \foreach \k in {1,...,4} \node[ob] at (5,-\k) {};
+      \node[above,font=\scriptsize,blue] at (2.5,0.15) {水面 $k=1$（種類11）};
+      \node[below,font=\scriptsize,green!50!black] at (2.5,-5.15) {底 $k=k_{\max}$（種類6）};
+      \node[right,font=\scriptsize,orange!80!black,align=left] at (5.2,-2.5) {外側\\$j=j_{\max}$\\（種類3）};
+      \node[left,font=\scriptsize,align=right] at (-0.5,-1.2) {船体\\$j=1$\\（種類0）};
+      \node[left,font=\scriptsize,align=right,green!50!black] at (-0.15,-4.0) {中心面\\$j=1$\\（種類9）};
+      \draw[->] (0.3,0.75)--(1.3,0.75) node[right,font=\scriptsize]{$j$（$y$）};
+      \draw[->] (6.9,0.3)--(6.9,-0.6) node[below,font=\scriptsize,align=center]{$k$\\（$z$，下向き）};
+      \node[font=\small] at (2.5,-6.1) {(a) 横断面（$i$ 一定）};
+    \end{scope}
+    % (b) mirror image at the symmetry plane
+    \begin{scope}[shift={(10.4,-0.6)}]
+      \draw[dashed,green!50!black,thick] (0,0.6)--(0,-2.4);
+      \node[above,font=\scriptsize,green!50!black] at (0,0.6) {中心面 $j=1$};
+      \node[pt,fill=gray!20] at (-1.5,-1.2) {};
+      \node[sym] at (0,-1.2) {};
+      \node[pt] at (1.5,-1.2) {};
+      \node[below,font=\scriptsize] at (-1.5,-2.4) {$j=0$};
+      \node[below,font=\scriptsize] at (-1.5,-2.75) {（鏡像）};
+      \node[below,font=\scriptsize] at (0,-2.4) {$j=1$};
+      \node[below,font=\scriptsize] at (1.5,-2.4) {$j=2$};
+      \draw[->,thick,red] (1.5,-1.2)--(2.2,-1.2) node[right,font=\scriptsize]{$v$};
+      \draw[->,thick,red] (-1.5,-1.2)--(-2.2,-1.2) node[left,font=\scriptsize]{$-v$};
+      \draw[->,thick,blue] (1.5,-1.2)--(1.5,-0.4) node[above,font=\scriptsize]{$u,w$};
+      \draw[->,thick,blue] (-1.5,-1.2)--(-1.5,-0.4) node[above,font=\scriptsize]{$u,w$};
+      \node[font=\scriptsize,align=left,anchor=north] at (0,-3.3)
+        {$v_0=-v_2\ \Rightarrow\ v_1=0$\\
+         $u_0=u_2\ \Rightarrow\ \partial u/\partial y=0$\\
+         $w_0=w_2\ \Rightarrow\ \partial w/\partial y=0$};
+      \node[font=\small] at (0,-5.5) {(b) 対称面の考え方};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{速度の境界条件。(a) 横断面での各面の種類（■：壁，▲：対称面，●：自由表面，◆：外側の境界，○：運動方程式を解く点）。(b) 中心面をはさんだ鏡像の点}\label{fig:fs-bc-grid}
+\end{figure}
+
+\paragraph{船体（種類0）}
+滑りなし壁で，$u=v=w=0$ である。抵抗はこの面の上で積分する（\cref{sec:resistance}）。
+
+\paragraph{中心面（種類9）}
+流れは中心面について左右対称なので，計算は右舷側だけで行う。
+\cref{fig:fs-bc-grid}(b) のように，中心面の向こう側に $j=2$ の点の鏡像の点 $j=0$ を考える。
+鏡に映すと，面に垂直な速度 $v$ は向きが逆になり（$v_0=-v_2$），面に沿う速度 $u,w$ はそのままである（$u_0=u_2$，$w_0=w_2$）。
+したがって中心面の上では
+\begin{equation}
+  v_1 = \frac{v_0+v_2}{2} = 0,\qquad
+  \pdv{u}{y}\bigg|_{j=1} \approx \frac{u_2-u_0}{2\Delta y} = 0,\qquad
+  \pdv{w}{y}\bigg|_{j=1} = 0
+\end{equation}
+である。コードでは，勾配 0 を1つ内側の値を写すことで与える。
+\begin{equation}
+  u_{i,1,k} = u_{i,2,k},\qquad v_{i,1,k} = 0,\qquad w_{i,1,k} = w_{i,2,k}
+\end{equation}
+$j=1$ の面のうち船体の範囲は，この後に種類0の箱で上書きして壁にする。
+
+\paragraph{底（種類6）}
+水深は十分深いとして，底の面 $k=k_{\max}$ も対称面として扱う。面に垂直な速度が $w$ なので，
+$u_{i,j,k_{\max}} = u_{i,j,k_{\max}-1}$，$v_{i,j,k_{\max}} = v_{i,j,k_{\max}-1}$，$w_{i,j,k_{\max}} = 0$ である。
+
+\paragraph{流入（種類1）・流出（種類2，3）}
+流入 $i=1$ では一様流 $u=U_\infty$，$v=w=0$ を与える。
+流出 $i=i_{\max}$ と外側の境界 $j=j_{\max}$ では，\cref{ch:mac}の流出と同じく $u$ を1つ内側の値から写し（$\partial u/\partial n=0$），$v=w=0$ とする。
+
+\paragraph{自由表面（種類11）}
+水面 $k=1$ の速度は，最も簡単には1つ下の点の値を写す（$\partial\uvec/\partial z = 0$）。
+\begin{equation}
+  u_{i,j,1} = u_{i,j,2},\qquad v_{i,j,1} = v_{i,j,2},\qquad w_{i,j,1} = w_{i,j,2}
+\end{equation}
+標準の設定では，これを下の2点からの直線の外挿に置き換える（\cref{sec:fs-velocity}）。
+水面の圧力は力学的条件 $p = h/\Fr^2$ で与え，水面の高さ $h$ は運動学的条件で進める（\cref{ch:freesurface}）。
+
+\subsection{圧力の境界条件}
 圧力の未知数 $q$ の境界の値は，線 SOR 法の各掃引の前と最後の掃引の後に，次の規則で与える。
 \begin{itemize}
   \item すべての面でノイマン条件（1つ内側の値をそのまま使う）：
