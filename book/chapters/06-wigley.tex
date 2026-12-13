@@ -26,6 +26,27 @@
     \end{axis}
   \end{tikzpicture}}
 
+% 船体表面の圧力の図（実験・計算の上下2段）: \cpmap{画像（figures/ からの名前，_exp/_calc を付けない）}{縦軸の名前}{ymin}{ymax}{色の範囲}{高さ}{reverse なら y dir=reverse}{実験の出典}
+\pgfplotsset{cpmapcm/.style={colormap={cpbwr}{rgb255=(34,103,172) rgb255=(246,246,246) rgb255=(179,27,46)}}}
+\NewDocumentCommand{\cpmap}{m m m m m m m m}{%
+  \begin{tikzpicture}
+    \pgfplotsset{cpax/.style={width=0.92\linewidth,height=#6,scale only axis,xmin=0,xmax=1,ymin=#3,ymax=#4,#7,
+        enlargelimits=false,axis on top,ylabel={#2},ticklabel style={font=\scriptsize},label style={font=\scriptsize},
+        title style={font=\scriptsize,at={(0,1)},anchor=south west},
+        yticklabel style={/pgf/number format/fixed}}}
+    \begin{axis}[cpax,name=ex,xticklabels={},title={実験#8},
+        cpmapcm,point meta min=-#5,point meta max=#5,
+        colorbar horizontal,colorbar style={at={(0.5,1.35)},anchor=south,width=0.5*\pgfkeysvalueof{/pgfplots/parent axis width},
+          height=2.5mm,xticklabel style={font=\scriptsize,/pgf/number format/fixed},xlabel={$C_p$},xlabel style={font=\scriptsize},
+          xticklabel pos=lower}]
+      \addplot graphics[xmin=0,xmax=1,ymin=#3,ymax=#4,includegraphics={trim=0 0 0 0}] {#1_exp.png};
+    \end{axis}
+    \begin{axis}[cpax,at={(ex.south west)},anchor=north west,yshift=-6mm,title={計算},
+        xlabel={船首の端からの距離 $x/L$（左が船首）}]
+      \addplot graphics[xmin=0,xmax=1,ymin=#3,ymax=#4] {#1_calc.png};
+    \end{axis}
+  \end{tikzpicture}}
+
 % ---------------------------------------------------------------------
 \section{計算対象と条件}\label{sec:ship-condition}
 計算した船型と条件を\cref{tab:ship-cases}に示す。
@@ -66,6 +87,42 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
 （$S$ は浸水表面積。無次元では $\rho=U=1$ なので，和に $2/S$ を掛ける）。
 
 \subsection{面要素の面積と法線}
+面要素と対角線の関係を\cref{fig:ship-panel}に示す。
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}{0.46\linewidth}\centering
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+      % 船体の側面（右舷を横から見る）と格子
+      \draw[thick] (0,0) -- (5,0) -- (4.6,-1.8) -- (0.4,-1.8) -- cycle;
+      \foreach \t in {0.1,0.2,...,0.9} {\draw[gray!60] ({5*\t},0) -- ({0.4+4.2*\t},-1.8);}
+      \foreach \u in {0.25,0.5,0.75} {\draw[gray!60] ({0.4*\u},{-1.8*\u}) -- ({5-0.4*\u},{-1.8*\u});}
+      \fill[orange!60] (2.02,-0.45) -- (2.5,-0.45) -- (2.5,-0.9) -- (2.04,-0.9) -- cycle;
+      \draw[blue,thick] (-0.3,0) -- (5.3,0) node[right,black]{水線};
+      \draw[->] (0.2,0.35) -- (1.2,0.35) node[right]{$i$（船尾へ）};
+      \draw[->] (5.45,-0.4) -- (5.45,-1.3) node[below]{$k$（下へ）};
+      \node at (2.5,-2.15) {船体表面（$j=1$）の格子};
+    \end{tikzpicture}
+    \caption{船体表面の格子と面要素（色の部分）}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.5\linewidth}\centering
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+      \coordinate (A) at (0,0); \coordinate (B) at (3,0.35);
+      \coordinate (C) at (0.25,-2); \coordinate (D) at (3.35,-1.75);
+      \fill[orange!25] (A) -- (B) -- (D) -- (C) -- cycle;
+      \draw[thick] (A) -- (B) -- (D) -- (C) -- cycle;
+      \draw[->,thick,red] (A) -- (D) node[pos=0.72,above right=-1pt]{$\bm{d}_1$};
+      \draw[->,thick,blue] (B) -- (C) node[pos=0.25,above left=-1pt]{$\bm{d}_2$};
+      \foreach \P/\l/\a in {A/{(i,k)}/above left,B/{(i+1,k)}/above right,C/{(i,k+1)}/below left,D/{(i+1,k+1)}/below right}
+        {\fill (\P) circle (1.5pt); \node[\a] at (\P) {$\l$};}
+      \node[draw,circle,inner sep=1.5pt,fill=white] (E) at (1.65,-0.85) {}; \fill (E) circle (0.8pt);
+      \node[right=2pt,align=left,fill=orange!25,inner sep=1pt] at (E.east) {$\bm{E}=\bm{d}_1\times\bm{d}_2$\\（紙面から手前向き）};
+      \node[align=center] at (1.7,-2.75) {面要素の面積 $\Delta A=\frac12|\bm{E}|$};
+    \end{tikzpicture}
+    \caption{面要素の4隅の格子点と対角線}
+  \end{subfigure}
+  \caption{船体表面の面要素。4つの格子点で囲まれた面要素の2本の対角線の外積 $\bm{E}$ は面に垂直で，その大きさの半分が面積になる}\label{fig:ship-panel}
+\end{figure}
+
 面要素の2本の対角線のベクトル
 \begin{equation}
   \bm{d}_1 = \bm{r}_{i+1,1,k+1} - \bm{r}_{i,1,k},\qquad
@@ -85,6 +142,36 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
 2辺のベクトルの外積で面積を求めると1次精度で，Wigley 船では $C_P$ が 3\% 大きく出た。
 
 \subsection{摩擦抵抗}
+摩擦抵抗は，壁の点（$j=1$）とその隣の点（$j=2$）の間の速度の変化から求める（\cref{fig:ship-friction}）。
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+    % 壁
+    \fill[gray!25] (-0.5,0) -- (6.5,0) -- (6.5,-0.5) -- (-0.5,-0.5) -- cycle;
+    \draw[very thick] (-0.5,0) -- (6.5,0);
+    \node at (5.6,-0.27) {船体（壁）};
+    % 格子線
+    \draw[gray!60] (0,0) -- (0.6,2.6); \draw[gray!60] (3,0) -- (3.6,2.6); \draw[gray!60] (6,0) -- (6.4,1.75);
+    \draw[gray!60] (-0.5,1.6) -- (6.5,1.75);
+    \coordinate (P1) at (3,0); \coordinate (P2) at (3.37,1.66);
+    \fill (P1) circle (1.6pt) node[below=2pt]{$(i,1,k)$};
+    \fill (P2) circle (1.6pt) node[above left]{$(i,2,k)$};
+    % 距離
+    \draw[dashed] (P1) -- (P2);
+    \draw[<->] (2.4,0) -- (2.4,1.66) node[midway,left]{$\delta_n$};
+    \draw[densely dotted] (2.3,1.66) -- (P2);
+    % 法線
+    \draw[->] (P1) -- (3,0.9) node[right]{法線};
+    % 速度
+    \draw[->,very thick,red] (P2) -- ++(2.0,0.35) node[right]{$\uvec$};
+    \draw[->,thick,red!60] (P2) -- ++(2.0,0) node[below right=-2pt]{壁に沿う成分 $U_2\bm{r}_\xi+W_2\bm{r}_\zeta$};
+    \fill[red] (P1) circle (1.6pt);
+    \node[align=left] at (-0.3,2.4) [anchor=west] {壁では $\uvec=0$};
+  \end{tikzpicture}
+  \caption{壁のせん断応力の近似。壁の隣の点 $(i,2,k)$ の速度の壁に沿う成分を，壁からの距離 $\delta_n$ で割って速度勾配とする。
+    格子線は壁に垂直とは限らないので，$\delta_n$ は2点の差のベクトルを法線に射影した長さとする}\label{fig:ship-friction}
+\end{figure}
+
 壁の隣の点（$j=2$）の速度を反変成分で表す。
 \begin{equation}
   U_2 = \xi_x u + \xi_y v + \xi_z w,\qquad W_2 = \zeta_x u + \zeta_y v + \zeta_z w\qquad(\text{点 }(i,2,k))
@@ -104,6 +191,47 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
 である。
 
 \subsection{圧力抵抗}
+圧力抵抗は，面要素に働く圧力の力の $x$ 成分（船の進む向きの成分）を足し合わせて求める（\cref{fig:ship-pressure}(a)）。
+固定格子の水線の付近では，格子のない帯に働く静水圧を加える（\cref{fig:ship-pressure}(b)）。
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}{0.48\linewidth}\centering
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+      % 上から見た船首部の水線
+      \draw[very thick] plot[smooth,domain=0:4] (\x,{0.9*(1-(1-\x/4)^2)});
+      \draw[gray] (0,0) -- (4.3,0) node[right,black]{中心線};
+      \coordinate (Q1) at (1.0,0.39375); \coordinate (Q2) at (1.8,0.62775);
+      \draw[orange,line width=2.5pt] (Q1) -- (Q2);
+      \draw[->,thick,red] (1.4,1.45) -- (1.62,0.66) node[pos=0.0,above]{$\bar p\,\Delta A$};
+      \draw[->,thick,red!60] (0.3,1.2) -- (1.1,1.2) node[pos=0,left]{$x$ 成分};
+      \draw[dashed] (Q1) -- (0.95,-0.35); \draw[dashed] (Q2) -- (1.75,-0.35);
+      \draw[<->] (-0.2,0.39375) -- (-0.2,0.62775) node[midway,left]{$\Delta A_{yz}$};
+      \draw[densely dotted] (-0.2,0.39375) -- (Q1); \draw[densely dotted] (-0.2,0.62775) -- (Q2);
+      \draw[->] (3.2,-0.5) -- (1.8,-0.5) node[left]{船の進む向き（$-x$）};
+      \node at (2.6,1.6) {上から見た船首部};
+    \end{tikzpicture}
+    \caption{面要素の力の $x$ 成分（$\bar p\,\Delta A_{yz}$）}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\linewidth}\centering
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+      \fill[gray!25] (-0.6,-1.6) rectangle (0,1.3);
+      \draw[very thick] (0,-1.6) -- (0,1.3);
+      \node[rotate=90] at (-0.3,-0.4) {船体};
+      \draw[dashed] (0,0) -- (3.2,0) node[right]{静止水面};
+      \draw[blue,thick] (0,0.9) .. controls (1,0.9) and (2,0.6) .. (3.2,0.4) node[right]{波面};
+      \foreach \z in {0,-0.4,-0.8,-1.2} {\fill (0,\z) circle (1.4pt);}
+      \node[right] at (0.05,-1.25) {格子点};
+      \fill[blue!15] (0,0) -- (0,0.9) -- (1.1,0) -- cycle;
+      \foreach \z in {0.15,0.35,0.55,0.75} {\draw[->,red] ({1.1*(0.9-\z)/0.9+0.02},\z) -- (0.03,\z);}
+      \draw[<->] (-0.75,0) -- (-0.75,0.9) node[midway,left]{$h$};
+      \node[align=left,anchor=west] at (1.25,-0.45) {帯の静水圧：水面で 0，\\$z=0$ で $h/\Fr^2$};
+    \end{tikzpicture}
+    \caption{水線の補正（波の山の帯の静水圧）}
+  \end{subfigure}
+  \caption{圧力抵抗の求め方。(a) 面要素の平均の圧力 $\bar p$ に，$yz$ 面への投影面積 $\Delta A_{yz}$ を掛けると力の $x$ 成分になる。
+    (b) 固定格子では船体の格子は静止水面までしかないので，波の山で水が接する帯（色の部分）の静水圧を加える}\label{fig:ship-pressure}
+\end{figure}
+
 面要素の4隅の圧力の平均
 $\bar p = \frac14\qty(p_{i,1,k}+p_{i+1,1,k}+p_{i,1,k+1}+p_{i+1,1,k+1})$
 に投影面積を掛けて足す。さらに，自由表面と船体の動きに伴う次の項を加える。
@@ -221,32 +349,8 @@ $C_W = C_T - C_T^{db}$ とする。
   \caption{Wigley 船型の水線と横断面（横断面は右から $2x/L=0,0.2,\dots,0.8$。$L/B=10$ なので，実際の幅は図の 1/10 に細い）}\label{fig:wigley-lines}
 \end{figure}
 
-\subsection{肥せき係数}
 船の太り具合は，船を囲む直方体の体積 $LBd$ に対する排水容積 $\nabla$ の比，\textbf{方形係数} $C_B = \nabla/(LBd)$ で表す。
-Wigley 船型では\cref{eq:wigley}を積分して $C_B$ を厳密に求められる。
-両舷を合わせた排水容積は
-\begin{equation*}
-  \nabla = 2\int_{-L/2}^{L/2}\int_{-d}^{0} y\,dz\,dx
-  = 2\cdot\frac{B}{2}\int_{-L/2}^{L/2}\qty{1-\qty(\frac{2x}{L})^2}dx\ \int_{-d}^{0}\qty{1-\qty(\frac{z}{d})^2}dz
-\end{equation*}
-である。$y$ が $x$ だけの関数と $z$ だけの関数の積なので，二重積分が二つの積分の積に分かれる。
-$x$ の積分は $s=2x/L$（$dx = (L/2)\,ds$）と置き換えて
-\begin{equation*}
-  \int_{-L/2}^{L/2}\qty{1-\qty(\frac{2x}{L})^2}dx = \frac{L}{2}\int_{-1}^{1}(1-s^2)\,ds
-  = \frac{L}{2}\qty[s-\frac{s^3}{3}]_{-1}^{1} = \frac{L}{2}\cdot\frac{4}{3} = \frac{2}{3}L
-\end{equation*}
-$z$ の積分は $t=z/d$（$dz = d\,dt$）と置き換えて
-\begin{equation*}
-  \int_{-d}^{0}\qty{1-\qty(\frac{z}{d})^2}dz = d\int_{-1}^{0}(1-t^2)\,dt
-  = d\qty[t-\frac{t^3}{3}]_{-1}^{0} = d\cdot\frac{2}{3} = \frac{2}{3}d
-\end{equation*}
-となる。したがって
-\begin{equation}
-  \nabla = B\cdot\frac{2}{3}L\cdot\frac{2}{3}d = \frac{4}{9}LBd,\qquad C_B = \frac{4}{9} = 0.444
-\end{equation}
-である。同じ計算から，水線面積は $B\cdot(2/3)L$（水線面積係数 $2/3$），
-船体中央の断面積は $B\cdot(2/3)d$（中央横断面係数 $2/3$）であり，$C_B$ はこの二つの係数の積になっている。
-主要目を\cref{tab:wigley-dims}にまとめる。
+Wigley 船型の $C_B$ は 0.444 である。主要目を\cref{tab:wigley-dims}にまとめる。
 
 \begin{table}[!htbp]
   \centering
@@ -398,9 +502,24 @@ $\Fr=0.25$ の計算の波紋（水面の波高の分布）を\cref{fig:wave-pat
 船首の波の山（赤）と，その後ろの船側の谷（青）は，\cref{fig:wave-wigley}(a) の船側波形の山と谷に対応している。
 
 % ---------------------------------------------------------------------
+\section{船体表面の圧力}\label{sec:wigley-cp}
+$\Fr=0.25$ の船体表面の圧力係数 $C_p$ の分布を，実験\cite{kajitani1983}と比較して\cref{fig:wigley-cp}に示す。
+実験の 6\,m 模型の圧力孔の位置で比べると，船首の端（船首材の線）を除く 198 点で，
+計算と実験の相関係数は 0.99，差の rms は 0.015 である。
+船首の正圧，船首の後ろの負圧，船体中央部の分布，船尾の圧力の回復のいずれも実験とよく一致しており，
+船体表面の圧力を高い精度で計算できていると言える。
+
+\begin{figure}[!htbp]
+  \centering
+  \cpmap{figures/ch6/cp_wigley}{$z/d$}{-1}{0.3}{0.3}{2.6cm}{}{\cite{kajitani1983}}
+  \caption{Wigley 船型の船体表面の圧力係数 $C_p$（$\Fr=0.25$。横から見た図で，縦は 4.8 倍に拡大。
+    上：実験，灰色は値のない範囲。下：計算，白い部分は計算の水面より上。等高線は 0.02 おき，$\pm0.3$ より外は同じ色）}\label{fig:wigley-cp}
+\end{figure}
+
+% ---------------------------------------------------------------------
 \section{まとめ}\label{sec:wigley-summary}
 \begin{itemize}
-  \item Wigley 船型は，船体表面が\cref{eq:wigley}の1本の式で表される数式船型であり，$C_B=4/9$ は式の積分から厳密に求まる。
+  \item Wigley 船型は，船体表面が\cref{eq:wigley}の1本の式で表される数式船型である。
   \item 6 種のフルード数の全抵抗は，実験との差の絶対値の平均 1.1\%（最大 2.4\%）で推定できた。
   \item 造波抵抗 $C_W$ のフルード数による山と谷を，実験どおりに捉えた。
   \item 船首の波の山は $\Fr\le0.316$ で実験の 9 割以上を再現したが，フルード数が大きいほど低めに出る。
