@@ -5,9 +5,11 @@
 
 本章では，非圧縮性流れの古典的な解法である MAC（Marker and Cell）法を用いて，
 二次元平行平板間の流れ（ポアズイユ流れ）を計算し，解析解と比較する。
+後半では，曲がった格子で計算するための一般曲線座標への座標変換を説明し，
+曲げた格子のポアズイユ流れと傾いたキャビティ流れで，曲がった格子での精度を確かめる。
 用いるコードは，\cref{ch:fs} で解説する三次元ソルバの原型にあたる二次元のコードであり，
 \begin{itemize}
-  \item 等間隔直交格子上の有限差分法（中心差分），
+  \item 格子点の座標を与えた構造格子の上の有限差分法（中心差分），
   \item 速度と圧力を同じ格子点に置くコロケート配置，
   \item 運動方程式の陰的な時間進行と，圧力のポアソン方程式
 \end{itemize}
@@ -106,8 +108,10 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
 \end{equation}
 で近似する。\cref{eq:mac-laplacian} は通常の5点差分である。
 以下に示すコードの抜粋では，格子点の座標から求めた係数（\texttt{xe}, \texttt{yn}, \texttt{alpha}, \texttt{ganma}, \texttt{ya} など）が
-差分式にかかっているが，等間隔直交格子ではこれらは格子間隔だけで決まる定数となり，
+差分式にかかっている。これは曲がった格子でも計算できるように，一般曲線座標の形（\cref{sec:mac-curv}）で書かれているためである。
+等間隔直交格子ではこれらは格子間隔だけで決まる定数となり，
 差分式は \cref{eq:mac-fd1,eq:mac-laplacian} に一致する（\texttt{beta} は 0 である）。
+\cref{sec:mac-curv}までは等間隔直交格子で説明する。
 
 
 % ---------------------------------------------------------------------
@@ -338,7 +342,7 @@ $v$ の式では $y$ 方向のペクレ数による切り替え $a_y$ を用い�
   p_{i,j} \leftarrow p_{i,j} + a_{cp}\qty(p^{\mathrm{GS}}_{i,j} - p_{i,j})
 \end{equation}
 $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_{cp} = 1.0$（Gauss--Seidel 法）とした。
-掃引は $i,j$ の増える向きに行い，これを $m_2$ 回繰り返す。
+反復1回では，運動方程式と同じく $i,j$ の増える向きと減る向きに1回ずつ掃引し，これを $m_2$ 回繰り返す。
 各掃引の前に，境界の値を入れ直す（\cref{sec:mac-bc}）。
 
 \placecode[firstnumber=342]{fortran}{ch2/mac_pressure_gs.f}{Gauss--Seidel 反復（\texttt{pressure}）}{lst:mac-gs}
@@ -458,6 +462,7 @@ $i=1$ の点に $u_{1,j}=U_{\mathrm{in}}$，$v_{1,j}=0$ を与える。$U_{\math
 \begin{equation}
   p_{i,1} = p_{i,2},\qquad p_{i,j_{\max}} = p_{i,j_{\max}-1},\qquad p_{1,j} = p_{2,j}
 \end{equation}
+これは格子線が壁に垂直な場合の式である。格子線が壁に対して傾いている場合の与え方は\cref{sec:mac-wallp}で述べる。
 流出では $p_{i_{\max},j} = 0$ とする（ディリクレ条件）。
 ポアソン方程式は圧力の差（勾配）しか決めないので，すべての境界をノイマン条件にすると圧力に定数の不定性が残る。
 流出で値を決めることで，圧力の基準が定まる。
@@ -627,3 +632,505 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
 2次精度の振る舞いを示す。
 発達した区間で流れが解析解どおりの放物線となり，圧力勾配と壁の摩擦がその流量に見合った値になっていることから，
 運動方程式と圧力方程式の離散化は正しく働いているといえる。
+
+% ---------------------------------------------------------------------
+\section{一般曲線座標への座標変換}\label{sec:mac-curv}
+ここまでは等間隔の直交格子で考えた。
+船体のような曲がった物体のまわりの流れを計算するには，格子線を物体の表面に沿わせた曲がった格子を使う。
+曲がった格子の上では，\cref{eq:mac-fd1,eq:mac-laplacian} の差分をそのまま使うことはできない。
+そこで，格子の番号 $i,j$ をそのまま座標 $\xi,\eta$ とみなした空間（計算空間）を考える（\cref{fig:mac-curv-map}）。
+計算空間では，格子は間隔1の正方格子になるので，差分は等間隔直交格子と同じ形で書ける。
+物理空間の微分を計算空間の微分に書き換えるときに掛かる係数を\textbf{計量}（メトリック）という。
+本章のコードはこの形で書かれており，等間隔直交格子はその特別な場合である。
+\cref{ch:fs} の三次元のソルバも同じ考え方による（\cref{sec:curvilinear}）。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=0.85]
+    % physical space
+    \begin{scope}
+      \foreach \j in {0,...,4}{
+        \draw[gray] plot[domain=0:5,samples=41,smooth,variable=\t]
+          ({\t+0.25*\j},{0.8*\j+0.35*sin(36*\t)*(1-\j/5)});}
+      \foreach \i in {0,...,5}{
+        \draw[gray] plot[domain=0:4,samples=21,smooth,variable=\t]
+          ({\i+0.25*\t},{0.8*\t+0.35*sin(36*\i)*(1-\t/5)});}
+      \draw[very thick] plot[domain=0:5,samples=41,smooth,variable=\t] ({\t},{0.35*sin(36*\t)});
+      \fill (2.5,{1.6+0.35*sin(72)*0.6}) circle (2pt);
+      \node[above right,font=\scriptsize] at (2.5,{1.6+0.35*sin(72)*0.6}) {$(x_{i,j},y_{i,j})$};
+      \draw[->] (-0.6,-0.5)--(0.4,-0.5) node[right,font=\scriptsize]{$x$};
+      \draw[->] (-0.6,-0.5)--(-0.6,0.5) node[above,font=\scriptsize]{$y$};
+      \node[font=\small] at (3,4) {物理空間};
+      \node[font=\scriptsize] at (2.7,-0.45) {壁（$j=1$）};
+    \end{scope}
+    % computational space
+    \begin{scope}[shift={(8.2,0)}]
+      \draw[gray] (0,0) grid (5,4);
+      \draw[very thick] (0,0)--(5,0);
+      \fill (2,2) circle (2pt);
+      \node[above right,font=\scriptsize] at (2,2) {$(i,j)$};
+      \draw[->] (0,-0.5)--(1,-0.5) node[right,font=\scriptsize]{$\xi$（$i$）};
+      \draw[->] (-0.5,0)--(-0.5,1) node[above,font=\scriptsize]{$\eta$（$j$）};
+      \node[font=\small] at (2.5,4.4) {計算空間（間隔1）};
+    \end{scope}
+    \draw[<->,thick] (6.4,2)--node[above,font=\scriptsize,align=center]{$x(\xi,\eta)$\\$y(\xi,\eta)$}(7.8,2);
+  \end{tikzpicture}
+  \caption{物理空間の曲がった格子と計算空間の正方格子}\label{fig:mac-curv-map}
+\end{figure}
+
+\subsection{座標の微分と計量}
+物理空間の座標 $x,y$ は，格子点ごとに $x_{i,j}$，$y_{i,j}$ として与えられている。
+これを計算空間の座標で微分したもの（$x_\xi = \partial x/\partial\xi$ など）を，中心差分で求める（括弧内はコードの変数名）。
+\begin{equation}
+\begin{aligned}
+  x_\xi &= \frac{x_{i+1,j}-x_{i-1,j}}{2}\ (\texttt{xe}), &
+  x_\eta &= \frac{x_{i,j+1}-x_{i,j-1}}{2}\ (\texttt{xn}), \\
+  y_\xi &= \frac{y_{i+1,j}-y_{i-1,j}}{2}\ (\texttt{ye}), &
+  y_\eta &= \frac{y_{i,j+1}-y_{i,j-1}}{2}\ (\texttt{yn})
+\end{aligned}
+\label{eq:mac-xxi}
+\end{equation}
+
+関数 $f$ を $\xi$ で微分すると，$f$ は $x,y$ を通して $\xi$ に依存するので，連鎖律により
+\begin{equation}
+  f_\xi = x_\xi f_x + y_\xi f_y,\qquad
+  f_\eta = x_\eta f_x + y_\eta f_y
+  \label{eq:mac-chain-inv}
+\end{equation}
+となる（$\eta$ についても同様）。これを $f_x$，$f_y$ についての連立方程式として解く。
+第1式に $y_\eta$，第2式に $y_\xi$ を掛けて引くと $f_y$ が消え，
+\begin{equation}
+  y_\eta f_\xi - y_\xi f_\eta = \qty(x_\xi y_\eta - x_\eta y_\xi) f_x
+\end{equation}
+となる。第1式に $x_\eta$，第2式に $x_\xi$ を掛けて引くと，同じく
+$x_\eta f_\xi - x_\xi f_\eta = -\qty(x_\xi y_\eta - x_\eta y_\xi) f_y$ である。
+したがって
+\begin{equation}
+  f_x = \frac{y_\eta f_\xi - y_\xi f_\eta}{J},\qquad
+  f_y = \frac{-x_\eta f_\xi + x_\xi f_\eta}{J},\qquad
+  J = x_\xi y_\eta - x_\eta y_\xi
+  \label{eq:mac-chain}
+\end{equation}
+を得る。$J$ は，格子線の向きのベクトル $(x_\xi,y_\xi)$ と $(x_\eta,y_\eta)$ がつくる平行四辺形の面積，
+すなわち物理空間での格子1つ分の面積である。コードでは逆数 $1/J$ を \texttt{ya} としている。
+
+一方，$f$ を $x$ で微分すると，$f$ は $\xi,\eta$ を通して $x$ に依存するので
+$f_x = \xi_x f_\xi + \eta_x f_\eta$，$f_y = \xi_y f_\xi + \eta_y f_\eta$ と書ける。
+これと \cref{eq:mac-chain} の $f_\xi$，$f_\eta$ の係数を比べると，計量は
+\begin{equation}
+  \xi_x = \frac{y_\eta}{J},\qquad
+  \eta_x = -\frac{y_\xi}{J},\qquad
+  \xi_y = -\frac{x_\eta}{J},\qquad
+  \eta_y = \frac{x_\xi}{J}
+  \label{eq:mac-metric}
+\end{equation}
+である。
+
+等間隔直交格子では $x_\xi=\Dx$，$y_\eta=\Dy$，$x_\eta=y_\xi=0$ なので $J=\Dx\Dy$，$\xi_x=1/\Dx$ となり，
+$f_x = (f_{i+1,j}-f_{i-1,j})/(2\Dx)$ は \cref{eq:mac-fd1} に一致する。
+ポアソン方程式の右辺（\cref{lst:mac-rhs}）の \texttt{ux=ya*(yn*ue-ye*un)} は，\cref{eq:mac-chain} の $f_x$ をそのまま書いたものである（\texttt{ue}，\texttt{un} は $u_\xi$，$u_\eta$ の中心差分）。
+
+\subsection{ラプラシアン}
+$f_x = \xi_x f_\xi + \eta_x f_\eta$ をもう一度 $x$ で微分する。
+右辺は「計量 × 微分」の積の和なので，積の微分を使い，$f_\xi$，$f_\eta$ にもう一度連鎖律を使うと
+\begin{align}
+  \pdv[2]{f}{x}
+  &= \xi_x\qty(\xi_x f_{\xi\xi} + \eta_x f_{\xi\eta}) + \xi_{xx}f_\xi
+   + \eta_x\qty(\xi_x f_{\eta\xi} + \eta_x f_{\eta\eta}) + \eta_{xx}f_\eta \notag\\
+  &= \xi_x^2 f_{\xi\xi} + 2\xi_x\eta_x f_{\xi\eta} + \eta_x^2 f_{\eta\eta} + \xi_{xx}f_\xi + \eta_{xx}f_\eta
+\end{align}
+となる（$\xi_{xx}=\partial\xi_x/\partial x$ など，$f_{\eta\xi}=f_{\xi\eta}$）。
+$y$ でも同じ計算をして（$\xi_x\to\xi_y$，$\eta_x\to\eta_y$）2つを足すと
+\begin{equation}
+  \pdv[2]{f}{x}+\pdv[2]{f}{y}
+  = \alpha_1 f_{\xi\xi} + 2\beta_1 f_{\xi\eta} + \alpha_2 f_{\eta\eta} + \gamma_1 f_\xi + \gamma_2 f_\eta
+  \label{eq:mac-lap-curv}
+\end{equation}
+を得る。係数は，\cref{eq:mac-metric} を使って座標の微分で書くと
+\begin{equation}
+\begin{aligned}
+  \alpha_1 &= \xi_x^2+\xi_y^2 = \frac{x_\eta^2+y_\eta^2}{J^2}, &
+  \alpha_2 &= \eta_x^2+\eta_y^2 = \frac{x_\xi^2+y_\xi^2}{J^2}, \\
+  \beta_1 &= \xi_x\eta_x+\xi_y\eta_y = -\frac{x_\xi x_\eta+y_\xi y_\eta}{J^2}, &
+  \gamma_1 &= \xi_{xx}+\xi_{yy},\quad \gamma_2 = \eta_{xx}+\eta_{yy}
+\end{aligned}
+\label{eq:mac-abg}
+\end{equation}
+である（\cref{eq:fs-abg} の二次元版）。
+コードの \texttt{alpha}，\texttt{beta}，\texttt{ganma} は分子の $x_\eta^2+y_\eta^2$，$x_\xi x_\eta+y_\xi y_\eta$，$x_\xi^2+y_\xi^2$ で，
+これに $1/J^2$（\texttt{ya**2}）を掛けて使う。
+
+$\alpha$ は格子の各方向の細かさ，$\beta_1$ は格子線の非直交性，$\gamma$ は格子幅の変化を表す。
+$\beta_1$ の分子 $x_\xi x_\eta+y_\xi y_\eta$ は2本の格子線の向きのベクトルの内積なので，格子線が直交していれば $\beta_1=0$ である。
+
+$\gamma_1$，$\gamma_2$ は，計量をもう一度微分しなくても次のように求められる。
+\cref{eq:mac-lap-curv} は任意の $f$ で成り立つので，$f=x$ とおく。
+$x$ の $x$ での2階微分も $y$ での2階微分も 0 なので左辺は 0 であり，
+\begin{equation}
+  0 = \underbrace{\alpha_1 x_{\xi\xi} + 2\beta_1 x_{\xi\eta} + \alpha_2 x_{\eta\eta}}_{P} + \gamma_1 x_\xi + \gamma_2 x_\eta
+\end{equation}
+となる。$f=y$ とおけば，同じく $0 = Q + \gamma_1 y_\xi + \gamma_2 y_\eta$（$Q$ は $P$ の $x$ を $y$ に置き換えたもの）である。
+この2式を $\gamma_1$，$\gamma_2$ について解くと（\cref{eq:mac-chain} と同じ手順）
+\begin{equation}
+  \gamma_1 = \frac{Q x_\eta - P y_\eta}{J},\qquad
+  \gamma_2 = \frac{P y_\xi - Q x_\xi}{J}
+  \label{eq:mac-gamma}
+\end{equation}
+となる。$x_{\xi\xi}$ などは座標の2階差分
+\begin{gather}
+  x_{\xi\xi} = x_{i+1,j}-2x_{i,j}+x_{i-1,j}\ (\texttt{xee}),\notag\\
+  x_{\xi\eta} = \frac{x_{i+1,j+1}-x_{i+1,j-1}-x_{i-1,j+1}+x_{i-1,j-1}}{4}\ (\texttt{xen})
+\end{gather}
+などで求める（$x_{\eta\eta}$ は \texttt{xnn}，$y$ も同様）。
+等間隔の格子では座標の2階差分がすべて 0 なので，$\gamma_1=\gamma_2=0$ である。
+
+\subsection{差分式}
+\cref{eq:mac-lap-curv} に計算空間の中心差分（間隔1）を入れる。
+\begin{equation}
+\begin{gathered}
+  f_{\xi\xi} \approx 2\qty(f_{\xi+} - f_{i,j}),\quad
+  f_{\eta\eta} \approx 2\qty(f_{\eta+} - f_{i,j}),\\
+  f_{\xi+} = \frac{f_{i+1,j}+f_{i-1,j}}{2},\quad
+  f_{\eta+} = \frac{f_{i,j+1}+f_{i,j-1}}{2},\\
+  f_{\xi\eta} \approx \frac{f_{i+1,j+1}-f_{i+1,j-1}-f_{i-1,j+1}+f_{i-1,j-1}}{4},\\
+  f_{\xi} \approx \frac{f_{i+1,j}-f_{i-1,j}}{2},\quad
+  f_{\eta} \approx \frac{f_{i,j+1}-f_{i,j-1}}{2}
+\end{gathered}
+\end{equation}
+とすると，圧力のラプラシアンは
+\begin{equation}
+  \laplacian p \approx
+  \underbrace{-2\qty(\alpha_1+\alpha_2)}_{a_P\ (\texttt{c2})}p_{i,j}
+  + \underbrace{2\qty(\alpha_1 p_{\xi+} + \beta_1 p_{\xi\eta} + \alpha_2 p_{\eta+}) + \gamma_1 p_\xi + \gamma_2 p_\eta}_{\Sigma\ (\texttt{s2})}
+  \label{eq:mac-lap-discrete}
+\end{equation}
+となる。等間隔直交格子では $\alpha_1=1/\Dx^2$，$\alpha_2=1/\Dy^2$，$\beta_1=\gamma_1=\gamma_2=0$ なので，
+\cref{eq:mac-point} に一致する。
+曲がった格子では，$\Sigma$ に斜めの4点（$i\pm1,j\pm1$）の値と，1階微分の項が加わる。
+緩和付き Gauss--Seidel 法の手順（$p^{\mathrm{GS}}_{i,j}=(r_{i,j}-\Sigma)/a_P$）は変わらない。
+運動方程式の粘性項のラプラシアン（$A_2$，$B_2^u$，$B_2^v$）も同じ形になる。
+
+\subsection{壁での圧力の条件}\label{sec:mac-wallp}
+\cref{sec:mac-bc} では，壁での $\partial p/\partial n = 0$ を「1つ内側の値を写す」（$p_{i,1}=p_{i,2}$）で与えた。
+これは $j$ の格子線に沿った微分 $\partial p/\partial\eta$ を 0 にすることであり，
+格子線が壁に垂直なときにだけ $\partial p/\partial n=0$ と同じになる。
+格子線が壁に対して傾いているときは，壁に垂直な向きの勾配を正しく 0 にする式が必要になる。
+
+壁が $\eta$ 一定の線（$j=1$）であるとする。$\eta$ 一定の線に垂直な向きは $\eta$ の勾配 $(\eta_x,\eta_y)$ の向きなので，
+\begin{equation}
+  \pdv{p}{n} \propto \eta_x p_x + \eta_y p_y
+  = \qty(\xi_x\eta_x+\xi_y\eta_y)p_\xi + \qty(\eta_x^2+\eta_y^2)p_\eta
+  = \beta_1 p_\xi + \alpha_2 p_\eta
+\end{equation}
+である（$p_x=\xi_x p_\xi+\eta_x p_\eta$，$p_y=\xi_y p_\xi+\eta_y p_\eta$ を代入した）。
+これを 0 とおき，\cref{eq:mac-abg} を使うと
+\begin{equation}
+  p_\eta = -\frac{\beta_1}{\alpha_2}p_\xi = s\,p_\xi,\qquad
+  s = \frac{x_\xi x_\eta + y_\xi y_\eta}{x_\xi^2+y_\xi^2}
+  \label{eq:mac-wallp}
+\end{equation}
+となる。$s$ は，壁の点 $(i,1)$ から内側の点 $(i,2)$ へ向かう格子線が，壁に沿って何格子分ずれているかを表す
+（ベクトル $(x_\eta,y_\eta)$ の壁の向き $(x_\xi,y_\xi)$ への射影を，格子1つ分の長さで割ったもの）。
+\cref{fig:mac-wallp} のように，点 $(i,2)$ から壁に下ろした垂線の足 F は，壁の上で $i+s$ の位置にある。
+$\partial p/\partial n=0$ は F の圧力が $p_{i,2}$ に等しいことであり，壁の点 $i$ の圧力は F から壁に沿って $s$ だけ戻った値である。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=1.1]
+    \fill[pattern=north east lines] (-0.6,-0.3) rectangle (6.2,0);
+    \draw[very thick] (-0.6,0)--(6.2,0);
+    \foreach \i/\l in {1/$i-1$,3/$i$,5/$i+1$}{
+      \fill (\i,0) rectangle ++(0.08,0.08);
+      \node[below,font=\scriptsize] at (\i,-0.3) {\l};
+      \draw[gray] (\i,0)--++(1.2,1.6);
+      \node[circle,draw,fill=white,inner sep=1.6pt] at ({\i+1.2},1.6) {};}
+    \draw[gray] (2.2,1.6)--(6.2,1.6);
+    \node[above,font=\scriptsize] at (4.2,1.75) {$(i,2)$};
+    \draw[dashed,red,thick] (4.2,1.6)--(4.2,0);
+    \fill[red] (4.2,0) circle (1.6pt);
+    \node[below,font=\scriptsize,red] at (4.2,-0.62) {F（$i+s$）};
+    \draw[->,red,thick] (4.6,0.2)--(4.6,1.0) node[right,font=\scriptsize]{$n$};
+    \draw[decorate,decoration={brace,amplitude=4pt},thick] (3,0.12)--(4.2,0.12);
+    \node[font=\scriptsize] at (3.6,0.45) {$s$};
+    \node[font=\scriptsize,gray] at (2.75,0.9) {$\eta$};
+    \node[right,font=\scriptsize,align=left] at (6.3,1.0) {$p_{\mathrm F} = p_{i,2}$（$\partial p/\partial n=0$）\\ $p_{i,1} = p_{\mathrm F} - s\,p_\xi$};
+  \end{tikzpicture}
+  \caption{格子線が壁に垂直でないときの壁での圧力の条件（■：壁の点，○：内側の点）}\label{fig:mac-wallp}
+\end{figure}
+
+差分では，$x_\xi$，$y_\xi$ を壁の上の中心差分，$x_\eta$，$y_\eta$ を壁から内側への片側差分，
+$p_\xi$ を内側の点の中心差分として
+\begin{gather}
+  p_{i,1} = p_{i,2} - s_i\,\frac{p_{i+1,2}-p_{i-1,2}}{2},\label{eq:mac-wallp-fd}\\
+  s_i = \frac{x_\xi\qty(x_{i,2}-x_{i,1}) + y_\xi\qty(y_{i,2}-y_{i,1})}{x_\xi^2+y_\xi^2},\qquad
+  x_\xi = \frac{x_{i+1,1}-x_{i-1,1}}{2}\notag
+\end{gather}
+と与える（$y_\xi$ も同様）。格子線が壁に垂直なら $s_i=0$ で，$p_{i,1}=p_{i,2}$ に戻る。
+上の壁 $j=j_{\max}$ でも，$\xi$ 一定の境界（$i=1$ など）でも，$\xi$ と $\eta$ の役割を入れ替えて同じ形で与える。
+角の点は両隣の境界の点の平均とする。
+次節では，この条件と「1つ内側の値を写す」条件を，曲がった格子の上で比べる。
+
+% ---------------------------------------------------------------------
+\section{曲がった格子での精度の確認}\label{sec:mac-skew}
+曲がった格子の上での計算の精度を，次の2つの流れで確かめる。いずれも $\Rey=100$ である。
+\begin{description}
+  \item[曲げた格子のポアズイユ流れ] 流れは\cref{sec:mac-result}と同じで，格子だけを正弦波で曲げる。
+    解析解との差の変化は，すべて格子を曲げたことによる誤差である。
+  \item[傾いたキャビティ流れ] 平行四辺形の容器の中の流れで，格子線が壁に対して斜めに交わる。
+    Demirdžić ら\cite{demirdzic1992}が直交しない格子のための基準問題として提案し，
+    Erturk と Dursun\cite{erturk2007}が $513\times513$ の細かい格子で解いて表にしている。
+\end{description}
+
+\subsection{曲げた格子のポアズイユ流れ}
+\paragraph{格子}
+\cref{sec:mac-condition}の等間隔の格子（$101\times21$，$\Dx=0.2$，$\Dy=0.05$）の座標を $\xi,\eta$ とし，内部の点を次の2通りにずらす。
+$k=2\pi/(8\Dx)$，$m=2\pi/(8\Dy)$（1波長が8格子），$A_x=a\Dx$，$A_y=a\Dy$ で，$a$ は格子1つに対するずらしの大きさである。
+壁・流入・流出では $\sin$ が 0 になるので，境界の点は動かない。
+\begin{description}
+  \item[直交・不等間隔] $x=\xi+A_x\sin k\xi$，$y=\eta+A_y\sin m\eta$。
+    格子線は直交したまま，間隔だけが変わる（隣との間隔の比は $a=0.4$ で最大 1.26）。
+  \item[斜交] $x=\xi+A_x\sin k\xi\,\sin m\eta$，$y=\eta+A_y\sin k\xi\,\sin m\eta$。
+    格子線の交わる角が 90° から最大 17°（$a=0.1$）～58°（$a=0.4$）ずれる。
+    ずれが最大になるのは壁の上である。格子の縦横比が4なので，$x$ 方向のずらしによって壁の近くの格子線が大きく傾く。
+\end{description}
+$a=0.3$ の格子の一部を\cref{fig:mac-skew-grid}に示す。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1.85cm,y=1.85cm]
+    \begin{scope}
+      \foreach \j in {0,...,20}{
+        \pgfmathsetmacro{\yy}{0.05*\j+0.015*sin(45*\j)}
+        \draw[gray!80,very thin] (0,\yy)--(6,\yy);}
+      \foreach \i in {35,...,65}{
+        \pgfmathsetmacro{\xx}{0.2*\i+0.06*sin(45*\i)-7}
+        \draw[gray!80,very thin] (\xx,0)--(\xx,1);}
+      \draw[thick] (0,0)--(6,0) (0,1)--(6,1);
+      \node[above,font=\small] at (3,1.02) {(a) 直交・不等間隔（$a=0.3$）};
+    \end{scope}
+    \begin{scope}[shift={(0,-1.55)}]
+      \foreach \j in {0,...,20}{
+        \pgfmathsetmacro{\ee}{0.05*\j}
+        \draw[gray!80,very thin] plot[domain=7:13,samples=161,variable=\t]
+          ({\t+0.06*sin(225*\t)*sin(900*\ee)-7},{\ee+0.015*sin(225*\t)*sin(900*\ee)});}
+      \foreach \i in {35,...,65}{
+        \pgfmathsetmacro{\xx}{0.2*\i}
+        \draw[gray!80,very thin] plot[domain=0:1,samples=81,variable=\t]
+          ({\xx+0.06*sin(225*\xx)*sin(900*\t)-7},{\t+0.015*sin(225*\xx)*sin(900*\t)});}
+      \draw[thick] (0,0)--(6,0) (0,1)--(6,1);
+      \node[above,font=\small] at (3,1.02) {(b) 斜交（$a=0.3$）};
+      \foreach \x in {7,9,11,13} \node[below,font=\scriptsize] at (\x-7,0) {$x=\x$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{曲げた格子（$101\times21$ の $x=7$～13 の部分，縦横の縮尺は同じ）。上下の線は壁}\label{fig:mac-skew-grid}
+\end{figure}
+
+\paragraph{結果}
+発達した区間 $x=10$～18 の内部の全部の点で，流量 $q$ でそろえた解析解（\cref{eq:poiseuille}）と比べた。
+圧力は $p=c_0+c_1x+c_2y$ を最小二乗で当てはめて $c_1$ を $dp/dx$ とし，
+当てはめからのずれの rms を「平面からのずれ」とした（幅1の圧力降下 $12q/\Rey$ に対する比）。
+壁の摩擦は，下の壁の上の2点の実際の $y$ を使った2次式の勾配から求めた。
+壁での圧力の条件は，直交・不等間隔の格子では2つの条件が一致する。
+斜交の格子では，$\partial p/\partial\eta=0$（1つ内側の値を写す）と $\partial p/\partial n=0$（\cref{eq:mac-wallp-fd}）の両方で計算した。
+結果を\cref{tab:mac-skew-pois}，\cref{fig:mac-skew-pois}に示す。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{曲げた格子のポアズイユ流れ（$\Rey=100$，$x=10$～18）。速度の誤差は中心の速度 $1.5q$ に対する比}\label{tab:mac-skew-pois}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcccccccc}\toprule
+    格子 & 最大の & 隣の間隔 & $u$ の誤差 & $u$ の誤差 & $v$ & $dp/dx$ & 圧力の平面 & 壁の摩擦 \\
+         & 斜交 & の比 & rms & 最大 & rms & の誤差 & からのずれ & の誤差 \\\midrule
+    \multicolumn{9}{l}{$101\times21$} \\
+    等間隔 & 0° & 1.00 & 0.19\% & 0.25\% & 0.000\% & $+0.12\%$ & 0.0004 & $+0.24\%$ \\
+    \multicolumn{9}{l}{\quad 直交・不等間隔} \\
+    \quad$a=0.1$ & 0° & 1.06 & 0.19\% & 0.26\% & 0.001\% & $+0.07\%$ & 0.0005 & $+0.25\%$ \\
+    \quad$a=0.2$ & 0° & 1.12 & 0.19\% & 0.27\% & 0.001\% & $-0.06\%$ & 0.0008 & $+0.26\%$ \\
+    \quad$a=0.3$ & 0° & 1.19 & 0.20\% & 0.28\% & 0.001\% & $-0.26\%$ & 0.0011 & $+0.29\%$ \\
+    \quad$a=0.4$ & 0° & 1.26 & 0.21\% & 0.30\% & 0.002\% & $-0.48\%$ & 0.0014 & $+0.32\%$ \\\addlinespace
+    \multicolumn{9}{l}{\quad 斜交，壁で $\partial p/\partial\eta=0$（1つ内側の値を写す）} \\
+    \quad$a=0.1$ & 17° & 1.07 & 0.23\% & 0.45\% & 0.071\% & $+0.46\%$ & 0.0098 & $+0.27\%$ \\
+    \quad$a=0.2$ & 33° & 1.18 & 0.32\% & 0.77\% & 0.144\% & $+1.08\%$ & 0.0200 & $+0.35\%$ \\
+    \quad$a=0.3$ & 47° & 1.29 & 0.44\% & 1.16\% & 0.220\% & $+2.42\%$ & 0.0311 & $+0.55\%$ \\
+    \quad$a=0.4$ & 58° & 1.41 & 0.59\% & 1.58\% & 0.299\% & $+4.75\%$ & 0.0433 & $+0.80\%$ \\\addlinespace
+    \multicolumn{9}{l}{\quad 斜交，壁で $\partial p/\partial n=0$（\cref{eq:mac-wallp-fd}）} \\
+    \quad$a=0.1$ & 17° & 1.07 & 0.22\% & 0.43\% & 0.066\% & $+0.39\%$ & 0.0085 & $+0.23\%$ \\
+    \quad$a=0.2$ & 33° & 1.18 & 0.31\% & 0.66\% & 0.133\% & $+0.86\%$ & 0.0171 & $+0.20\%$ \\
+    \quad$a=0.3$ & 47° & 1.29 & 0.41\% & 0.92\% & 0.199\% & $+1.58\%$ & 0.0261 & $+0.17\%$ \\
+    \quad$a=0.4$ & 58° & 1.41 & 0.52\% & 1.21\% & 0.266\% & $+2.58\%$ & 0.0357 & $+0.14\%$ \\\midrule
+    \multicolumn{9}{l}{$161\times41$（$a=0.3$，ずらしの大きさは格子1つに対して同じ）} \\
+    等間隔 & 0° & 1.00 & 0.05\% & 0.06\% & 0.000\% & $+0.35\%$ & 0.0001 & $+0.09\%$ \\
+    直交・不等間隔 & 0° & 1.19 & 0.05\% & 0.07\% & 0.001\% & $-0.18\%$ & 0.0005 & $+0.08\%$ \\
+    斜交，$\partial p/\partial\eta=0$ & 53° & 1.37 & 0.12\% & 0.37\% & 0.049\% & $+0.38\%$ & 0.0076 & $-0.07\%$ \\
+    斜交，$\partial p/\partial n=0$ & 53° & 1.37 & 0.12\% & 0.34\% & 0.035\% & $+0.32\%$ & 0.0053 & $+0.08\%$ \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 1,horizontal sep=16mm},
+        width=0.47\linewidth,height=5.2cm,xmin=0,xmax=0.4,xlabel={ずらし $a$},
+        xtick={0,0.1,0.2,0.3,0.4},
+        legend style={font=\scriptsize},ticklabel style={font=\scriptsize},
+        xticklabel style={/pgf/number format/fixed}]
+      \nextgroupplot[ylabel={$dp/dx$ の誤差 [\%]},ymin=-1,ymax=5,
+          legend to name=skewleg,legend columns=3]
+        \plotdata[thick,mark=*,mark size=1.3pt,blue]{ch2/curv_poiseuille.csv}{a}{dpdx_skew_eta}{斜交，$\partial p/\partial\eta=0$}
+        \plotdata[thick,mark=square*,mark size=1.3pt,orange!90!black]{ch2/curv_poiseuille.csv}{a}{dpdx_skew_n}{斜交，$\partial p/\partial n=0$}
+        \plotdata[thick,dashed,mark=o,mark size=1.3pt,violet]{ch2/curv_poiseuille.csv}{a}{dpdx_orth}{直交・不等間隔}
+      \nextgroupplot[ylabel={圧力の平面からのずれ},ymin=0,ymax=0.05,
+          yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2}]
+        \addplot[thick,mark=*,mark size=1.3pt,blue] table[col sep=comma,comment chars={\#},x=a,y=pdev_skew_eta]{data/ch2/curv_poiseuille.csv};
+        \addplot[thick,mark=square*,mark size=1.3pt,orange!90!black] table[col sep=comma,comment chars={\#},x=a,y=pdev_skew_n]{data/ch2/curv_poiseuille.csv};
+        \addplot[thick,dashed,mark=o,mark size=1.3pt,violet] table[col sep=comma,comment chars={\#},x=a,y=pdev_orth]{data/ch2/curv_poiseuille.csv};
+    \end{groupplot}
+  \end{tikzpicture}\\[1ex]
+  \pgfplotslegendfromname{skewleg}
+  \caption{格子のずらしの大きさと誤差（$101\times21$，$\Rey=100$，$x=10$～18）}\label{fig:mac-skew-pois}
+\end{figure}
+
+\begin{itemize}
+  \item 直交・不等間隔の格子では，$u$，$dp/dx$，壁の摩擦の誤差は等間隔の格子とほとんど変わらない。
+    圧力の平面からのずれは 0.0004 から 0.0014（$a=0.4$）に増えるが，小さい。
+  \item 斜交の格子では，誤差がずらしの大きさにほぼ比例して増える。
+    本来 0 の $v$ が $a=0.4$ で流速の 0.3\%（rms）現れ，$dp/dx$ の誤差は $+4.75\%$ になる。
+  \item 壁で $\partial p/\partial n=0$ を与えると，斜交の格子の誤差は減る（$a=0.3$ で $dp/dx$ の誤差 $+2.42\%\to+1.58\%$，$u$ の最大の誤差 $1.16\%\to0.92\%$）。
+    $\partial p/\partial\eta=0$ では，圧力の誤差が壁の近くで中央の約 3.5 倍あった。
+    格子線に沿って値を写すことで，壁の圧力が格子線の傾きの分だけずれるためである。
+  \item $\partial p/\partial n=0$ としても，斜交に比例する誤差は残る（$a=0.4$ で $v$ の rms 0.27\%）。
+    壁の条件の法線方向の片側差分が1次精度であることや，内部の交差微分 $f_{\xi\eta}$ の離散化が原因として考えられる。
+  \item 格子を細かくすると（$161\times41$，同じ $a$），斜交の格子の $u$ の誤差は約 $1/3.6$ になる。
+    等間隔の格子の減り方（約 $1/4$）と同じ程度であり，斜交の格子でも解は格子とともに収束する。
+\end{itemize}
+
+\subsection{傾いたキャビティ流れ}
+\paragraph{問題}
+辺の長さ1の平行四辺形の容器を考える（\cref{fig:mac-cavity-grid}）。
+下の壁は $y=0$，$0\le x\le1$ で，側壁は $x$ 軸から角 $\alpha$ だけ傾いている。
+上の壁（ふた）が $x$ の正の向きに速さ1で動き，ほかの3辺は止まった壁である。
+$\Rey = UL/\nu = 100$（$U$ はふたの速さ，$L$ は辺の長さ）とし，$\alpha=90^\circ$（正方形），45°，30° を計算した。
+格子は $x=\xi+\eta\cos\alpha$，$y=\eta\sin\alpha$（$\xi,\eta$ は $0$～$1$ を等分）で，$65\times65$ と $129\times129$ である。
+すべての格子が同じ形の平行四辺形なので，座標の2階差分は 0（$\gamma_1=\gamma_2=0$）であり，斜交の項（$\beta_1$）と壁の条件だけが効く。
+格子のペクレ数は2未満なので，対流項は中心差分のままである。
+
+ふたは境界の値 $u=1$，$v=0$ として与え，ふたの両端の角の点は止まった壁とした。
+圧力は4辺とも壁に垂直な向きの勾配を 0 とし，基準として1点の値を固定した。
+
+比べる量は，ふたと下の壁の中点を結ぶ線 A--B（側壁に平行，$\xi=0.5$）上の $u$，
+左右の側壁の中点を結ぶ線 C--D（水平，$\eta=0.5$）上の $v$，流れ関数の最小値（主渦の強さ）とその位置である。
+参照解は Erturk と Dursun\cite{erturk2007}の表（$513\times513$ の格子の32点おき）である。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=2.1cm,y=2.1cm,>={Stealth}]
+    \foreach \al/\sx in {90/0,45/1.35,30/3.35}{
+      \begin{scope}[shift={(\sx,0)}]
+        \pgfmathsetmacro{\ca}{cos(\al)} \pgfmathsetmacro{\sa}{sin(\al)}
+        \foreach \k in {0,...,16}{
+          \draw[gray!80,very thin] (\k/16,0)--({\k/16+\ca},\sa);
+          \draw[gray!80,very thin] ({\k/16*\ca},{\k/16*\sa})--({\k/16*\ca+1},{\k/16*\sa});}
+        \draw[thick] (\ca,\sa)--(0,0)--(1,0)--({1+\ca},\sa);
+        \draw[very thick,red] (\ca,\sa)--({1+\ca},\sa);
+        \draw[->,red] ({\ca+0.3},{\sa+0.08})--({\ca+0.7},{\sa+0.08});
+        \node[above,font=\small] at ({0.5+\ca/2},{\sa+0.12}) {$\alpha=\al^\circ$};
+      \end{scope}}
+  \end{tikzpicture}
+  \caption{傾いたキャビティ流れの格子（$65\times65$ を4本おきに表示）。赤の辺（ふた）が右へ速さ1で動く}\label{fig:mac-cavity-grid}
+\end{figure}
+
+\paragraph{結果}
+結果を\cref{tab:mac-cavity}に，$129\times129$ の中心線の速度を\cref{fig:mac-cavity-prof}に，流れ関数の等値線を\cref{fig:mac-cavity-psi}に示す。
+流れ関数は，下の壁を 0 として格子線に沿って $u\,dy-v\,dx$ を積み上げて求めた。
+表の「ふたの上の $|\psi|$」は，この積み上げた値がふたの上で 0 に戻らない量であり，格子線ごとの流量の収支の誤差を表す。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{傾いたキャビティ流れ（$\Rey=100$）と参照解\cite{erturk2007}との比較。位置 $(x,y)$ は格子点の値，速度の誤差はふたの速さ1に対する値}\label{tab:mac-cavity}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcccccc}\toprule
+    格子 & \multicolumn{2}{c}{流れ関数の最小値（主渦）} & 主渦の中心 & $u$ の誤差 & $v$ の誤差 & ふたの上 \\
+    \cmidrule(lr){2-3}
+         & 計算 & 参照解との差 & $(x,y)$ & rms（A--B） & rms（C--D） & の $|\psi|$ \\\midrule
+    \multicolumn{7}{l}{$\alpha=90^\circ$（正方形）：参照解 $\psi_{\min}=-0.1035$，中心 $(0.615,0.736)$} \\
+    $65\times65$   & $-0.0922$ & $-10.9\%$ & $(0.625,0.750)$ & 0.0176 & 0.0166 & 0.0151 \\
+    $129\times129$ & $-0.0982$ & $-5.2\%$  & $(0.617,0.742)$ & 0.0081 & 0.0078 & 0.0079 \\
+    \multicolumn{7}{l}{$\alpha=45^\circ$：参照解 $\psi_{\min}=-0.0702$，中心 $(1.112,0.545)$} \\
+    $65\times65$   & $-0.0622$ & $-11.5\%$ & $(1.120,0.541)$ & 0.0142 & 0.0079 & 0.0145 \\
+    $129\times129$ & $-0.0660$ & $-6.0\%$  & $(1.109,0.547)$ & 0.0072 & 0.0039 & 0.0079 \\
+    \multicolumn{7}{l}{$\alpha=30^\circ$：参照解 $\psi_{\min}=-0.0531$，中心 $(1.168,0.379)$} \\
+    $65\times65$   & $-0.0456$ & $-14.3\%$ & $(1.165,0.375)$ & 0.0221 & 0.0083 & 0.0163 \\
+    $129\times129$ & $-0.0498$ & $-6.3\%$  & $(1.164,0.379)$ & 0.0098 & 0.0038 & 0.0073 \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=2 by 3,horizontal sep=16mm,vertical sep=13mm},
+        width=0.46\linewidth,height=4.6cm,
+        legend style={font=\scriptsize},ticklabel style={font=\scriptsize},
+        label style={font=\scriptsize},title style={font=\small,yshift=-1ex}]
+      \nextgroupplot[title={$\alpha=90^\circ$：線 A--B の $u$},xlabel={$u$},ylabel={A--B 上の位置},xmin=-0.4,xmax=1,ymin=0,ymax=1,
+          legend to name=cavleg,legend columns=2]
+        \plotdata[only marks,mark=square,mark size=1.8pt,black]{ch2/skew90_u_ref.csv}{u}{s}{参照解（Erturk ら，$513\times513$）}
+        \plotdata[thick,blue,mark=*,mark size=1pt]{ch2/skew90_u_calc.csv}{u}{s}{計算（$129\times129$）}
+      \nextgroupplot[title={$\alpha=90^\circ$：線 C--D の $v$},xlabel={C--D 上の位置},ylabel={$v$},xmin=0,xmax=1,ymin=-0.3,ymax=0.2]
+        \addplot[only marks,mark=square,mark size=1.8pt,black] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew90_v_ref.csv};
+        \addplot[thick,blue,mark=*,mark size=1pt] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew90_v_calc.csv};
+      \nextgroupplot[title={$\alpha=45^\circ$：線 A--B の $u$},xlabel={$u$},ylabel={A--B 上の位置},xmin=-0.4,xmax=1,ymin=0,ymax=1]
+        \addplot[only marks,mark=square,mark size=1.8pt,black] table[col sep=comma,comment chars={\#},x=u,y=s]{data/ch2/skew45_u_ref.csv};
+        \addplot[thick,blue,mark=*,mark size=1pt] table[col sep=comma,comment chars={\#},x=u,y=s]{data/ch2/skew45_u_calc.csv};
+      \nextgroupplot[title={$\alpha=45^\circ$：線 C--D の $v$},xlabel={C--D 上の位置},ylabel={$v$},xmin=0,xmax=1,ymin=-0.2,ymax=0.1]
+        \addplot[only marks,mark=square,mark size=1.8pt,black] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew45_v_ref.csv};
+        \addplot[thick,blue,mark=*,mark size=1pt] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew45_v_calc.csv};
+      \nextgroupplot[title={$\alpha=30^\circ$：線 A--B の $u$},xlabel={$u$},ylabel={A--B 上の位置},xmin=-0.4,xmax=1,ymin=0,ymax=1]
+        \addplot[only marks,mark=square,mark size=1.8pt,black] table[col sep=comma,comment chars={\#},x=u,y=s]{data/ch2/skew30_u_ref.csv};
+        \addplot[thick,blue,mark=*,mark size=1pt] table[col sep=comma,comment chars={\#},x=u,y=s]{data/ch2/skew30_u_calc.csv};
+      \nextgroupplot[title={$\alpha=30^\circ$：線 C--D の $v$},xlabel={C--D 上の位置},ylabel={$v$},xmin=0,xmax=1,ymin=-0.15,ymax=0.1]
+        \addplot[only marks,mark=square,mark size=1.8pt,black] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew30_v_ref.csv};
+        \addplot[thick,blue,mark=*,mark size=1pt] table[col sep=comma,comment chars={\#},x=s,y=v]{data/ch2/skew30_v_calc.csv};
+    \end{groupplot}
+  \end{tikzpicture}\\[1ex]
+  \pgfplotslegendfromname{cavleg}
+  \caption{傾いたキャビティ流れの中心線の速度（$\Rey=100$，$129\times129$）。A--B 上の位置は 0 が下の壁，1 がふた，C--D 上の位置は 0 が左の壁}\label{fig:mac-cavity-prof}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[group style={group size=3 by 1,horizontal sep=4mm},
+        x=2.45cm,y=2.45cm,hide axis,ymin=0,ymax=1,title style={font=\small}]
+      \nextgroupplot[xmin=0,xmax=1,title={$\alpha=90^\circ$}]
+        \addplot[blue,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_90_main.dat};
+        \addplot[orange!90!black,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_90_zero.dat};
+        \addplot[black,thick] coordinates {(0,0)(1,0)(1,1)(0,1)(0,0)};
+      \nextgroupplot[xmin=0,xmax=1.7071,title={$\alpha=45^\circ$}]
+        \addplot[blue,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_45_main.dat};
+        \addplot[orange!90!black,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_45_zero.dat};
+        \addplot[black,thick] coordinates {(0,0)(1,0)(1.7071,0.7071)(0.7071,0.7071)(0,0)};
+      \nextgroupplot[xmin=0,xmax=1.8660,title={$\alpha=30^\circ$}]
+        \addplot[blue,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_30_main.dat};
+        \addplot[orange!90!black,thin] table[x=x,y=y,comment chars={\#}]{data/ch2/psi_30_zero.dat};
+        \addplot[black,thick] coordinates {(0,0)(1,0)(1.8660,0.5)(0.8660,0.5)(0,0)};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{傾いたキャビティ流れの流れ関数の等値線（$\Rey=100$，$129\times129$）。青：主渦（最小値の $1/28$～$27/28$ を14本），橙：$\psi=0.001\psi_{\min}$}\label{fig:mac-cavity-psi}
+\end{figure}
+
+\begin{itemize}
+  \item 壁で $\partial p/\partial n=0$ を与えると，45°，30° でも安定に解けて，精度は正方形（90°）と同じ程度である。
+    $129\times129$ では主渦の強さの差が $-5.2\%$（90°），$-6.0\%$（45°），$-6.3\%$（30°），
+    主渦の中心の位置は参照解と 0.005 以内で合い，中心線の速度の差は rms で 0.004～0.010（ふたの速さ1に対して）である。
+  \item 格子を $65\times65$ から $129\times129$ にすると，差はほぼ半分になる（1次に近い収束）。
+  \item 壁で $\partial p/\partial\eta=0$（1つ内側の値を写す）とすると，正方形では同じ結果になるが，
+    45° では両方の格子で，30° では $65\times65$ で，数百ステップで流速が大きくなって発散した。
+    30° の $129\times129$ は最後まで計算できたが，主渦の強さが参照解より 41\% 強く，中心の位置も $(0.877,0.488)$ と違う，誤った解であった。
+    傾いた格子では，格子線に沿って値を写すと壁に垂直な向きの勾配が 0 にならず，壁の近くに誤った圧力勾配が生じるためである。
+  \item どの場合も，ふたの上の流れ関数が 0.007～0.016 残る。正方形でも同じ大きさなので，斜交によるものではない。
+    ポアズイユ流れの流量の不足（\cref{sec:mac-flowrate}）と同じく，コロケート格子の中心差分で質量が厳密には保存されないことによる誤差である。
+  \item 隅の小さな逆回りの渦（参照解では流れ関数の最大値が $10^{-5}$ の大きさ）は，この格子と精度では捉えられない。
+\end{itemize}
+
+以上から，曲がった格子では，内部の差分を計量で書き換えるだけでなく，境界条件も一般曲線座標で正しく書く必要がある。
+特に壁での圧力の条件は，格子線が壁に垂直でないとき，\cref{eq:mac-wallp-fd} のように壁に垂直な向きの勾配を 0 とする形で与えなければならない。
