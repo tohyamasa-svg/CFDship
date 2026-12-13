@@ -262,7 +262,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 伴流は船尾の狭い範囲の速度そのものであり，乱流モデルの精度がそのまま現れるためである（次項）。
 
 \subsection{プロペラ面を通る流線}\label{sec:prop-streamlines}
-公称伴流係数の差が船型によって違う理由を見るため，プロペラ円盤を通る流線を描いた（\cref{fig:prop-sl-seiun,fig:prop-sl-jbc,fig:prop-sl-s60}）。
+公称伴流係数の差が船型によって違う理由を見るため，プロペラ円盤を通る流線を描いた（\cref{fig:prop-sl-s60,fig:prop-sl-seiun,fig:prop-sl-jbc}）。
 プロペラ円盤の位置と大きさを\cref{tab:prop-disk}に示す。
 \begin{itemize}
   \item プロペラ円盤（ボスから翼端まで）を，その面の軸方向速度 $u/U$ の色で描いた。
@@ -278,32 +278,34 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
   \footnotesize\setlength{\tabcolsep}{4pt}
   \begin{tabular}{lccccccc}\toprule
     船型 & $\Fr$ & \shortstack{円盤の位置\\$x/L$（F.P. から）} & \shortstack{軸心の深さ\\$z_c/L$} & \shortstack{半径\\$R/L$} & ボス比 & \shortstack{$1-w_n$\\（計算）} & \shortstack{描けた流線\\／出発点} \\\midrule
-    青雲丸 & 0.24644 & 0.9336 & 0.03370 & 0.01607 & 0.197 & 0.747 & 27／28 \\
-    JBC & 0.13923 & 0.9680 & 0.03886 & 0.01394 & 0.18 & 0.431 & 28／28 \\
-    Series 60 & 0.15852 & 0.9602 & 0.03114 & 0.01757 & 0.20 & 0.665 & 20／28 \\\bottomrule
+    Series 60 & 0.16 & 0.9602 & 0.03114 & 0.01757 & 0.20 & 0.665 & 20／28 \\
+    青雲丸 & 0.25 & 0.9336 & 0.03370 & 0.01607 & 0.197 & 0.747 & 27／28 \\
+    JBC & 0.142 & 0.9680 & 0.03886 & 0.01394 & 0.18 & 0.431 & 28／28 \\\bottomrule
   \end{tabular}
   \par\smallskip\footnotesize
-  Series 60 は伴流計測と同じ $\Fr=0.16$ の条件の計算である。Series 60 の格子の船体はプロペラの開口部を閉じた形なので，
+  Series 60 の格子の船体はプロペラの開口部を閉じた形なので，
   円盤の中心面の近くの薄い帯が船体の中に入り，そこから出す流線は描けない（出発点28のうち8）。
   Series 60 と JBC の円盤の位置は\cref{tab:ship-wake}の伴流計測の断面と異なるので，$1-w_n$ も同表の値とは一致しない。
 \end{table}
 
+\placefig[0.95\linewidth]{ch7/prop_streamlines_s60.jpg}{Series 60：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-s60}
+  {プロペラ面を通る流線（Series 60）}
 \placefig[0.95\linewidth]{ch7/prop_streamlines_seiun.jpg}{青雲丸：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-seiun}
   {プロペラ面を通る流線（青雲丸）}
 \placefig[0.95\linewidth]{ch7/prop_streamlines_jbc.jpg}{JBC：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-jbc}
   {プロペラ面を通る流線（JBC）}
-\placefig[0.95\linewidth]{ch7/prop_streamlines_s60.jpg}{Series 60（$\Fr=0.16$）：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-s60}
-  {プロペラ面を通る流線（Series 60）}
 
-青雲丸（\cref{fig:prop-sl-seiun}）と Series 60（\cref{fig:prop-sl-s60}）では，プロペラに入る流れは船底のキールの付近から上がってきており，
+Series 60（\cref{fig:prop-sl-s60}）と青雲丸（\cref{fig:prop-sl-seiun}）では，プロペラに入る流れは船底のキールの付近から上がってきており，
 比較的まっすぐな流線になっている。
-JBC（\cref{fig:prop-sl-jbc}）では，船底の丸み（ビルジ部）から回り込んだ流線が，ねじれながら円盤の上側に入っている。
-これは船尾の縦渦（ビルジ渦）と呼ばれる流れであり，この複雑な流れは Baldwin--Lomax モデル（\cref{sec:bl}）ではうまく再現できないとされている。
+一方，JBC（\cref{fig:prop-sl-jbc}）では，船底の丸み（ビルジ部）から回り込んだ流線が，ねじれながら円盤の上側に入っている。
+これは船尾の縦渦（ビルジ渦）と呼ばれる流れである。
+Baldwin--Lomax モデル（\cref{sec:bl}）は渦粘性を代数式で与えるモデルであり，このようなねじれた三次元の流れを想定していない。
 JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験より 12～18\% 大きい）のは，このためと考えられる。
 
 \subsection{伴流の速度分布}
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
 プロペラ面の水平線上の $u/U$ を実験と比較して示す。
+また，JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
 
 \begin{figure}[!htbp]
   \centering
@@ -327,13 +329,6 @@ JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験�
 \placefig[0.95\linewidth]{ch6/wake_jbc_s7.pdf}{JBC の S7 断面（A.P.）の $u/U$ 分布（計算）}{fig:wake-jbc-s7}
   {同上}
 
-JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
-肥大船 JBC では，計算の $1-w_n$ が実験より 12～18\% 大きく（\cref{tab:ship-wake}），船尾の伴流の速度欠損を過小に評価している。
-これは船尾の縦渦による低速域を Baldwin--Lomax モデルが十分に再現できないためと考えられる（\cref{sec:prop-streamlines}）。
-痩せ型の Series 60 と青雲丸では差は 5\% 程度である。
-
-\memo{伴流の考察（縦渦の位置と強さ，等値線のフック形状）を図と合わせて加筆する。}
-
 % ---------------------------------------------------------------------
 \section{KCS の船尾の表面圧力とプロペラ面の流速}\label{sec:kcs-sri}
 船舶技術研究所（現 海上技術安全研究所）の KCS 模型試験\cite{kume2000}
@@ -341,6 +336,7 @@ JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake
 圧力は実験の圧力孔に最も近い壁の格子点の $C_p = 2p$，
 流速は実験と同じ線（$x/L_{pp}=0.9911$）上の値である。
 表面圧力を\cref{tab:kcs-cp}に，プロペラ面の流速を\cref{tab:kcs-vel}に示す。
+また，計算と実験を比べやすいように，表の値を色で表したものを\cref{fig:kcs-cp-map,fig:kcs-vel-map}に示す。
 
 \begin{table}[!htbp]
   \centering
@@ -375,6 +371,66 @@ JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake
     9 & $+0.0110$ & 0.845 & 0.776 & $+0.153$ & $+0.083$ \\\bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \pgfplotsset{kcscp/.style={width=0.78\linewidth,height=4.2cm,scale only axis=false,
+      xmin=0.785,xmax=0.93,ymin=-0.042,ymax=0.007,
+      xlabel={$x/L_{pp}$},ylabel={$z/L_{pp}$},tick label style={font=\footnotesize},
+      xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+      yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+      scaled ticks=false,colormap/viridis,point meta min=-0.13,point meta max=0.02,
+      colorbar,colorbar style={width=3mm,ylabel={$C_p$},
+        yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2,font=\footnotesize},
+        ytick={-0.12,-0.08,-0.04,0}}}}
+  \newcommand{\kcscpplot}[1]{%
+    \addplot[scatter,only marks,mark=*,mark size=4pt,scatter/use mapped color={draw=black,fill=mapped color},
+      point meta=explicit]
+      table[col sep=comma,comment chars={\#},x=x,y=z,meta=#1]{data/ch7/kcs_cp.csv};
+    \addplot[only marks,mark=none,visualization depends on={value \thisrow{#1}\as\cpval},
+      nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3,showpos]{\cpval}},
+      every node near coord/.style={anchor=west,font=\scriptsize,xshift=4pt}]
+      table[col sep=comma,comment chars={\#},x=x,y=z]{data/ch7/kcs_cp.csv};
+    \addplot[only marks,mark=none,visualization depends on={value \thisrow{hole}\as\hole},
+      nodes near coords={\hole},every node near coord/.style={anchor=south east,font=\scriptsize\bfseries,xshift=-2pt,yshift=2pt}]
+      table[col sep=comma,comment chars={\#},x=x,y=z]{data/ch7/kcs_cp.csv};}
+  \begin{subfigure}{\linewidth}\centering
+    \begin{tikzpicture}\begin{axis}[kcscp]\kcscpplot{exp}\end{axis}\end{tikzpicture}
+    \caption{実験\cite{kume2000}}\end{subfigure}\\[2mm]
+  \begin{subfigure}{\linewidth}\centering
+    \begin{tikzpicture}\begin{axis}[kcscp]\kcscpplot{calc}\end{axis}\end{tikzpicture}
+    \caption{計算}\end{subfigure}
+  \caption{KCS の船尾の表面圧力 $C_p$（\cref{tab:kcs-cp}の値。圧力孔の位置を側面から見て示す。太字は孔の番号，丸の右の数字は $C_p$）}\label{fig:kcs-cp-map}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \pgfplotsset{kcsvel/.style={width=0.78\linewidth,height=3.2cm,
+      xmin=-0.01245,xmax=0.01245,ymin=-0.5,ymax=1.5,ytick={0,1},yticklabels={計算,実験},ytick style={draw=none},xtick pos=bottom,
+      xlabel={$y/L_{pp}$},tick label style={font=\footnotesize},
+      xtick={-0.011,-0.0055,0,0.0055,0.011},
+      xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=4},scaled ticks=false,
+      enlargelimits=false,axis on top,
+      colorbar,colorbar style={width=3mm,yticklabel style={font=\footnotesize,/pgf/number format/fixed}},
+      nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3]{\pgfplotspointmeta}},
+      every node near coord/.style={anchor=center,font=\scriptsize,color=black}}}
+  \begin{subfigure}{\linewidth}\centering
+    \begin{tikzpicture}\begin{axis}[kcsvel,colormap={oranges}{rgb255=(255,245,235) rgb255=(253,174,107) rgb255=(230,85,13)},
+        point meta min=0.3,point meta max=0.9,colorbar style={ylabel={$u/U$}}]
+      \addplot[matrix plot*,mesh/cols=9,point meta=explicit]
+        table[col sep=comma,comment chars={\#},x=y,y=row,meta=u]{data/ch7/kcs_vel_map.csv};
+    \end{axis}\end{tikzpicture}
+    \caption{軸方向速度 $u/U$}\end{subfigure}\\[2mm]
+  \begin{subfigure}{\linewidth}\centering
+    \begin{tikzpicture}\begin{axis}[kcsvel,
+        colormap={bwr}{rgb255=(67,147,195) color=(white) rgb255=(214,96,77)},
+        point meta min=-0.17,point meta max=0.17,colorbar style={ylabel={$w/U$}}]
+      \addplot[matrix plot*,mesh/cols=9,point meta=explicit]
+        table[col sep=comma,comment chars={\#},x=y,y=row,meta=w]{data/ch7/kcs_vel_map.csv};
+    \end{axis}\end{tikzpicture}
+    \caption{上下方向速度 $w/U$（上向き正）}\end{subfigure}
+  \caption{KCS のプロペラ面（$x/L_{pp}=0.9911$）の流速（\cref{tab:kcs-vel}の値。各升の数字はその点の値）}\label{fig:kcs-vel-map}
+\end{figure}
 
 $w/U$ は計算・実験とも上向きを正として示した。
 実験の報告書の $w$ は下向きが正であり（八孔ピトー管の式 $w=V_v\sin\beta_v$ の $\beta_v$ は上の孔の圧力が高いとき正），
