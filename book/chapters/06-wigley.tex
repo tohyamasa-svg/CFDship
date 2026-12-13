@@ -41,7 +41,7 @@
           xticklabel pos=lower}]
       \addplot graphics[xmin=0,xmax=1,ymin=#3,ymax=#4,includegraphics={trim=0 0 0 0}] {#1_exp.png};
     \end{axis}
-    \begin{axis}[cpax,at={(ex.south west)},anchor=north west,yshift=-6mm,title={計算},
+    \begin{axis}[cpax,at={(ex.south west)},anchor=north west,yshift=-8mm,title={計算},
         xlabel={船首の端からの距離 $x/L$（左が船首）}]
       \addplot graphics[xmin=0,xmax=1,ymin=#3,ymax=#4] {#1_calc.png};
     \end{axis}
@@ -115,8 +115,9 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
       \foreach \P/\l/\a in {A/{(i,k)}/above left,B/{(i+1,k)}/above right,C/{(i,k+1)}/below left,D/{(i+1,k+1)}/below right}
         {\fill (\P) circle (1.5pt); \node[\a] at (\P) {$\l$};}
       \node[draw,circle,inner sep=1.5pt,fill=white] (E) at (1.65,-0.85) {}; \fill (E) circle (0.8pt);
-      \node[right=2pt,align=left,fill=orange!25,inner sep=1pt] at (E.east) {$\bm{E}=\bm{d}_1\times\bm{d}_2$\\（紙面から手前向き）};
-      \node[align=center] at (1.7,-2.75) {面要素の面積 $\Delta A=\frac12|\bm{E}|$};
+      \node[align=left,anchor=north] (EL) at (1.7,-2.3) {$\bm{E}=\bm{d}_1\times\bm{d}_2$（紙面から手前向き）};
+      \draw[gray] (E) -- (EL.north);
+      \node[align=center] at (1.7,-3.0) {面要素の面積 $\Delta A=\frac12|\bm{E}|$};
     \end{tikzpicture}
     \caption{面要素の4隅の格子点と対角線}
   \end{subfigure}
@@ -208,9 +209,8 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
       \draw[<->] (-0.2,0.39375) -- (-0.2,0.62775) node[midway,left]{$\Delta A_{yz}$};
       \draw[densely dotted] (-0.2,0.39375) -- (Q1); \draw[densely dotted] (-0.2,0.62775) -- (Q2);
       \draw[->] (3.2,-0.5) -- (1.8,-0.5) node[left]{船の進む向き（$-x$）};
-      \node at (2.6,1.6) {上から見た船首部};
     \end{tikzpicture}
-    \caption{面要素の力の $x$ 成分（$\bar p\,\Delta A_{yz}$）}
+    \caption{上から見た船首部の面要素の力の $x$ 成分（$\bar p\,\Delta A_{yz}$）}
   \end{subfigure}\hfill
   \begin{subfigure}{0.48\linewidth}\centering
     \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
