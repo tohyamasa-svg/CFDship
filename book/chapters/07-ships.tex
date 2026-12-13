@@ -204,8 +204,15 @@ Series 60 はフルード数が比較的高く（$\Fr=0.316$），船首と船�
 船から比較的離れた位置まで波が伝播している。
 JBC はフルード数が低く（$\Fr=0.142$），その逆の傾向にある。
 
-\placefig[0.95\linewidth]{ch7/wave_pattern_s60.jpg}{Series 60（$\Fr=0.316$）の波紋（真上から，船首は左）}{fig:wave-pattern-s60}
-  {波紋（Series 60）}
+Series 60 については，船舶技術研究所の水槽試験\cite{takeshi1987}の波形解析の結果から，船尾より後ろの波高の実測値が得られる。
+船側の波形以外でも計算が正しいことを示すため，\cref{fig:wave-pattern-s60}では上半分を実験，下半分を計算として並べた。
+船尾の後ろの V 字の峰の位置と向きはよく合う。
+実験では，船首から出た発散波の帯が，船首から約 $20^\circ$（ケルビン角 $19.47^\circ$）の線に沿って遠くまで続く。
+計算では，波が後ろへ行くほど弱くなる。外側の格子が粗いためと推測される。
+
+\placefig[0.95\linewidth]{ch7/wave_pattern_s60_exp.jpg}{Series 60 の波紋（真上から，船首は左）。上：実験\cite{takeshi1987}（$\Fr=0.32$），下：計算（$\Fr=0.316$）。
+  左右対称なので上下で片舷ずつ示す。実験は船尾より前の波紋が求められないので灰色とした}{fig:wave-pattern-s60}
+  {波紋（Series 60，実験と計算）}
 \placefig[0.95\linewidth]{ch7/wave_pattern_seiun.jpg}{青雲丸（$\Fr=0.25$）の波紋（真上から，船首は左）}{fig:wave-pattern-seiun}
   {波紋（青雲丸）}
 \placefig[0.95\linewidth]{ch7/wave_pattern_jbc.jpg}{JBC（$\Fr=0.142$）の波紋（真上から，船首は左）}{fig:wave-pattern-jbc}
@@ -313,7 +320,6 @@ JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験�
 \subsection{伴流の速度分布}
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
 プロペラ面の水平線上の $u/U$ を実験と比較して示す。
-また，JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
 Series 60 と青雲丸に比べ，JBC は計算と実験で傾向すら一致していない（\cref{fig:wake-lines}(c)，(d)）。
 これは，先に述べた乱流モデルの精度（\cref{sec:prop-streamlines}），およびプロペラ周辺の格子点数の少なさなどが原因として考えられる。
 
@@ -334,12 +340,6 @@ Series 60 と青雲丸に比べ，JBC は計算と実験で傾向すら一致し
   \caption{プロペラ面の水平線上の軸方向速度 $u/U$}\label{fig:wake-lines2}
 \end{figure}
 
-\placefig[0.95\linewidth]{ch6/wake_jbc_s4.pdf}{JBC の S4 断面（$x/L_{pp}=0.9843$）の $u/U$ 分布（計算）}{fig:wake-jbc-s4}
-  {プロペラ面の軸方向速度の等値線図（計算）}
-\placefig[0.95\linewidth]{ch6/wake_jbc_s7.pdf}{JBC の S7 断面（A.P.）の $u/U$ 分布（計算）}{fig:wake-jbc-s7}
-  {同上}
-
-\clearpage
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:ships-summary}
 \begin{itemize}
