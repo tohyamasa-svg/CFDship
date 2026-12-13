@@ -462,7 +462,7 @@ $y$ 方向も同じように数えて，
   &= -\pdv{p}{y}
    + \mu\qty{\pdv[2]{v}{x}+\pdv[2]{v}{y} + \pdv{y}\qty(\pdv{u}{x}+\pdv{v}{y})}
 \end{align}
-となる。ここで連続の式 \cref{eq:continuity}
+となる。ここで連続の式 \eqref{eq:continuity}
 $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の中の発散の項が消えて
 \begin{equation}
 \begin{split}
@@ -532,7 +532,7 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
 である。これが非圧縮性流体のナビエ・ストークス（Navier--Stokes, NS）方程式である。
 
 \subsection{各項の意味}
-$u$ の式 \cref{eq:ns-u} の各項には，次の名前が付いている。
+$u$ の式 \eqref{eq:ns-u} の各項には，次の名前が付いている。
 \begin{equation}
   \underbrace{\pdv{u}{t}}_{\text{時間項}}
   + \underbrace{u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}}_{\text{移流項（対流項）}}
@@ -608,7 +608,7 @@ NS 方程式を平均して，平均の流れだけについての方程式を�
 （個々の項 $\partial u'/\partial x$ などが 0 になるのではなく，和が 0 になることに注意する。）
 
 \subsection{運動方程式の平均}
-$u$ の式 \cref{eq:ns-u}（体積力は省く）の各項に分解を代入する。
+$u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入する。
 \begin{align*}
   \text{左辺第1項}\quad & \pdv{u}{t} = \pdv{\bar u}{t} + \pdv{u'}{t}\\
   \text{左辺第2項}\quad & u\pdv{u}{x} = (\bar u + u')\pdv{(\bar u+u')}{x}
@@ -630,7 +630,7 @@ $u$ の式 \cref{eq:ns-u}（体積力は省く）の各項に分解を代入す�
   \text{左辺第4項}\quad & \overline{w\pdv{u}{z}} = \bar w\pdv{\bar u}{z} + \overline{w'\pdv{u'}{z}}\\
   \text{右辺}\quad & -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})
 \end{align*}
-左辺に残った変動の積の3つの項を，積の微分と変動の連続の式 \cref{eq:continuity-fluct} を使って書き換える。
+左辺に残った変動の積の3つの項を，積の微分と変動の連続の式 \eqref{eq:continuity-fluct} を使って書き換える。
 \begin{align}
   u'\pdv{u'}{x} + v'\pdv{u'}{y} + w'\pdv{u'}{z}
   &= \qty{\pdv{(u'u')}{x} - u'\pdv{u'}{x}} + \qty{\pdv{(u'v')}{y} - u'\pdv{v'}{y}}\notag\\
@@ -658,7 +658,7 @@ $u$ の式 \cref{eq:ns-u}（体積力は省く）の各項に分解を代入す�
   &= -\frac1\rho\pdv{\bar p}{z} + \nu\qty(\pdv[2]{\bar w}{x}+\pdv[2]{\bar w}{y}+\pdv[2]{\bar w}{z})\notag\\
   &\qquad - \pdv{\overline{w'u'}}{x} - \pdv{\overline{w'v'}}{y} - \pdv{\overline{w'w'}}{z}\notag
 \end{align}
-と，平均の連続の式 \cref{eq:continuity-mean} 
+と，平均の連続の式 \eqref{eq:continuity-mean} 
 である。元の NS 方程式と比べると，平均の量についての同じ形の式に，レイノルズ応力の項が加わっただけである。
 $-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}$，$\tau_{xy}$ などと同じ形で式に入り，乱流による見かけの応力を表す。
 

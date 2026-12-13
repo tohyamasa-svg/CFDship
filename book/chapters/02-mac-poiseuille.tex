@@ -40,7 +40,7 @@ $\nu_{\mathrm{eff}} = \nu + \nut$，$\nu = 1/\Rey$ であり，$\nut$ は渦動�
 % ---------------------------------------------------------------------
 \section{MAC法}\label{sec:mac-overview}
 MAC 法は Harlow と Welch\cite{harlow1965} によって提案された。
-運動方程式 \cref{eq:mac-ns} の発散をとると，
+運動方程式 \eqref{eq:mac-ns} の発散をとると，
 \begin{equation}
   \pdv{D}{t} + \qty(\pdv{u}{x})^2 + 2\pdv{v}{x}\pdv{u}{y} + \qty(\pdv{v}{y})^2 + (\uvec\cdot\grad)D
   = -\laplacian p + \nu\laplacian D
@@ -243,7 +243,7 @@ Gauss--Seidel 法では，前進の掃引のとき，左と下の点（$i-1$，$
 % ---------------------------------------------------------------------
 \section{運動方程式の離散化}\label{sec:mac-nsv}
 \subsection{時間進行}
-時間方向には後退オイラーの陰解法を用いる。$u$ の式 \cref{eq:mac-ns} の各項を，点 $(i,j)$ の未知の値 $u^{n+1}_{i,j}$ に掛かる係数 $A$ と，残り $B$ に分ける
+時間方向には後退オイラーの陰解法を用いる。$u$ の式 \eqref{eq:mac-ns} の各項を，点 $(i,j)$ の未知の値 $u^{n+1}_{i,j}$ に掛かる係数 $A$ と，残り $B$ に分ける
 （\cref{ch:fs} と同じ書き方である）。
 \begin{equation}
   \underbrace{\frac{u^{n+1}-u^n}{\Dt}}_{\text{時間微分}}

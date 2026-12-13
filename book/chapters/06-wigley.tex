@@ -307,9 +307,9 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
     $F_{\mathrm{mg}}$ & 移動格子の面要素の静水圧 & 移動格子の部分 & \cref{fig:ship-p-mg} \\
     $F_{\mathrm{lid}}$ & ふたの所でカウンターを押す力 & ふたを使う船 & \cref{fig:ship-p-lid} \\\bottomrule
   \end{tabular}
-  \par\smallskip\footnotesize
-  本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC，DTMB 5415，ONRT）の
-  船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使う。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わる。
+  \par\smallskip
+  \parbox{\linewidth}{\footnotesize 本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC，DTMB 5415，ONRT）の
+  船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使う。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わる。}
 \end{table}
 
 \paragraph{面要素に働く圧力 $\sum\bar p\,\Delta A_{yz}$}
@@ -439,10 +439,10 @@ $-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足�
     \fill[blue!12] (-1.5,0.1) -- (0,0.1) -- (2.2,0.72) .. controls (2.6,0.5) and (3.2,0.3) .. (4.2,0.3) -- (4.2,-0.6) -- (-1.5,-0.6) -- cycle;
     \draw[blue,thick] (2.2,0.72) .. controls (2.6,0.5) and (3.2,0.3) .. (4.2,0.3) node[right]{水面};
     \draw[dashed] (-1.5,0) -- (4.2,0) node[right]{静止水面};
-    \node[blue!70!black] at (0.4,-0.35) {水};
+    \node[blue!70!black] at (0.9,-0.35) {水};
     \draw[->,thick,red] (1.35,0.2) -- (1.1,1.1) node[above]{$P_c\,\Delta A$};
     \draw[->,thick,red!60] (1.35,0.2) -- (1.1,0.2);
-    \node[red!70!black,anchor=north] at (0.9,0.15) {$x$ 成分（$-x$ 向き）};
+    \node[red!70!black,anchor=east] at (1.1,0.32) {$x$ 成分（$-x$ 向き）};
     \draw[<->] (1.6,0.55) -- (2.6,0.55) node[midway,below]{$\Delta x$};
     \draw (2.6,0.55) -- (2.6,0.83);
     \draw[<->] (2.75,0.55) -- (2.75,0.83) node[midway,right]{$\Delta h_{\mathrm{lid}}$};
@@ -456,7 +456,7 @@ $-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足�
 \begin{equation}
   C_T = (1+k)\,C_{F0} + C_W
 \end{equation}
-と分解する（$C_{F0}$：ITTC 1957 の式 \cref{eq:ittc57}，$C_W$：造波抵抗係数）。
+と分解する（$C_{F0}$：ITTC 1957 の式 \eqref{eq:ittc57}，$C_W$：造波抵抗係数）。
 $1+k$ は自由表面を扱わない二重模型の計算から $1+k = C_T^{db}/C_{F0}$ として求め，
 $C_W = C_T - C_T^{db}$ とする。
 
