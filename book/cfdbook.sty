@@ -84,17 +84,37 @@
 \NewDocumentCommand{\placefig}{O{0.8\linewidth} m m m +m}{%
   \begin{figure}[!htbp]\centering
     \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}%
-      {\placeholderbox[#1]{\textbf{【図を挿入予定】}\\[2pt]
+      {\placeholderbox[#1]{\textbf{【図を挿入予定】}\\[6pt]
         \texttt{figures/\detokenize{#2}}\\[6pt]#5}}%
     \caption{#3}\label{#4}%
   \end{figure}}
+
+% 船型の格子の図（6枚組）: \shipgridfig{フォルダ/接頭辞}{船型名}{ラベル}
+%   figures/<フォルダ/接頭辞>_1.jpg ～ _6.jpg を (a)～(f) として並べる
+\newcommand{\gridpanel}[3]{% #1=幅, #2=ファイル, #3=小見出し
+  \begin{subfigure}[t]{#1}\centering
+    \IfFileExists{figures/#2}{\includegraphics[width=\linewidth]{#2}}%
+      {\placeholderbox[\linewidth][2cm]{\texttt{figures/\detokenize{#2}}}}%
+    \caption{#3}
+  \end{subfigure}}
+\NewDocumentCommand{\shipgridbody}{m m m}{%
+    \gridpanel{0.58\linewidth}{#1_1.jpg}{船体の近くの格子}\hfill
+    \gridpanel{0.36\linewidth}{#1_2.jpg}{計算領域の全体}\\[6pt]
+    \gridpanel{0.48\linewidth}{#1_3.jpg}{船体の格子（正面，船首の前から）}\hfill
+    \gridpanel{0.48\linewidth}{#1_5.jpg}{船体の格子（真上から）}\\[6pt]
+    \gridpanel{0.48\linewidth}{#1_4.jpg}{船体の格子（横，右舷から）}\hfill
+    \gridpanel{0.48\linewidth}{#1_6.jpg}{船体全体（灰）と格子を張った範囲（黄）}
+    \caption{#2の計算格子（(a) 黄：船体表面，青：水面，灰：中心面（船体以外），赤：船体の中央の断面。右舷のみ。(c)，(d) は左舷も表示）}\label{#3}}
+% 1つの図として置く: \shipgridfig{接頭辞}{船型名}{ラベル}
+\NewDocumentCommand{\shipgridfig}{m m m}{%
+  \begin{figure}[!htbp]\centering\shipgridbody{#1}{#2}{#3}\end{figure}}
 
 % コード: \placecode[minted オプション]{言語}{ファイル名(code/ からの相対)}{キャプション}{ラベル}
 %   例: \placecode[firstnumber=110]{fortran}{ch2/mac_grids.f}{...}{...}  (元ソースの行番号で表示)
 \NewDocumentCommand{\placecode}{O{} m m m m}{%
   \begin{listing}[!htbp]
     \IfFileExists{code/#3}{\inputminted[#1]{#2}{code/#3}}%
-      {\centering\placeholderbox[0.9\linewidth][2.5cm]{\textbf{【コードを挿入予定】}\\[2pt]
+      {\centering\placeholderbox[0.9\linewidth][2.5cm]{\textbf{【コードを挿入予定】}\\[6pt]
         \texttt{code/\detokenize{#3}}}}%
     \caption{#4}\label{#5}%
   \end{listing}}

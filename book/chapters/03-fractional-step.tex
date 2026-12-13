@@ -39,7 +39,7 @@ $p$ は静水圧を除いた圧力（動圧）を $\rho U^2$ で割った値で�
 重力の効果は自由表面の力学的条件（$p=h/\Fr^2$）だけを通じて入る。
 
 \subsection{支配方程式}
-連続の式と，渦粘性係数 $\nut$ を用いた RANS 方程式（\cref{eq:rans-index}）を成分ごとに書くと次のようになる。
+連続の式と，渦粘性係数 $\nut$ を用いた RANS 方程式（\cref{eq:rans-mean}）を成分ごとに書くと次のようになる。
 $\nu = 1/\Rey$ である。
 \begin{equation}
   \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0
@@ -68,7 +68,7 @@ $\nu = 1/\Rey$ である。
   -\overline{u'v'} = \nut\qty(\pdv{u}{y}+\pdv{v}{x}),\quad
   -\overline{u'w'} = \nut\qty(\pdv{u}{z}+\pdv{w}{x}),\ \dots
 \end{equation}
-によるレイノルズ応力である（Baldwin--Lomax モデルは乱れのエネルギー $k$ を求めないので，$\frac23k\delta_{ij}$ の項は書かない。
+によるレイノルズ応力である（Baldwin--Lomax モデルは乱れのエネルギー $k$ を求めないので，$-\overline{u'u'}$，$-\overline{v'v'}$，$-\overline{w'w'}$ に加わる $\frac23k$ の項は書かない。
 書いても圧力に含められる）。
 
 \subsection{粘性項の変形}

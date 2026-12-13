@@ -44,6 +44,19 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
 トランサムありの扱い（\cref{sec:transom}）と水面のふた（\cref{sec:lid}）を用いる。
 ふたの点の数は KCS 386（(a) 225，(b) 161），DTC 335（(a) 180，(b) 155）である。
 
+各船型の計算格子を\cref{fig:grid-s60,fig:grid-seiun,fig:grid-kvlcc2,fig:grid-kvlcc2m,fig:grid-jbc,fig:grid-kcs,fig:grid-dtc}に示す。
+格子はいずれも Wigley 船型（\cref{sec:wigley-grid}）と同じ H-H 型の $97\times45\times27$ である。
+(c)～(e) は計算の前（水面の格子を動かす前）の船体表面の格子，(f) は船体全体のうち格子を張った範囲（水線より下）を示す。
+
+\shipgridfig{ch7/grid_s60}{Series 60（$C_B=0.60$）}{fig:grid-s60}
+\shipgridfig{ch7/grid_seiun}{青雲丸}{fig:grid-seiun}
+\shipgridfig{ch7/grid_kvlcc2}{KVLCC2}{fig:grid-kvlcc2}
+\shipgridfig{ch7/grid_kvlcc2m}{KVLCC2M}{fig:grid-kvlcc2m}
+\shipgridfig{ch7/grid_jbc}{JBC}{fig:grid-jbc}
+\shipgridfig{ch7/grid_kcs}{KCS}{fig:grid-kcs}
+\shipgridfig{ch7/grid_dtc}{DTC}{fig:grid-dtc}
+
+\clearpage % 格子の図をこの節の中に出す
 % ---------------------------------------------------------------------
 \section{全抵抗}\label{sec:ships-ct}
 \cref{tab:ships-ct,fig:ships-ct}に全抵抗係数の計算値と実験値を，\cref{fig:ships-ct-err}に実験との差を示す。

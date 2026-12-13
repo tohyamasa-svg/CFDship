@@ -258,54 +258,29 @@ $\partial(\rho u)/\partial x = \rho\,\partial u/\partial x$ などと $\rho$ を
 
 % ---------------------------------------------------------------------
 \section{ナビエ・ストークス方程式}\label{sec:ns}
-ナビエ・ストークス方程式は，粘性流体の微小な要素に「質量 $\times$ 加速度 $=$ 力」を当てはめた式である。
-左辺の加速度は，流体の粒に乗って見た速度の時間変化率である。
-流体の運動は，個々の粒を追いかける（ラグランジュ的記述）のではなく，空間に固定した点で速度 $\uvec(x,y,z,t)$ や圧力 $p(x,y,z,t)$ を観測する（オイラー的記述）のがふつうである。
-このとき，時刻 $t$ に点 $(x,y,z)$ にあった粒は，$\delta t$ 後には $(x+u\,\delta t,\ y+v\,\delta t,\ z+w\,\delta t)$ に移っているので，
-粒に乗って見た量 $\phi$ の変化率は
-\begin{equation}
-  \frac{D\phi}{Dt}
-  = \lim_{\delta t\to0}\frac{\phi(x+u\,\delta t,\ y+v\,\delta t,\ z+w\,\delta t,\ t+\delta t)-\phi(x,y,z,t)}{\delta t}
-\end{equation}
-である。分子の第1項を，\cref{sec:continuity}のテイラー展開 \cref{eq:taylor} で展開する。
-変数が4つあるので，1つずつ動かす。
-まず $x$ だけを $x+a$ に動かすと，$y,z,t$ を止めた1変数のテイラー展開により
-$\phi(x+a,y,z,t) = \phi + a\,\partial\phi/\partial x + (a^2\text{ 以上の項})$ である。
-続けて $y$ を $y+b$ に動かすと $b\,\partial\phi/\partial y$ が加わり，$z$，$t$ も同様なので，
-\begin{equation}
-  \phi(x+a,\ y+b,\ z+c,\ t+\tau)
-  = \phi + a\pdv{\phi}{x} + b\pdv{\phi}{y} + c\pdv{\phi}{z} + \tau\pdv{\phi}{t} + (\text{2次以上の項})
-\end{equation}
-となる（右辺の $\phi$ と微分は点 $(x,y,z,t)$ での値。2次以上の項は $a^2$，$ab$ などを含む）。
-$a=u\,\delta t$，$b=v\,\delta t$，$c=w\,\delta t$，$\tau=\delta t$ を代入すると，2次以上の項はすべて $\delta t^2$ 以上の小ささになる。
-$\phi(x,y,z,t)$ を引くと
-\begin{equation}
-  \phi(x+u\,\delta t,\ \dots,\ t+\delta t)-\phi(x,y,z,t)
-  = \delta t\qty(\pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}) + (\delta t^2\text{ 以上})
-\end{equation}
-である。$\delta t$ で割ると最後の項は $\delta t$ 以上の小ささになり，$\delta t\to0$ で消えるので
-\begin{equation}
-  \frac{D\phi}{Dt} = \pdv{\phi}{t} + u\pdv{\phi}{x} + v\pdv{\phi}{y} + w\pdv{\phi}{z}
-  \label{eq:material-derivative}
-\end{equation}
-となる。これを実質微分という。右辺第1項はその点での時間変化，第2項以降は粒が移動すること（移流）による変化である。
-加速度は $\phi$ を速度の各成分にした $Du/Dt$，$Dv/Dt$，$Dw/Dt$ である。
-右辺の力は，周りの流体が要素の表面に及ぼす\textbf{応力}と，重力などの体積力である。
-まず応力の形を決め，次に運動方程式を立てる。
-はじめに二次元（$x_1,x_2$ 平面）で考え，最後に三次元に拡張する。
+ナビエ・ストークス方程式は，水や空気のように粘性をもつ流体の動きを支配する方程式である。
+流体の微小な要素に，ニュートンの運動の第2法則「質量 $\times$ 加速度 $=$ 力」を当てはめたものである。
+1822年にフランスの技術者ナビエ（C.-L. Navier）が分子の間に働く力の考えから導き\cite{navier1827}，
+1845年にイギリスの数学者・物理学者ストークス（G. G. Stokes）が，分子の仮定によらず流体を連続体とみなす考えから改めて導いた\cite{stokes1845}。
+二人の名をとってナビエ・ストークス方程式と呼ぶ。
+
+要素に働く力は，周りの流体が要素の表面に及ぼす\textbf{応力}と，重力などの体積力である。
+以下，まず応力の形を決め，次に運動方程式を立てる。
+はじめに二次元（$x,y$ 平面，速度 $u,v$）で考え，最後に三次元に拡張する。
 
 \subsection{応力}
 流体の中に小さな長方形の要素を考える（\cref{fig:stress}）。
 要素の各面には，面に垂直な力（法線応力）と面に沿った力（せん断応力）が働く。
 1つの面に縦と横の2方向の力を考えれば，その比によってどの向きの力も表せる。
-$x_i$ 軸に垂直な面に働く $x_j$ 軸方向の単位面積あたりの力を $\sigma_{ij}$ と書き，
+$x$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{xx}$，$y$ 方向成分を $\sigma_{xy}$，
+$y$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{yx}$，$y$ 方向成分を $\sigma_{yy}$ と書く（いずれも単位面積あたり）。
 右向き・上向きを正とする（要素の左面・下面では，外向きの面に働く力の向きが逆になるので符号が反転する）。
 これらをまとめて，応力を行列
 \begin{equation}
   \bm{\sigma} =
   \begin{pmatrix}
-    \sigma_{11} & \sigma_{12}\\
-    \sigma_{21} & \sigma_{22}
+    \sigma_{xx} & \sigma_{xy}\\
+    \sigma_{yx} & \sigma_{yy}
   \end{pmatrix}
 \end{equation}
 で表す。これを応力テンソルと呼ぶ。
@@ -313,39 +288,39 @@ $x_i$ 軸に垂直な面に働く $x_j$ 軸方向の単位面積あたりの力�
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[>={Stealth},scale=1.0]
-    \draw[->] (-0.3,0)--(4.6,0) node[right]{$x_1$};
-    \draw[->] (0,-0.3)--(0,3.4) node[above]{$x_2$};
+    \draw[->] (-0.3,0)--(4.6,0) node[right]{$x$};
+    \draw[->] (0,-0.3)--(0,3.4) node[above]{$y$};
     \draw[thick] (1.5,1)--(3,1)--(3,2.3)--(1.5,2.3)--cycle;
-    \node[font=\scriptsize] at (2.25,1.65) {$\Delta x_1\times\Delta x_2$};
+    \node[font=\scriptsize] at (2.25,1.65) {$\Delta x\times\Delta y$};
     % right face
-    \draw[->,thick,blue] (3,1.65)--(3.8,1.65) node[right,font=\scriptsize]{$\sigma_{11}(x_1+\Delta x_1)$};
-    \draw[->,thick,red] (3.15,1.2)--(3.15,2.0) node[right,font=\scriptsize,pos=0.2]{$\sigma_{12}$};
+    \draw[->,thick,blue] (3,1.65)--(3.8,1.65) node[right,font=\scriptsize]{$\sigma_{xx}(x+\Delta x)$};
+    \draw[->,thick,red] (3.15,1.2)--(3.15,2.0) node[right,font=\scriptsize,pos=0.2]{$\sigma_{xy}$};
     % left face
-    \draw[->,thick,blue] (1.5,1.65)--(0.7,1.65) node[left,font=\scriptsize]{$\sigma_{11}(x_1)$};
-    \draw[->,thick,red] (1.35,2.1)--(1.35,1.3) node[left,font=\scriptsize,pos=0.8]{$\sigma_{12}$};
+    \draw[->,thick,blue] (1.5,1.65)--(0.7,1.65) node[left,font=\scriptsize]{$\sigma_{xx}(x)$};
+    \draw[->,thick,red] (1.35,2.1)--(1.35,1.3) node[left,font=\scriptsize,pos=0.8]{$\sigma_{xy}$};
     % top face
-    \draw[->,thick,blue] (2.25,2.3)--(2.25,3.0) node[above,font=\scriptsize]{$\sigma_{22}(x_2+\Delta x_2)$};
-    \draw[->,thick,red] (1.8,2.45)--(2.7,2.45) node[above right,font=\scriptsize,pos=0.6]{$\sigma_{21}$};
+    \draw[->,thick,blue] (2.25,2.3)--(2.25,3.0) node[above,font=\scriptsize]{$\sigma_{yy}(y+\Delta y)$};
+    \draw[->,thick,red] (1.8,2.45)--(2.7,2.45) node[above right,font=\scriptsize,pos=0.6]{$\sigma_{yx}$};
     % bottom face
-    \draw[->,thick,blue] (2.25,1)--(2.25,0.3) node[below,font=\scriptsize]{$\sigma_{22}(x_2)$};
-    \draw[->,thick,red] (2.7,0.85)--(1.8,0.85) node[below,font=\scriptsize,pos=0.5]{$\sigma_{21}$};
-    \draw[dashed,gray] (1.5,1)--(1.5,0) node[below,font=\scriptsize,black]{$x_1$};
-    \draw[dashed,gray] (3,1)--(3,0) node[below,font=\scriptsize,black]{$x_1+\Delta x_1$};
-    \draw[dashed,gray] (1.5,1)--(0,1) node[left,font=\scriptsize,black]{$x_2$};
-    \draw[dashed,gray] (1.5,2.3)--(0,2.3) node[left,font=\scriptsize,black]{$x_2+\Delta x_2$};
+    \draw[->,thick,blue] (2.25,1)--(2.25,0.3) node[below,font=\scriptsize]{$\sigma_{yy}(y)$};
+    \draw[->,thick,red] (2.7,0.85)--(1.8,0.85) node[below,font=\scriptsize,pos=0.5]{$\sigma_{yx}$};
+    \draw[dashed,gray] (1.5,1)--(1.5,0) node[below,font=\scriptsize,black]{$x$};
+    \draw[dashed,gray] (3,1)--(3,0) node[below,font=\scriptsize,black]{$x+\Delta x$};
+    \draw[dashed,gray] (1.5,1)--(0,1) node[left,font=\scriptsize,black]{$y$};
+    \draw[dashed,gray] (1.5,2.3)--(0,2.3) node[left,font=\scriptsize,black]{$y+\Delta y$};
   \end{tikzpicture}
   \caption{微小な要素の各面に働く応力（青：法線応力，赤：せん断応力）}\label{fig:stress}
 \end{figure}
 
 \paragraph{せん断応力の対称性}
 要素の中心まわりの力のモーメントを考える。
-$\sigma_{12}$ は $x_1$ に垂直な2つの面（面積 $\Delta x_2$，中心からの腕の長さ $\Delta x_1/2$）に逆向きに働き，
-$\sigma_{21}$ は $x_2$ に垂直な2つの面（面積 $\Delta x_1$，腕の長さ $\Delta x_2/2$）に逆向きに働く。
+$\sigma_{xy}$ は $x$ に垂直な2つの面（面積 $\Delta y$，中心からの腕の長さ $\Delta x/2$）に逆向きに働き，
+$\sigma_{yx}$ は $y$ に垂直な2つの面（面積 $\Delta x$，腕の長さ $\Delta y/2$）に逆向きに働く。
 左回りと右回りのモーメントが釣り合うことから
 \begin{equation}
-  \qty(\sigma_{12}\,\Delta x_2)\times\Delta x_1 = \qty(\sigma_{21}\,\Delta x_1)\times\Delta x_2
+  \qty(\sigma_{xy}\,\Delta y)\times\Delta x = \qty(\sigma_{yx}\,\Delta x)\times\Delta y
   \qquad\Longrightarrow\qquad
-  \sigma_{12} = \sigma_{21}
+  \sigma_{xy} = \sigma_{yx}
 \end{equation}
 となる（釣り合わなければ，大きさが 0 に近づく要素が無限に速く回転してしまう）。
 したがって応力テンソルは\textbf{対称行列}である。
@@ -353,8 +328,8 @@ $\sigma_{21}$ は $x_2$ に垂直な2つの面（面積 $\Delta x_1$，腕の長
 \paragraph{圧力}
 面に垂直な力（法線応力）の平均を，符号を反転して圧力 $p$ と定義する。
 \begin{equation}
-  \bar\sigma = \frac{\sigma_{11}+\sigma_{22}}{2} = -p
-  \qquad\qquad\qty(\text{三次元では } \frac{\sigma_{11}+\sigma_{22}+\sigma_{33}}{3} = -p)
+  \bar\sigma = \frac{\sigma_{xx}+\sigma_{yy}}{2} = -p
+  \qquad\qquad\qty(\text{三次元では } \frac{\sigma_{xx}+\sigma_{yy}+\sigma_{zz}}{3} = -p)
 \end{equation}
 圧力は面を押す向き（内向き）に働くので，引っ張りを正とする法線応力とは符号が逆になる。
 
@@ -363,34 +338,34 @@ $\sigma_{21}$ は $x_2$ に垂直な2つの面（面積 $\Delta x_1$，腕の長
 \begin{equation}
   \grad\uvec =
   \begin{pmatrix}
-    \pdv{u_1}{x_1} & \pdv{u_2}{x_1}\\[2mm]
-    \pdv{u_1}{x_2} & \pdv{u_2}{x_2}
+    \pdv{u}{x} & \pdv{v}{x}\\[2mm]
+    \pdv{u}{y} & \pdv{v}{y}
   \end{pmatrix},\qquad
   (\grad\uvec)^{\mathsf{T}} =
   \begin{pmatrix}
-    \pdv{u_1}{x_1} & \pdv{u_1}{x_2}\\[2mm]
-    \pdv{u_2}{x_1} & \pdv{u_2}{x_2}
+    \pdv{u}{x} & \pdv{u}{y}\\[2mm]
+    \pdv{v}{x} & \pdv{v}{y}
   \end{pmatrix}
 \end{equation}
-で表される。粘性による応力 $\tau_{ij}$ がひずみ速度に比例する流体を\textbf{ニュートン流体}と呼ぶ。
+で表される。粘性による応力 $\bm{\tau}$ がひずみ速度に比例する流体を\textbf{ニュートン流体}と呼ぶ。
 一次元の単純せん断流では $\tau = \mu\,du/dy$ であり，比例係数 $\mu$ が粘性係数である。
 この比例関係は式から導かれるものではなく，実験から確かめられた性質である。
 粘性応力は回転（$\grad\uvec$ の反対称な部分）には生じないので，
 $\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比例させる。
-応力テンソルが対称であること（$\sigma_{12}=\sigma_{21}$）とも合う。
+応力テンソルが対称であること（$\sigma_{xy}=\sigma_{yx}$）とも合う。
 
 \paragraph{応力の式（構成方程式）}
 以上の3つの条件
 \begin{itemize}
-  \item $\sigma_{12}=\sigma_{21}$ であり，$\tau_{12}=\tau_{21}=\mu\qty(\partial u_1/\partial x_2+\partial u_2/\partial x_1)$，
+  \item $\sigma_{xy}=\sigma_{yx}$ であり，$\tau_{xy}=\tau_{yx}=\mu\qty(\partial u/\partial y+\partial v/\partial x)$，
   \item 面に垂直に $-p$ がかかる，
   \item 粘性応力は速度勾配の対称な部分に比例する，
 \end{itemize}
 をまとめると，
 \begin{align}
   \begin{pmatrix}
-    \sigma_{11} & \sigma_{12}\\
-    \sigma_{21} & \sigma_{22}
+    \sigma_{xx} & \sigma_{xy}\\
+    \sigma_{yx} & \sigma_{yy}
   \end{pmatrix}
   &= -p
   \begin{pmatrix}
@@ -399,8 +374,8 @@ $\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比�
   \end{pmatrix}
   + \mu
   \begin{pmatrix}
-    2\pdv{u_1}{x_1} & \pdv{u_2}{x_1}+\pdv{u_1}{x_2}\\[2mm]
-    \pdv{u_2}{x_1}+\pdv{u_1}{x_2} & 2\pdv{u_2}{x_2}
+    2\pdv{u}{x} & \pdv{v}{x}+\pdv{u}{y}\\[2mm]
+    \pdv{v}{x}+\pdv{u}{y} & 2\pdv{v}{y}
   \end{pmatrix}\\
   \bm{\sigma} &= \underbrace{-p\bm{I}}_{\text{圧力}}
     + \underbrace{\mu\qty{\grad\uvec + (\grad\uvec)^{\mathsf{T}}}}_{\text{粘性応力 } \bm{\tau}}
@@ -408,40 +383,59 @@ $\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比�
 \end{align}
 となる。成分で書けば
 \begin{equation}
-  \sigma_{11} = -p + 2\mu\pdv{u_1}{x_1},\qquad
-  \sigma_{12} = \sigma_{21} = \mu\qty(\pdv{u_2}{x_1}+\pdv{u_1}{x_2}),\qquad
-  \sigma_{22} = -p + 2\mu\pdv{u_2}{x_2}
+  \sigma_{xx} = -p + 2\mu\pdv{u}{x},\qquad
+  \sigma_{xy} = \sigma_{yx} = \mu\qty(\pdv{v}{x}+\pdv{u}{y}),\qquad
+  \sigma_{yy} = -p + 2\mu\pdv{v}{y}
   \label{eq:stress-2d}
 \end{equation}
 である。$\mu$ は粘性係数，$\nu=\mu/\rho$ は動粘性係数である。
 
 \subsection{運動方程式}
-\cref{fig:stress} の要素（質量 $\rho\,\Delta x_1\Delta x_2$）について，$x_1$ 方向の力を数える。
-$x_1$ 方向の力は，右面と左面の $\sigma_{11}$ と，上面と下面の $\sigma_{21}$ である。
+\paragraph{要素の加速度}
+速度は，空間に固定した点 $(x,y)$ で観測した $u(x,y,t)$，$v(x,y,t)$ として表す。
+要素の加速度は，その点での時間変化 $\partial u/\partial t$ だけではない。
+時刻 $t$ に点 $(x,y)$ にあった要素は，$\delta t$ 後には $(x+u\,\delta t,\ y+v\,\delta t)$ に移っており，
+移った先では速度が違うからである。
+テイラー展開 \cref{eq:taylor} を $x$，$y$，$t$ のそれぞれについて1次の項まで用いると，要素の速度の変化は
+\begin{equation*}
+  u(x+u\,\delta t,\ y+v\,\delta t,\ t+\delta t) - u(x,y,t)
+  \approx \qty(\pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y})\delta t
+\end{equation*}
+である。$\delta t$ で割って $\delta t\to0$ とすると，要素の加速度は
+\begin{equation}
+  \frac{Du}{Dt} = \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y},\qquad
+  \frac{Dv}{Dt} = \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y}
+  \label{eq:material-derivative}
+\end{equation}
+となる（実質微分という）。第1項はその点での時間変化，第2項以降は要素が移動すること（移流）による変化である。
+
+\paragraph{力の釣り合い}
+\cref{fig:stress} の要素（質量 $\rho\,\Delta x\Delta y$）について，$x$ 方向の力を数える。
+$x$ 方向の力は，右面と左面の $\sigma_{xx}$ と，上面と下面の $\sigma_{yx}$ である。
 「質量 $\times$ 加速度 $=$ 力」より
 \begin{align}
-  \rho\,\Delta x_1\Delta x_2\,\frac{Du_1}{Dt}
-  &= \sigma_{11}(x_1+\Delta x_1,x_2)\,\Delta x_2 - \sigma_{11}(x_1,x_2)\,\Delta x_2\notag\\
-  &\quad + \sigma_{21}(x_1,x_2+\Delta x_2)\,\Delta x_1 - \sigma_{21}(x_1,x_2)\,\Delta x_1
+  \rho\,\Delta x\Delta y\,\frac{Du}{Dt}
+  &= \sigma_{xx}(x+\Delta x,y)\,\Delta y - \sigma_{xx}(x,y)\,\Delta y\notag\\
+  &\quad + \sigma_{yx}(x,y+\Delta y)\,\Delta x - \sigma_{yx}(x,y)\,\Delta x
 \end{align}
-となる。両辺を $\Delta x_1\Delta x_2$ で割ると
+となる。両辺を $\Delta x\Delta y$ で割ると
 \begin{equation}
-  \rho\frac{Du_1}{Dt}
-  = \frac{\sigma_{11}(x_1+\Delta x_1,x_2)-\sigma_{11}(x_1,x_2)}{\Delta x_1}
-  + \frac{\sigma_{21}(x_1,x_2+\Delta x_2)-\sigma_{21}(x_1,x_2)}{\Delta x_2}
+  \rho\frac{Du}{Dt}
+  = \frac{\sigma_{xx}(x+\Delta x,y)-\sigma_{xx}(x,y)}{\Delta x}
+  + \frac{\sigma_{yx}(x,y+\Delta y)-\sigma_{yx}(x,y)}{\Delta y}
 \end{equation}
-であり，$\Delta x_1,\Delta x_2\to0$ とすると右辺の差分の商は偏微分になる。
-$x_2$ 方向も同じように数えて，
+であり，$\Delta x,\Delta y\to0$ とすると右辺の差分の商は偏微分になる。
+$y$ 方向も同じように数えて，
 \begin{equation}
-  \rho\frac{Du_1}{Dt} = \pdv{\sigma_{11}}{x_1} + \pdv{\sigma_{21}}{x_2},\qquad
-  \rho\frac{Du_2}{Dt} = \pdv{\sigma_{12}}{x_1} + \pdv{\sigma_{22}}{x_2}
+  \rho\frac{Du}{Dt} = \pdv{\sigma_{xx}}{x} + \pdv{\sigma_{yx}}{y},\qquad
+  \rho\frac{Dv}{Dt} = \pdv{\sigma_{xy}}{x} + \pdv{\sigma_{yy}}{y}
 \end{equation}
 を得る。右辺をまとめて
 \begin{equation}
   \div{\bm{\sigma}} =
   \begin{pmatrix}
-    \pdv{\sigma_{11}}{x_1} + \pdv{\sigma_{21}}{x_2}\\[2mm]
-    \pdv{\sigma_{12}}{x_1} + \pdv{\sigma_{22}}{x_2}
+    \pdv{\sigma_{xx}}{x} + \pdv{\sigma_{yx}}{y}\\[2mm]
+    \pdv{\sigma_{xy}}{x} + \pdv{\sigma_{yy}}{y}
   \end{pmatrix},\qquad
   \rho\frac{D\uvec}{Dt} = \div{\bm{\sigma}} + \rho\bm{f}
   \label{eq:cauchy}
@@ -451,48 +445,48 @@ $x_2$ 方向も同じように数えて，
 \subsection{応力の式の代入}
 \cref{eq:stress-2d} を \cref{eq:cauchy} に代入する。$\mu$ は一定とする。
 \begin{align}
-  \pdv{\sigma_{11}}{x_1} + \pdv{\sigma_{21}}{x_2}
-  &= -\pdv{p}{x_1} + \pdv{x_1}\qty(2\mu\pdv{u_1}{x_1})
-     + \pdv{x_2}\qty(\mu\pdv{u_2}{x_1} + \mu\pdv{u_1}{x_2}),\\
-  \pdv{\sigma_{12}}{x_1} + \pdv{\sigma_{22}}{x_2}
-  &= \pdv{x_1}\qty(\mu\pdv{u_2}{x_1} + \mu\pdv{u_1}{x_2})
-     - \pdv{p}{x_2} + \pdv{x_2}\qty(2\mu\pdv{u_2}{x_2})
+  \pdv{\sigma_{xx}}{x} + \pdv{\sigma_{yx}}{y}
+  &= -\pdv{p}{x} + \pdv{x}\qty(2\mu\pdv{u}{x})
+     + \pdv{y}\qty(\mu\pdv{v}{x} + \mu\pdv{u}{y}),\\
+  \pdv{\sigma_{xy}}{x} + \pdv{\sigma_{yy}}{y}
+  &= \pdv{x}\qty(\mu\pdv{v}{x} + \mu\pdv{u}{y})
+     - \pdv{p}{y} + \pdv{y}\qty(2\mu\pdv{v}{y})
 \end{align}
-1つ目の式の $2\mu\,\partial^2u_1/\partial x_1^2$ を $\mu\,\partial^2u_1/\partial x_1^2 + \mu\,\partial^2u_1/\partial x_1^2$ と2つに分け，
-片方を $\mu\,\partial^2u_2/\partial x_2\partial x_1$ と組にすると
+1つ目の式の $2\mu\,\partial^2u/\partial x^2$ を $\mu\,\partial^2u/\partial x^2 + \mu\,\partial^2u/\partial x^2$ と2つに分け，
+片方を $\mu\,\partial^2v/\partial y\partial x$ と組にすると（2つ目の式も同様に）
 \begin{align}
-  \rho\frac{Du_1}{Dt}
-  &= -\pdv{p}{x_1}
-   + \mu\qty{\pdv{x_1}\qty(\pdv{u_1}{x_1}+\pdv{u_2}{x_2}) + \qty(\pdv[2]{u_1}{x_1}+\pdv[2]{u_1}{x_2})},\\
-  \rho\frac{Du_2}{Dt}
-  &= -\pdv{p}{x_2}
-   + \mu\qty{\pdv[2]{u_2}{x_1}+\pdv[2]{u_2}{x_2} + \pdv{x_2}\qty(\pdv{u_1}{x_1}+\pdv{u_2}{x_2})}
+  \rho\frac{Du}{Dt}
+  &= -\pdv{p}{x}
+   + \mu\qty{\pdv{x}\qty(\pdv{u}{x}+\pdv{v}{y}) + \qty(\pdv[2]{u}{x}+\pdv[2]{u}{y})},\\
+  \rho\frac{Dv}{Dt}
+  &= -\pdv{p}{y}
+   + \mu\qty{\pdv[2]{v}{x}+\pdv[2]{v}{y} + \pdv{y}\qty(\pdv{u}{x}+\pdv{v}{y})}
 \end{align}
 となる。ここで連続の式 \cref{eq:continuity}
-$\partial u_1/\partial x_1 + \partial u_2/\partial x_2 = 0$ を用いると，括弧の中の発散の項が消えて
+$\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の中の発散の項が消えて
 \begin{equation}
 \begin{split}
   \div{\bm{\sigma}} &=
   \begin{pmatrix}
-    -\pdv{p}{x_1}\\[2mm] -\pdv{p}{x_2}
+    -\pdv{p}{x}\\[2mm] -\pdv{p}{y}
   \end{pmatrix}
   + \mu
   \begin{pmatrix}
-    \pdv[2]{u_1}{x_1} + \pdv[2]{u_1}{x_2}\\[2mm]
-    \pdv[2]{u_2}{x_1} + \pdv[2]{u_2}{x_2}
+    \pdv[2]{u}{x} + \pdv[2]{u}{y}\\[2mm]
+    \pdv[2]{v}{x} + \pdv[2]{v}{y}
   \end{pmatrix}\\
   &= -
   \begin{pmatrix}
-    \pdv{x_1}\\[2mm] \pdv{x_2}
+    \pdv{x}\\[2mm] \pdv{y}
   \end{pmatrix} p
-  + \mu\qty(\pdv[2]{x_1} + \pdv[2]{x_2})
+  + \mu\qty(\pdv[2]{x} + \pdv[2]{y})
   \begin{pmatrix}
-    u_1\\ u_2
+    u\\ v
   \end{pmatrix}
   = -\grad p + \mu\laplacian\uvec
 \end{split}
 \end{equation}
-を得る。$\laplacian = \div\grad = \partial^2/\partial x_1^2 + \partial^2/\partial x_2^2$ はラプラシアンである。
+を得る。$\laplacian = \div\grad = \partial^2/\partial x^2 + \partial^2/\partial y^2$ はラプラシアンである。
 したがって
 \begin{equation}
   \rho\frac{D\uvec}{Dt} = \underbrace{-\grad p}_{\text{圧力勾配}} + \underbrace{\mu\laplacian\uvec}_{\text{粘性拡散}} + \rho\bm{f}
@@ -500,7 +494,7 @@ $\partial u_1/\partial x_1 + \partial u_2/\partial x_2 = 0$ を用いると，�
 となる。
 
 \subsection{三次元の式}
-三次元でも，要素の $z$ に垂直な2面の力を加えるだけで，手順は全く同じである。
+三次元でも，要素の $z$ に垂直な2面の力を加え，加速度 \cref{eq:material-derivative} に $w\,\partial/\partial z$ の項を加えるだけで，手順は全く同じである。
 応力は
 \begin{equation}
   \bm{\sigma} =
@@ -562,17 +556,6 @@ NS 方程式には，性質の異なる3種類の偏微分方程式が含まれ�
 離散化では，移流項と拡散項にそれぞれ適した手法（移流項には風上差分，拡散項には中心差分など）を用い，
 圧力項はソース項として扱うことが多い。本書のソルバもこの考え方による（\cref{sec:nsv}）。
 
-\subsection{成分表示}
-添字記法（総和規約：同じ添字が2回現れたら $1\sim3$ の和をとる）を用いると，\cref{eq:continuity,eq:ns} は
-\begin{align}
-  \pdv{u_i}{x_i} &= 0, \label{eq:continuity-index}\\
-  \pdv{u_i}{t} + u_j\pdv{u_i}{x_j}
-    &= -\frac{1}{\rho}\pdv{p}{x_i} + \nu\pdv{u_i}{x_j}{x_j} + f_i
-  \label{eq:ns-index}
-\end{align}
-と書ける。本書のソルバはいずれも有限差分法であり，この形（移流項が $u_j\,\partial u_i/\partial x_j$ の形）を
-格子点の上でそのまま差分近似する。
-
 % ---------------------------------------------------------------------
 \section{レイノルズ平均ナビエ・ストークス方程式（RANS）}\label{sec:rans}
 \subsection{RANS とは}
@@ -587,7 +570,7 @@ NS 方程式を平均して，平均の流れだけについての方程式を�
 これがレイノルズ平均ナビエ・ストークス方程式（Reynolds-Averaged Navier--Stokes equations, \textbf{RANS}）である。
 平均の流れは変動よりはるかに滑らかなので，粗い格子で解ける。
 
-平均をとると，変動の積の平均 $\overline{u_i'u_j'}$ が新しい未知数として残る。
+平均をとると，変動の積の平均 $\overline{u'u'}$，$\overline{u'v'}$，$\overline{u'w'}$ などが新しい未知数として残る。
 これは変動による運動量の輸送であり，応力と同じ形で式に入るので\textbf{レイノルズ応力}と呼ぶ。
 レイノルズ応力は平均の流れの式だけからは決まらないので，平均の流れから近似的に求める式（乱流モデル）が必要になる。
 本書のソルバでは Baldwin--Lomax モデル（\cref{sec:bl}）を用いる。
@@ -662,26 +645,25 @@ $u$ の式 \cref{eq:ns-u}（体積力は省く）の各項に分解を代入す�
   = -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})
     \underbrace{- \pdv{\overline{u'u'}}{x} - \pdv{\overline{u'v'}}{y} - \pdv{\overline{u'w'}}{z}}_{\text{レイノルズ応力の項}}
 \end{equation}
-となる。$v,w$ の式も同じである。添字記法でまとめると，RANS 方程式は
-\begin{equation}
-  \boxed{\;
-  \begin{aligned}
-    &\pdv{\bar u_i}{t} + \bar u_j\pdv{\bar u_i}{x_j}
-     = -\frac1\rho\pdv{\bar p}{x_i} + \nu\pdv{\bar u_i}{x_j}{x_j} - \pdv{\overline{u_i'u_j'}}{x_j},\\
-    &\pdv{\bar u_i}{x_i} = 0
-  \end{aligned}\;}
-  \label{eq:rans-index}
-\end{equation}
-である。元の NS 方程式と比べると，平均の量についての同じ形の式に，レイノルズ応力の項 $-\partial\overline{u_i'u_j'}/\partial x_j$ が加わっただけである。
-$-\rho\overline{u_i'u_j'}$ は粘性応力 $\tau_{ij}$ と同じ形で式に入り，乱流による見かけの応力を表す。
+となる。$v,w$ の式も同じ手順で求まる。まとめると，RANS 方程式は
+\begin{align}
+  \pdv{\bar u}{t} + \bar u\pdv{\bar u}{x} + \bar v\pdv{\bar u}{y} + \bar w\pdv{\bar u}{z}
+  &= -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})\notag\\
+  &\qquad - \pdv{\overline{u'u'}}{x} - \pdv{\overline{u'v'}}{y} - \pdv{\overline{u'w'}}{z},
+  \label{eq:rans-mean}\\
+  \pdv{\bar v}{t} + \bar u\pdv{\bar v}{x} + \bar v\pdv{\bar v}{y} + \bar w\pdv{\bar v}{z}
+  &= -\frac1\rho\pdv{\bar p}{y} + \nu\qty(\pdv[2]{\bar v}{x}+\pdv[2]{\bar v}{y}+\pdv[2]{\bar v}{z})\notag\\
+  &\qquad - \pdv{\overline{v'u'}}{x} - \pdv{\overline{v'v'}}{y} - \pdv{\overline{v'w'}}{z},\notag\\
+  \pdv{\bar w}{t} + \bar u\pdv{\bar w}{x} + \bar v\pdv{\bar w}{y} + \bar w\pdv{\bar w}{z}
+  &= -\frac1\rho\pdv{\bar p}{z} + \nu\qty(\pdv[2]{\bar w}{x}+\pdv[2]{\bar w}{y}+\pdv[2]{\bar w}{z})\notag\\
+  &\qquad - \pdv{\overline{w'u'}}{x} - \pdv{\overline{w'v'}}{y} - \pdv{\overline{w'w'}}{z}\notag
+\end{align}
+と，平均の連続の式 \cref{eq:continuity-mean} 
+である。元の NS 方程式と比べると，平均の量についての同じ形の式に，レイノルズ応力の項が加わっただけである。
+$-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}$，$\tau_{xy}$ などと同じ形で式に入り，乱流による見かけの応力を表す。
 
 \subsection{渦粘性モデル}
 レイノルズ応力を，粘性応力 \cref{eq:newtonian} と同じ形で平均の速度勾配に比例させる（ブシネスクの渦粘性近似）。
-\begin{equation}
-  -\overline{u_i'u_j'} = \nut\qty(\pdv{\bar u_i}{x_j} + \pdv{\bar u_j}{x_i})
-\end{equation}
-$\nut$ は渦動粘性係数で，流体の性質ではなく流れの状態で決まる量である
-（乱流エネルギー $k$ の項は圧力に含めて省く）。成分で書けば
 \begin{align*}
   -\overline{u'u'} &= 2\nut\pdv{\bar u}{x}, &
   -\overline{u'v'} &= \nut\qty(\pdv{\bar u}{y}+\pdv{\bar v}{x}), &
@@ -690,7 +672,9 @@ $\nut$ は渦動粘性係数で，流体の性質ではなく流れの状態で�
   -\overline{v'w'} &= \nut\qty(\pdv{\bar v}{z}+\pdv{\bar w}{y}), &
   -\overline{w'w'} &= 2\nut\pdv{\bar w}{z}
 \end{align*}
-である（$\overline{u'v'}=\overline{v'u'}$ など，添字を入れ替えても同じ値）。
+である（$\overline{u'v'}=\overline{v'u'}$ など，順序を入れ替えても同じ値）。
+$\nut$ は渦動粘性係数で，流体の性質ではなく流れの状態で決まる量である
+（$-\overline{u'u'}$，$-\overline{v'v'}$，$-\overline{w'w'}$ に共通に加わる乱れのエネルギー $k$ の項は，圧力に含めて省く）。
 これを代入すれば，未知数は平均の速度と圧力，および $\nut$ だけになる。
 $\nut$ を平均の流れから決める式が乱流モデルであり，本書では Baldwin--Lomax モデル（\cref{sec:bl}）を用いる。
 以下，平均の記号（棒）は省略する。
@@ -742,9 +726,43 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
 \end{equation}
 と表す（\cref{fig:fs-bc}）。
 
-\placefig[0.7\linewidth]{ch1/free_surface_bc.pdf}{自由表面と境界条件}{fig:fs-bc}
-  {水面形状 $z=h(x,y,t)$，法線ベクトル $\bm{n}$，
-   運動学的条件（面に乗った粒子は面上に留まる）と力学的条件（応力の連続）を図示}
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[>={Stealth},scale=1.0,
+      declare function={hh(\x)=0.5*sin(deg(\x*0.85))+0.12*sin(deg(\x*2.0+0.5));}]
+    % water
+    \fill[blue!8] (0,-2.0) -- plot[domain=0:9,samples=150,smooth] (\x,{hh(\x)}) -- (9,-2.0) -- cycle;
+    \draw[thick,blue!70!black] plot[domain=0:9,samples=150,smooth] (\x,{hh(\x)});
+    % still water level
+    \draw[dashed,gray] (0,0)--(9,0) node[right,font=\scriptsize,black]{$z=0$（静止水面）};
+    % axes
+    \draw[->] (-0.3,-2.0)--(-0.3,2.0) node[above]{$z$};
+    \draw[->] (-0.3,-2.0)--(9.4,-2.0) node[right]{$x$};
+    % media
+    \node[font=\small] at (0.9,1.6) {空気};
+    \node[font=\small] at (8.3,-1.6) {水};
+    % surface label and height h
+    \pgfmathsetmacro{\xa}{1.6}\pgfmathsetmacro{\ha}{hh(\xa)}
+    \draw[<->] (\xa,0)--(\xa,\ha) node[midway,right,font=\scriptsize]{$h$};
+    \node[font=\scriptsize,blue!60!black] at (8.1,0.75) {$z=h(x,y,t)$};
+    % kinematic condition: point, normal, tangent
+    \pgfmathsetmacro{\xb}{3.4}\pgfmathsetmacro{\hb}{hh(\xb)}
+    \pgfmathsetmacro{\db}{(hh(\xb+0.01)-hh(\xb-0.01))/0.02}
+    \pgfmathsetmacro{\nn}{sqrt(1+\db*\db)}
+    \fill (\xb,\hb) circle (1.8pt);
+    \draw[->,thick] (\xb,\hb)--++({-0.8*\db/\nn},{0.8/\nn}) node[above left,font=\scriptsize]{$\bm{n}$};
+    \draw[->,thick,red] (\xb,\hb)--++({0.9/\nn},{0.9*\db/\nn});
+    \draw[red!70] (\xb+0.1,\hb-0.12)--(3.9,-1.15);
+    \node[font=\scriptsize,red,align=left,anchor=north west] at (2.4,-1.15)
+      {運動学的条件：水面上の粒子は水面に沿って動き，\\水面から離れない};
+    % dynamic condition: air pressure on the surface
+    \foreach \dx in {-0.4,0,0.4}{
+      \pgfmathsetmacro{\hx}{hh(5.9+\dx)}
+      \draw[->,thick,orange!80!black] (5.9+\dx,1.2)--(5.9+\dx,\hx+0.06);}
+    \node[font=\scriptsize,orange!80!black,anchor=south] at (5.9,1.25) {力学的条件：水面の圧力 $p=p_a$（大気圧）};
+  \end{tikzpicture}
+  \caption{自由表面と2つの境界条件。運動学的条件：水面上の粒子は水面上に留まる。力学的条件：水面で水の圧力が大気圧に等しい（応力が連続する）}\label{fig:fs-bc}
+\end{figure}
 
 \subsection{運動学的条件}
 自由表面上の流体粒子は常に自由表面上に留まる，という条件である。
