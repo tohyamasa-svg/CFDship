@@ -1188,6 +1188,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 
 \begin{figure}[!htbp]
   \centering
+  
   \begin{tikzpicture}[>={Stealth},scale=0.78,
       pt/.style={circle,draw,fill=white,inner sep=1.4pt},
       hull/.style={rectangle,fill=black,inner sep=2pt},
@@ -1238,6 +1239,22 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
     \end{scope}
   \end{tikzpicture}
   \caption{速度の境界条件。(a) 横断面での各面の種類（■：壁，▲：対称面，●：自由表面，◆：外側の境界，○：運動方程式を解く点）。(b) 中心面をはさんだ鏡像の点}\label{fig:fs-bc-grid}
+  \par\bigskip
+  \centering
+  
+  \captionof{table}{境界条件の種類}\label{tab:fs-bctype}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{clll}\toprule
+    種類 & 意味 & 速度 & 船の計算での使い方 \\\midrule
+    0 & 滑りなし壁 & $u=v=w=0$ & 船体（$j=1$），抵抗を積分 \\
+    1 & 流入 & $u=U_\infty$，$v=w=0$ & $i=1$ \\
+    2・3・4 & 流出（$i,j,k$ の最大面） & $u$ は隣の値，$v=w=0$ & $i=i_{\max}$，$j=j_{\max}$ \\
+    5・6 & $xy$ 面の対称 & $u,v$ は隣の値，$w=0$ & 底面 $k=k_{\max}$ \\
+    7・8 & $yz$ 面の対称 & $u=0$，$v,w$ は隣の値 & --- \\
+    9・10 & $xz$ 面の対称 & $v=0$，$u,w$ は隣の値 & 中心面 $j=1$（船体の外） \\
+    11 & 自由表面 & 下の点から外挿 & 水面 $k=1$ \\
+    12～17 & ノイマン（各面） & 3成分とも隣の値 & --- \\\bottomrule
+  \end{tabular}
 \end{figure}
 
 \paragraph{船体（種類0）}
@@ -1288,22 +1305,6 @@ $u_{i,j,k_{\max}} = u_{i,j,k_{\max}-1}$，$v_{i,j,k_{\max}} = v_{i,j,k_{\max}-1}
 すべての面がノイマン条件だと圧力に定数の不定性が残り，流出も決まらないので，基準の箱は必ず入力で与える。
 線 SOR 法の $j$ 方向の両端は，同じ規則を係数の中に入れて陰的に扱う（\cref{sec:fs-sor}）。
 
-\begin{table}[!htbp]
-  \centering
-  \caption{境界条件の種類}\label{tab:fs-bctype}
-  \footnotesize\setlength{\tabcolsep}{3pt}
-  \begin{tabular}{clll}\toprule
-    種類 & 意味 & 速度 & 船の計算での使い方 \\\midrule
-    0 & 滑りなし壁 & $u=v=w=0$ & 船体（$j=1$），抵抗を積分 \\
-    1 & 流入 & $u=U_\infty$，$v=w=0$ & $i=1$ \\
-    2・3・4 & 流出（$i,j,k$ の最大面） & $u$ は隣の値，$v=w=0$ & $i=i_{\max}$，$j=j_{\max}$ \\
-    5・6 & $xy$ 面の対称 & $u,v$ は隣の値，$w=0$ & 底面 $k=k_{\max}$ \\
-    7・8 & $yz$ 面の対称 & $u=0$，$v,w$ は隣の値 & --- \\
-    9・10 & $xz$ 面の対称 & $v=0$，$u,w$ は隣の値 & 中心面 $j=1$（船体の外） \\
-    11 & 自由表面 & 下の点から外挿 & 水面 $k=1$ \\
-    12～17 & ノイマン（各面） & 3成分とも隣の値 & --- \\\bottomrule
-  \end{tabular}
-\end{table}
 
 % ---------------------------------------------------------------------
 \section{計算手順}\label{sec:fs-procedure}

@@ -205,6 +205,7 @@ $w=0$ の部分は格子を動かさず，水面の条件を静止水面の上�
 
 \begin{figure}[!htbp]
   \centering
+  
   \begin{tikzpicture}[>={Stealth},font=\scriptsize]
     \begin{scope}
       \fill[gray!35] (0,1.6) rectangle (4.2,2.0); \node at (2.1,2.25) {実際の船体（カウンター）};
@@ -227,11 +228,10 @@ $w=0$ の部分は格子を動かさず，水面の条件を静止水面の上�
     \end{scope}
   \end{tikzpicture}
   \caption{普通の水面の点（左）と，ふたが効いている点（右）。条件は破線の静止水面（格子の上面）で課す}\label{fig:lid}
-\end{figure}
-
-\begin{table}[!htbp]
+  \par\bigskip
   \centering
-  \caption{ふたの状態と課す条件}\label{tab:lid}
+  
+  \captionof{table}{ふたの状態と課す条件}\label{tab:lid}
   \small
   \begin{tabular}{lll}\toprule
     & 普通の水面 & ふたが効いている \\\midrule
@@ -240,7 +240,7 @@ $w=0$ の部分は格子を動かさず，水面の条件を静止水面の上�
     上面の速度 & 下の点から（\cref{sec:fs-velocity}） & $u,v$ は $k=2$ から，$w=0$ \\
     抵抗 & 水線の補正項（\cref{sec:resistance}） & 接触圧によるカウンターを押す力 \\\bottomrule
   \end{tabular}
-\end{table}
+\end{figure}
 
 状態の切り替えは，毎ステップの水面の更新の後に行う。
 $h$ が $h_{\mathrm{lid}}$ を超えたらふたを効かせ（$h = h_{\mathrm{lid}}$），一度効いたら離さない。

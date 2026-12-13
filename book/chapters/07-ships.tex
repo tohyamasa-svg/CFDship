@@ -68,6 +68,7 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
 
 \begin{table}[!htbp]
   \centering
+  
   \caption{多種の船型の抵抗係数（$\times10^3$）}\label{tab:ships-ct}
   \small
   \begin{tabular}{lcccccc}\toprule
@@ -86,10 +87,9 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
   KCS の実験値は，舵なし・沈下トリム固定の CTM 3.519（$\Rey=1.406\times10^7$）を，
   計算の $\Rey=1.26\times10^7$ に $C_T = C_{TM} + (1+k)\Delta C_{F0}$（$1+k=1.10$）で換算した値。
   DTC の実験値は沈下・トリム自由の値であり，計算（固定）と条件が異なる。
-\end{table}
-
-\begin{figure}[!htbp]
+  \par\bigskip
   \centering
+  
   \begin{tikzpicture}
     \begin{axis}[width=0.9\linewidth,height=5.5cm,ybar=0pt,bar width=9pt,
         ylabel={$C_T\times10^3$},ymin=0,ymax=6.5,
@@ -102,8 +102,8 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
       \legend{実験,計算}
     \end{axis}
   \end{tikzpicture}
-  \caption{多種の船型の全抵抗係数}\label{fig:ships-ct}
-\end{figure}
+  \captionof{figure}{多種の船型の全抵抗係数}\label{fig:ships-ct}
+\end{table}
 
 \begin{figure}[!htbp]
   \centering
@@ -234,6 +234,7 @@ Series 60 については，船舶技術研究所の水槽試験\cite{takeshi198
 
 \begin{table}[!htbp]
   \centering
+  
   \caption{公称伴流係数の比較（プロペラ円盤の平均）}\label{tab:ship-wake}
   \footnotesize\setlength{\tabcolsep}{3pt}
   \begin{tabular}{llccccc}\toprule
@@ -249,10 +250,9 @@ Series 60 については，船舶技術研究所の水槽試験\cite{takeshi198
   \end{tabular}
   \par\smallskip\footnotesize
   KVLCC2M と KCS は円盤平均の実験値がないので，計算値だけを示す（伴流の分布の比較は\cref{fig:wake-lines2}）。
-\end{table}
-
-\begin{figure}[!htbp]
+  \par\bigskip
   \centering
+  
   \begin{tikzpicture}
     \begin{axis}[width=0.9\linewidth,height=5.5cm,ybar=0pt,bar width=9pt,
         ylabel={$1-w_n$},ymin=0,ymax=0.95,
@@ -267,8 +267,8 @@ Series 60 については，船舶技術研究所の水槽試験\cite{takeshi198
       \legend{実験,計算}
     \end{axis}
   \end{tikzpicture}
-  \caption{公称伴流係数 $1-w_n$ の比較}\label{fig:ship-wake}
-\end{figure}
+  \captionof{figure}{公称伴流係数 $1-w_n$ の比較}\label{fig:ship-wake}
+\end{table}
 
 痩せ型の Series 60 と青雲丸では，$1-w_n$ の差は $\pm5\%$ 程度で，$C_T$（トランサムのない5ケースで平均 2.3\%）よりやや大きい。
 肥大船 JBC では計算の $1-w_n$ が実験より 12～18\% 大きく，$C_T$ の目安とした $\pm8\%$ を超える。
@@ -313,8 +313,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 Series 60（\cref{fig:prop-sl-s60}）と青雲丸（\cref{fig:prop-sl-seiun}）では，プロペラに入る流れは船底のキールの付近から上がってきており，
 比較的まっすぐな流線になっている。
 一方，JBC（\cref{fig:prop-sl-jbc}）では，船底の丸み（ビルジ部）から回り込んだ流線が，ねじれながら円盤の上側に入っている。
-これは船尾の縦渦（ビルジ渦）と呼ばれる流れである。
-船尾縦渦は肥大船でよく見られる流れである。肥大船の模型試験では，船底をほぼ平行に流れてきた流れが船尾のビルジ部をまわって船側へ巻き上がるところで船尾縦渦が生じ，
+これは船尾の縦渦（ビルジ渦）と呼ばれ，船尾縦渦は肥大船でよく見られる流れである。肥大船の模型試験では，船底をほぼ平行に流れてきた流れが船尾のビルジ部をまわって船側へ巻き上がるところで船尾縦渦が生じ，
 U 型の船尾の船型ほど強い船尾縦渦が見られることが報告されている\cite{sri1997}。
 Baldwin--Lomax モデル（\cref{sec:bl}）は渦粘性を代数式で与えるモデルであり，このようなねじれた三次元の流れを想定していない。
 JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験より 12～18\% 大きい）のは，このためと考えられる。
@@ -347,10 +346,10 @@ Series 60 と青雲丸に比べ，JBC は計算と実験で傾向すら一致し
 肥大船 KVLCC2M（$\Fr=0.142$）の船体表面の圧力係数 $C_p$ の分布を，実験\cite{hino2005}と比較して\cref{fig:kvlcc2m-cp}に示す。
 船体の表面を，水線からの周長 $s$ で展開して示している。
 実験の 409 点の圧力孔の位置で比べると，計算と実験の相関係数は 0.99，差の rms は 0.042 である。
-船首のバルブのまわりの正圧と負圧，平行部，船尾の圧力の回復のいずれも実験とよく一致しており，
-船体表面の圧力を高い精度で計算できていると言える。
-$C_B=0.444$ の Wigley 船型（\cref{sec:wigley-cp}）に加えて，$C_B=0.810$ の KVLCC2M でも計算できていることから，
-船の太さ（方形係数 $C_B$）によらず船体表面の圧力を計算できていると言える。
+船首のバルブのまわりの正圧と負圧，平行部，船尾の圧力の回復のいずれも実験と一致しており，
+船体表面における圧力の傾向を捉えられている。
+$C_B=0.444$ の Wigley 船型（\cref{sec:wigley-cp}）に加えて，$C_B=0.810$ の KVLCC2M でも傾向を捉えられていることから，
+船の太さ（方形係数 $C_B$）によらず船体表面の圧力の傾向を捉えられていると言える。
 
 \begin{figure}[!htbp]
   \centering

@@ -173,79 +173,197 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
     格子線は壁に垂直とは限らないので，$\delta_n$ は2点の差のベクトルを法線に射影した長さとする}\label{fig:ship-friction}
 \end{figure}
 
-壁の隣の点（$j=2$）の速度を反変成分で表す。
+壁のせん断応力は，壁に沿う向きの速度が壁から離れるにつれてどれだけ増えるか（速度勾配）に粘性係数を掛けたものである。
+壁の上では速度は 0 なので，壁の隣の点（$j=2$）の「壁に沿う向きの速度」を壁からの距離で割れば，速度勾配が近似できる。
+そのために，点 $(i,2,k)$ の速度を，格子線の向きの成分に分ける。
+
+\paragraph{速度を格子線の向きに分ける}
+点 $(i,2,k)$ を通る3本の格子線の接線のベクトルを
 \begin{equation}
-  U_2 = \xi_x u + \xi_y v + \xi_z w,\qquad W_2 = \zeta_x u + \zeta_y v + \zeta_z w\qquad(\text{点 }(i,2,k))
+  \bm{r}_\xi = \qty(x_\xi,\ y_\xi,\ z_\xi),\qquad
+  \bm{r}_\eta = \qty(x_\eta,\ y_\eta,\ z_\eta),\qquad
+  \bm{r}_\zeta = \qty(x_\zeta,\ y_\zeta,\ z_\zeta)
 \end{equation}
-速度ベクトルは $\uvec = U\bm{r}_\xi + V\bm{r}_\eta + W\bm{r}_\zeta$ と書けるので，
-壁に沿う成分は $U_2\bm{r}_\xi + W_2\bm{r}_\zeta$ で，その $x$ 成分は $U_2x_\xi + W_2x_\zeta$ である
-（$x_\xi = (x_{i+1,2,k}-x_{i-1,2,k})/2$，$x_\zeta = (x_{i,2,k+1}-x_{i,2,k-1})/2$。水線 $k=1$ では片側差分 $x_{i,2,2}-x_{i,2,1}$）。
-壁からの距離は，点 $(i,2,k)$ と $(i,1,k)$ の差のベクトルを面要素の法線に射影して
+とする。$\bm{r}_\xi$ は $i$ の向き（船の前後），$\bm{r}_\zeta$ は $k$ の向き（深さ）の格子線に沿い，
+どちらも船体表面（$j=1$）とほぼ平行な $j=2$ の格子面の中にある。$\bm{r}_\eta$ は $j$ の向き，すなわち壁から離れる向きである。
+速度 $\uvec=(u,v,w)$ を，この3本のベクトルの和
+\begin{equation}
+  \uvec = U\bm{r}_\xi + V\bm{r}_\eta + W\bm{r}_\zeta
+  \label{eq:ship-udecomp}
+\end{equation}
+で表すときの係数 $U,V,W$ は，\cref{sec:fs-contra}の反変速度
+\begin{equation}
+  U = \xi_x u + \xi_y v + \xi_z w,\qquad
+  V = \eta_x u + \eta_y v + \eta_z w,\qquad
+  W = \zeta_x u + \zeta_y v + \zeta_z w
+  \label{eq:ship-contra}
+\end{equation}
+である。これを確かめる。\cref{sec:curvilinear}で見たように，計量の行列 $N$ は $M$ の逆行列なので，$NM$ も単位行列である。
+$NM$ の成分を書くと
+\begin{equation*}
+  \xi_x x_\xi + \eta_x x_\eta + \zeta_x x_\zeta = 1,\quad
+  \xi_y x_\xi + \eta_y x_\eta + \zeta_y x_\zeta = 0,\quad
+  \xi_z x_\xi + \eta_z x_\eta + \zeta_z x_\zeta = 0
+\end{equation*}
+などである（$y$，$z$ の列も同様）。\cref{eq:ship-udecomp} の右辺の $x$ 成分に \cref{eq:ship-contra} を代入して $u,v,w$ でくくると
+\begin{align}
+  U x_\xi + V x_\eta + W x_\zeta
+  &= \qty(\xi_x u + \xi_y v + \xi_z w)x_\xi + \qty(\eta_x u + \eta_y v + \eta_z w)x_\eta \notag\\
+  &\quad + \qty(\zeta_x u + \zeta_y v + \zeta_z w)x_\zeta \notag\\
+  &= u\qty(\xi_x x_\xi + \eta_x x_\eta + \zeta_x x_\zeta)
+   + v\qty(\xi_y x_\xi + \eta_y x_\eta + \zeta_y x_\zeta) \notag\\
+  &\quad + w\qty(\xi_z x_\xi + \eta_z x_\eta + \zeta_z x_\zeta) \notag\\
+  &= u\cdot1 + v\cdot0 + w\cdot0 = u
+\end{align}
+となり，たしかに $u$ に戻る。$y$，$z$ 成分も同様に
+\begin{equation}
+  u = U x_\xi + V x_\eta + W x_\zeta,\qquad
+  v = U y_\xi + V y_\eta + W y_\zeta,\qquad
+  w = U z_\xi + V z_\eta + W z_\zeta
+\end{equation}
+である。
+
+\paragraph{壁に沿う成分}
+\cref{eq:ship-udecomp} の3つの項のうち，$U\bm{r}_\xi$ と $W\bm{r}_\zeta$ は格子面の中の向き，すなわち壁に沿う向きの速度であり，
+$V\bm{r}_\eta$ は壁から離れる向きの速度である。そこで，壁に沿う速度を
+\begin{equation}
+  \uvec_t = U_2\bm{r}_\xi + W_2\bm{r}_\zeta
+\end{equation}
+とする（添字 2 は点 $(i,2,k)$ の値）。抵抗に必要なのは船の前後（$x$）の向きの成分なので，
+$\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
+\begin{equation}
+  u_t = U_2x_\xi + W_2x_\zeta
+\end{equation}
+となる。$x_\xi$，$x_\zeta$ は点 $(i,2,k)$ での中心差分
+\begin{equation}
+  x_\xi = \frac{x_{i+1,2,k}-x_{i-1,2,k}}{2},\qquad x_\zeta = \frac{x_{i,2,k+1}-x_{i,2,k-1}}{2}
+\end{equation}
+で求める。水線（$k=1$）では $k-1$ の点がないので，片側差分 $x_\zeta = x_{i,2,2}-x_{i,2,1}$ とする。
+なお，格子線 $\bm{r}_\eta$ が壁に垂直でないときは $V\bm{r}_\eta$ にも壁に沿う向きの成分がわずかに含まれるが，ここでは含めない。
+
+\paragraph{壁からの距離}
+壁からの距離は，点 $(i,2,k)$ と $(i,1,k)$ の差のベクトルを面要素の法線 $\bm{E}/|\bm{E}|$ に射影して
 \begin{equation}
   \delta_n = \frac{\qty|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|}{|\bm{E}|}
 \end{equation}
-とする。壁のせん断応力を $\nu\times(\text{速度})/\delta_n$ と近似して
+とする（\cref{fig:ship-friction}）。格子線は壁に垂直とは限らないので，2点の距離そのものではなく，壁に垂直な成分を使う。
+
+\paragraph{摩擦抵抗係数}
+壁のせん断応力の $x$ 成分を $\nu u_t/\delta_n$ で近似し（無次元では $\nu=1/\Rey$），面積 $\Delta A$ を掛けて足し合わせると
 \begin{equation}
   C_F = \frac{2}{S}\sum_{i,k}\nu\,\frac{U_2x_\xi + W_2x_\zeta}{\delta_n}\,\Delta A
   \label{eq:ship-cf}
 \end{equation}
 である。
 
-\subsection{圧力抵抗}
-圧力抵抗は，面要素に働く圧力の力の $x$ 成分（船の進む向きの成分）を足し合わせて求める（\cref{fig:ship-pressure}(a)）。
-固定格子の水線の付近では，格子のない帯に働く静水圧を加える（\cref{fig:ship-pressure}(b)）。
-\begin{figure}[!htbp]
-  \centering
-  \begin{subfigure}{0.48\linewidth}\centering
-    \begin{tikzpicture}[x=0.88cm,y=0.88cm,font=\scriptsize]
-      % 上から見た船首部の水線
-      \draw[very thick] plot[smooth,domain=0:4] (\x,{0.9*(1-(1-\x/4)^2)});
-      \draw[gray] (0,0) -- (4.3,0) node[right,black]{中心線};
-      \coordinate (Q1) at (1.0,0.39375); \coordinate (Q2) at (1.8,0.62775);
-      \draw[orange,line width=2.5pt] (Q1) -- (Q2);
-      \draw[->,thick,red] (1.4,1.45) -- (1.62,0.66) node[pos=0.0,above]{$\bar p\,\Delta A$};
-      \draw[->,thick,red!60] (0.3,1.2) -- (1.1,1.2) node[pos=0,left]{$x$ 成分};
-      \draw[dashed] (Q1) -- (0.95,-0.35); \draw[dashed] (Q2) -- (1.75,-0.35);
-      \draw[<->] (-0.2,0.39375) -- (-0.2,0.62775) node[midway,left]{$\Delta A_{yz}$};
-      \draw[densely dotted] (-0.2,0.39375) -- (Q1); \draw[densely dotted] (-0.2,0.62775) -- (Q2);
-      \draw[->] (3.2,-0.5) -- (1.8,-0.5) node[left]{船の進む向き（$-x$）};
-    \end{tikzpicture}
-    \caption{上から見た船首部の面要素の力の $x$ 成分（$\bar p\,\Delta A_{yz}$）}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.48\linewidth}\centering
-    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
-      \fill[gray!25] (-0.6,-1.6) rectangle (0,1.3);
-      \draw[very thick] (0,-1.6) -- (0,1.3);
-      \node[rotate=90] at (-0.3,-0.4) {船体};
-      \draw[dashed] (0,0) -- (3.2,0) node[right]{静止水面};
-      \draw[blue,thick] (0,0.9) .. controls (1,0.9) and (2,0.6) .. (3.2,0.4) node[right]{波面};
-      \foreach \z in {0,-0.4,-0.8,-1.2} {\fill (0,\z) circle (1.4pt);}
-      \node[right] at (0.05,-1.25) {格子点};
-      \fill[blue!15] (0,0) -- (0,0.9) -- (1.1,0) -- cycle;
-      \foreach \z in {0.15,0.35,0.55,0.75} {\draw[->,red] ({1.1*(0.9-\z)/0.9+0.02},\z) -- (0.03,\z);}
-      \draw[<->] (-0.75,0) -- (-0.75,0.9) node[midway,left]{$h$};
-      \node[align=left,anchor=west] at (1.25,-0.45) {帯の静水圧：水面で 0，\\$z=0$ で $h/\Fr^2$};
-    \end{tikzpicture}
-    \caption{水線の補正（波の山の帯の静水圧）}
-  \end{subfigure}
-  \caption{圧力抵抗の求め方。(a) 面要素の平均の圧力 $\bar p$ に，$yz$ 面への投影面積 $\Delta A_{yz}$ を掛けると力の $x$ 成分になる。
-    (b) 固定格子では船体の格子は静止水面までしかないので，波の山で水が接する帯（色の部分）の静水圧を加える}\label{fig:ship-pressure}
-\end{figure}
+\paragraph{コードとの対応}
+この計算のコードを\cref{lst:ship-cf}に，式の記号とコードの名前の対応を\cref{tab:ship-cf-names}に示す。
+コードでは $1/\delta_n$ を $\Delta A = |\bm{E}|/2$ を使って $1/\delta_n = 2\Delta A/|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|$ と計算している。
+また，$2/S$ の 2 は面要素ごとの \texttt{cfcv\_e}，\texttt{cfcv\_s} に掛けておき，最後に面積の和 \texttt{area}（$S$）で割る。
 
-面要素の4隅の圧力の平均
-$\bar p = \frac14\qty(p_{i,1,k}+p_{i+1,1,k}+p_{i,1,k+1}+p_{i+1,1,k+1})$
-に投影面積を掛けて足す。さらに，自由表面と船体の動きに伴う次の項を加える。
+\placecode{fortran}{ch6/friction.f}{摩擦抵抗の計算}{lst:ship-cf}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{摩擦抵抗の式の記号とコードの名前}\label{tab:ship-cf-names}
+  \small
+  \begin{tabular}{lll}\toprule
+    記号 & 意味 & コードの名前 \\\midrule
+    $\bm{d}_1$，$\bm{d}_2$ & 面要素の対角線 & \texttt{vecA}，\texttt{vecB}（\texttt{x, y, z} 成分） \\
+    $\bm{E}$ & 対角線の外積 & \texttt{vecEx, vecEy, vecEz} \\
+    $\Delta A$ & 面要素の面積 & \texttt{area\_d} \\
+    $1/\delta_n$ & 壁からの距離の逆数 & \texttt{disinv} \\
+    $\xi_x,\xi_y,\xi_z$ & 計量 & \texttt{ex, ey, ez} \\
+    $\zeta_x,\zeta_y,\zeta_z$ & 計量 & \texttt{sx, sy, sz} \\
+    $U_2$，$W_2$ & 点 $(i,2,k)$ の反変速度 & \texttt{ucv}，\texttt{wcv} \\
+    $x_\xi$，$x_\zeta$ & 格子線の接線の $x$ 成分 & \texttt{xe}，\texttt{xs} \\
+    $\nu$ & 動粘性係数（$1/\Rey$） & \texttt{vis} \\
+    $\sum(\cdots)$ & 面要素の和 & \texttt{cfm} \\
+    $S$ & 浸水表面積 & \texttt{area} \\
+    $C_F$ & 摩擦抵抗係数 & \texttt{cf} \\\bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{圧力抵抗}
+圧力抵抗は，船体表面に働く圧力の力の $x$ 成分（船の前後の向きの成分）を足し合わせて求める。
+ただし，計算の圧力 $p$ は静水圧を除いた圧力である（\cref{sec:fs-eq}）。
+船体の格子が静止水面より下にだけある部分では，静水圧による力は浮力として上向きに働くだけで $x$ 成分をもたないので，$p$ だけを積分すればよい。
+しかし，水面の付近では，波で水面が上下するので静水圧の分も考える必要がある。
+そのため，圧力抵抗係数は次の4つの項の和とする。
 \begin{equation}
   C_P = \frac{2}{S}\qty[\sum_{i,k}\bar p\,\Delta A_{yz} + F_{\mathrm{wl}} + F_{\mathrm{mg}} + F_{\mathrm{lid}}]
   \label{eq:ship-coef}
 \end{equation}
-全抵抗係数は $C_T = C_F + C_P$ である。
+全抵抗係数は $C_T = C_F + C_P$ である。各項の意味と，どの船で使うかを\cref{tab:ship-cp-terms}にまとめる。
 
-\paragraph{水線の補正 $F_{\mathrm{wl}}$（固定格子の部分）}
-固定格子では，船体の格子は静止水面 $z=0$ までしかない。
-波の山では水面が $h$ だけ上がり，$0<-z<h$ の帯にも水が接している。
-この帯の静水圧は水面で 0，$z=0$ で $h/\Fr^2$ と直線的に変わるので，水線の単位長さあたりの力は
-$\int_0^h (h-\zeta)/\Fr^2\,d\zeta = h^2/(2\Fr^2)$ である（波の谷では逆に，乾いた帯の分を引く）。
+\begin{table}[!htbp]
+  \centering
+  \caption{圧力抵抗の各項}\label{tab:ship-cp-terms}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llll}\toprule
+    項 & 意味 & 使う所 & 図 \\\midrule
+    $\sum\bar p\,\Delta A_{yz}$ & 船体の面要素に働く圧力 $p$ の力 & すべての船 & \cref{fig:ship-p-panel} \\
+    $F_{\mathrm{wl}}$ & 固定格子の水線の上の帯の静水圧 & 固定格子の部分 & \cref{fig:ship-p-wl} \\
+    $F_{\mathrm{mg}}$ & 移動格子の面要素の静水圧 & 移動格子の部分 & \cref{fig:ship-p-mg} \\
+    $F_{\mathrm{lid}}$ & ふたの所でカウンターを押す力 & ふたを使う船 & \cref{fig:ship-p-lid} \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize
+  本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC，DTMB 5415，ONRT）の
+  船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使う。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わる。
+\end{table}
+
+\paragraph{面要素に働く圧力 $\sum\bar p\,\Delta A_{yz}$}
+面要素の4隅の圧力の平均
+\begin{equation}
+  \bar p = \frac14\qty(p_{i,1,k}+p_{i+1,1,k}+p_{i,1,k+1}+p_{i+1,1,k+1})
+\end{equation}
+が面要素を垂直に押す。その力は $\bar p\,\Delta A$ であり，$x$ 成分は，面要素を $yz$ 面に投影した面積 $\Delta A_{yz}$ を使って $\bar p\,\Delta A_{yz}$ となる
+（\cref{fig:ship-p-panel}）。船首のように水の流れに向かい合う面では正の圧力が船を後ろへ押し，抵抗になる。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+    \draw[very thick] plot[smooth,domain=0:4] (\x,{0.9*(1-(1-\x/4)^2)});
+    \draw[gray] (0,0) -- (4.3,0) node[right,black]{中心線};
+    \coordinate (Q1) at (1.0,0.39375); \coordinate (Q2) at (1.8,0.62775);
+    \draw[orange,line width=2.5pt] (Q1) -- (Q2);
+    \draw[->,thick,red] (1.2,1.4) -- (1.42,0.6) node[pos=0.0,above]{$\bar p\,\Delta A$（面に垂直）};
+    \draw[->,thick,red!60] (2.4,1.05) -- (3.2,1.05) node[right]{$x$ 成分 $\bar p\,\Delta A_{yz}$};
+    \draw[<->] (-0.2,0.39375) -- (-0.2,0.62775) node[midway,left]{$\Delta A_{yz}$};
+    \draw[densely dotted] (-0.2,0.39375) -- (Q1); \draw[densely dotted] (-0.2,0.62775) -- (Q2);
+    \draw[->] (3.4,-0.45) -- (2.0,-0.45) node[left]{船の進む向き（$-x$）};
+    \node[orange!80!black,below right] at (Q2) {面要素};
+  \end{tikzpicture}
+  \caption{面要素に働く圧力の力（船首部を上から見た図）。面に垂直な力 $\bar p\,\Delta A$ の $x$ 成分は，$yz$ 面への投影面積 $\Delta A_{yz}$ を使って $\bar p\,\Delta A_{yz}$ となる}\label{fig:ship-p-panel}
+\end{figure}
+
+\paragraph{固定格子の水線の補正 $F_{\mathrm{wl}}$}
+格子を動かさない部分（固定格子）では，船体の格子は静止水面 $z=0$ までしかない。
+波の山では水面が $h$ だけ上がり，格子のない $0<-z<h$ の帯にも水が接している（\cref{fig:ship-p-wl}）。
+この帯に働く全圧力（静水圧）は水面で 0，$z=0$ で $h/\Fr^2$ と直線的に変わるので，水線の単位長さあたりの力は
+\begin{equation*}
+  \int_0^h \frac{h-\zeta}{\Fr^2}\,d\zeta = \frac{h^2}{2\Fr^2}
+\end{equation*}
+である。波の谷では逆に，格子の上端より下まで水面が下がり，水に触れていない帯の分を引く（式の形は同じ）。
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+    \fill[gray!25] (-0.6,-1.6) rectangle (0,1.3);
+    \draw[very thick] (0,-1.6) -- (0,1.3);
+    \node[rotate=90] at (-0.3,-0.4) {船体};
+    \draw[dashed] (0,0) -- (3.4,0) node[right]{静止水面（$z=0$）};
+    \draw[blue,thick] (0,0.9) .. controls (1,0.9) and (2,0.6) .. (3.4,0.4) node[right]{波面};
+    \foreach \z in {0,-0.4,-0.8,-1.2} {\fill (0,\z) circle (1.4pt);}
+    \node[right] at (0.05,-1.25) {船体の格子点（固定）};
+    \fill[blue!15] (0,0) -- (0,0.9) -- (1.1,0) -- cycle;
+    \foreach \z in {0.15,0.35,0.55,0.75} {\draw[->,red] ({1.1*(0.9-\z)/0.9+0.02},\z) -- (0.03,\z);}
+    \draw[<->] (-0.75,0) -- (-0.75,0.9) node[midway,left]{$h$};
+    \node[align=left,anchor=west] at (1.25,-0.5) {帯の静水圧：水面で 0，$z=0$ で $h/\Fr^2$\\力（単位長さあたり）：$h^2/(2\Fr^2)$};
+  \end{tikzpicture}
+  \caption{固定格子の水線の補正（横断面）。船体の格子は静止水面までしかないので，波の山で水が接する帯（色の部分）の静水圧を加える}\label{fig:ship-p-wl}
+\end{figure}
+
 水線の面要素（$k=1$）の2辺のベクトル
 $\bm{a} = \bm{r}_{i+1,1,1}-\bm{r}_{i,1,1}$，$\bm{b} = \bm{r}_{i,1,2}-\bm{r}_{i,1,1}$ から
 \begin{equation}
@@ -253,34 +371,86 @@ $\bm{a} = \bm{r}_{i+1,1,1}-\bm{r}_{i,1,1}$，$\bm{b} = \bm{r}_{i,1,2}-\bm{r}_{i,
   \Delta l = \sqrt{a_x^2+a_y^2},\quad
   \overline{h^2} = \frac12\qty(h_i^2 + h_{i+1}^2)
 \end{equation}
-を作ると，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$（水平面内の法線の $x$ 成分）なので
+を作る。$\Delta l$ は水線の長さ，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$ は水平面内の法線の $x$ 成分（の符号を変えたもの）なので，
+帯の力の $x$ 成分を水線に沿って足して
 \begin{equation}
   F_{\mathrm{wl}} = \sum_i \frac{A_{yz}}{\sqrt{A_{yz}^2+A_{zx}^2}}\,\frac{\overline{h^2}}{2\Fr^2}\,\Delta l
 \end{equation}
-となる。トランサムのある船で格子を一部だけ動かすときは，格子の上端が $-w_ih$ にあるので，
-帯の高さは $(1-w_i)h$ になり，$\overline{h^2} = \frac12\qty{((1-w_i)h_i)^2 + ((1-w_{i+1})h_{i+1})^2}$ とする（\cref{sec:transom}）。
+となる。格子を一部だけ動かす断面（$0<w_i<1$）では，格子の上端が $-w_ih$ にあるので，
+帯の高さは $(1-w_i)h$ になり，$\overline{h^2} = \frac12\qty{((1-w_i)h_i)^2 + ((1-w_{i+1})h_{i+1})^2}$ とする。
+$w_i=1$（格子を水面まで動かす断面）では帯の高さは 0 となり，この項は加わらない。
+
+\placecode{fortran}{ch6/waterline.f}{水線の補正項}{lst:ship-wl}
 
 \paragraph{移動格子の静水圧 $F_{\mathrm{mg}}$}
-格子を水面まで動かした部分では，船体の格子がすでに波面まで届いているので，
-動いた面要素の上で静水圧を含む全圧力 $p + z/\Fr^2$ を積分する。
-$\sum\bar p\,\Delta A_{yz}$ に加える静水圧の部分は，静止時の格子（添字 0）での同じ積分を引いて
-\begin{gather}
-  F_{\mathrm{mg}} = \sum_{i,k}\qty(\Delta A_{yz}\frac{\bar z}{\Fr^2} - \Delta A^0_{yz}\frac{\bar z^0}{\Fr^2}),\notag\\
-  \bar z = \frac14\qty(z_{i,1,k}+z_{i+1,1,k}+z_{i,1,k+1}+z_{i+1,1,k+1}) \notag
-\end{gather}
-とする。閉じた物体では静止時の積分は 0 だが，差分で計算した値を引くことで離散化の誤差を除く。
+格子を水面まで動かした部分では，船体の格子がすでに波面まで届いている（\cref{fig:ship-p-mg}）。
+そこで，動いた面要素の上で静水圧を含む全圧力 $p + z/\Fr^2$（$z$ は下向き）を積分する。
+$p$ の分は $\sum\bar p\,\Delta A_{yz}$ に含まれているので，加えるのは静水圧の分 $z/\Fr^2$ である。
+ただし，静止時の格子（添字 0）で同じ積分をすると，閉じた物体では本来 0 になるはずが，差分で計算すると小さな値が残る。
+この誤差を除くため，静止時の格子での値を引いて
+\begin{equation}
+  F_{\mathrm{mg}} = \sum_{i,k}\qty(\Delta A_{yz}\frac{\bar z}{\Fr^2} - \Delta A^0_{yz}\frac{\bar z^0}{\Fr^2}),\qquad
+  \bar z = \frac14\qty(z_{i,1,k}+z_{i+1,1,k}+z_{i,1,k+1}+z_{i+1,1,k+1})
+\end{equation}
+とする。格子を動かさない断面（$w_i=0$）では $\bar z=\bar z^0$，$\Delta A_{yz}=\Delta A^0_{yz}$ なので，この項は 0 になる。
 移動格子では，基準の面積 $S$ にも静止時の格子の面積を使う。
 
-\paragraph{カウンターを押す力 $F_{\mathrm{lid}}$}
-水面のふたが効いている（4隅がすべて接触している）水面の区画では，接触圧
-$P_c = \bar p - \bar h_{\mathrm{lid}}/\Fr^2$ がふたの面を押す（\cref{sec:lid}）。
-ふたの傾き $\Delta h/\Delta x$（区画の $i$ 方向の両辺の平均の差）と水平面の面積 $\Delta A_h$（対角線の外積の半分）から
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+    \fill[gray!25] (-0.6,-1.7) rectangle (0,1.3);
+    \draw[very thick] (0,-1.7) -- (0,1.3);
+    \node[rotate=90] at (-0.3,-0.6) {船体};
+    \draw[dashed] (0,0) -- (3.6,0) node[right]{静止水面（$z=0$）};
+    \draw[blue,thick] (0,0.9) .. controls (1,0.9) and (2,0.6) .. (3.6,0.4) node[right]{波面};
+    % 静止時と動いた格子点
+    \foreach \z in {0,-0.5,-1.0,-1.5} {\draw[fill=white] (-0.12,\z) circle (1.4pt);}
+    \foreach \z in {0.9,0.3,-0.3,-0.9,-1.5} {\fill (0.12,\z) circle (1.4pt);}
+    \node[align=left,anchor=west] at (-2.9,-1.2) {○ 静止時の格子点\\● 動いた格子点};
+    % 静水圧 z/Fn^2 の分布（z=0 で 0，下ほど大きい，上では負）
+    \draw[red,thick] (0.4,0.9) -- (0.4,-1.6);
+    \foreach \z in {0.7,0.35,-0.35,-0.7,-1.05,-1.4} {\draw[->,red] ({0.4-0.67*\z},\z) -- (0.43,\z);}
+    \draw[red,thick] (-0.2,0.9) -- (1.34,-1.4);
+    \node[red,align=left,anchor=west] at (1.6,-1.0) {静水圧の分 $z/\Fr^2$：\\$z=0$ で 0，下ほど大きい（上では負）};
+  \end{tikzpicture}
+  \caption{移動格子の静水圧（横断面）。船体の格子点を波面まで動かしたので，動いた面要素の上で静水圧の分 $z/\Fr^2$ を積分して加える}\label{fig:ship-p-mg}
+\end{figure}
+
+\paragraph{ふたの所でカウンターを押す力 $F_{\mathrm{lid}}$}
+トランサムのある船の船尾では，水面のふた（\cref{sec:lid}）が効いている所で，水が水線より上の船体（カウンターの下面）に触れて押している（\cref{fig:ship-p-lid}）。
+4隅がすべて接触している水面の区画では，ふたの面を押す圧力（接触圧）は，静水圧を除いた $p$ からふたの高さの分の静水圧を引いた
+\begin{equation}
+  P_c = \bar p - \frac{\bar h_{\mathrm{lid}}}{\Fr^2}
+\end{equation}
+である。ふたの面が傾き $\Delta h_{\mathrm{lid}}/\Delta x$ をもつと，面に垂直な力の $x$ 成分は，水平面の面積 $\Delta A_h$ を使って
+$-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足して
 \begin{equation}
   F_{\mathrm{lid}} = -\sum_{i,j}P_c\,\frac{\Delta h_{\mathrm{lid}}}{\Delta x}\,\Delta A_h
 \end{equation}
-とする。
+とする。$\Delta h_{\mathrm{lid}}/\Delta x$ は区画の $i$ 方向の両辺の平均の差，$\Delta A_h$ は区画の対角線の外積の半分である。
+船尾に向かって上がるカウンターの下面を押す力は，船を前へ押す向き（$-x$）に働く。
 
-\placecode{fortran}{ch6/waterline.f}{水線の補正項}{lst:ship-wl}
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+    \fill[gray!25] (-1.5,0.1) -- (0,0.1) -- (3.2,1.0) -- (3.2,1.6) -- (-1.5,1.6) -- cycle;
+    \draw[very thick] (-1.5,0.1) -- (0,0.1) -- (3.2,1.0) -- (3.2,1.6);
+    \node at (-0.6,0.9) {船体（船尾部）};
+    \fill[blue!12] (-1.5,0.1) -- (0,0.1) -- (2.2,0.72) .. controls (2.6,0.5) and (3.2,0.3) .. (4.2,0.3) -- (4.2,-0.6) -- (-1.5,-0.6) -- cycle;
+    \draw[blue,thick] (2.2,0.72) .. controls (2.6,0.5) and (3.2,0.3) .. (4.2,0.3) node[right]{水面};
+    \draw[dashed] (-1.5,0) -- (4.2,0) node[right]{静止水面};
+    \node[blue!70!black] at (0.4,-0.35) {水};
+    \draw[->,thick,red] (1.35,0.2) -- (1.1,1.1) node[above]{$P_c\,\Delta A$};
+    \draw[->,thick,red!60] (1.35,0.2) -- (1.1,0.2);
+    \node[red!70!black,anchor=north] at (0.9,0.15) {$x$ 成分（$-x$ 向き）};
+    \draw[<->] (1.6,0.55) -- (2.6,0.55) node[midway,below]{$\Delta x$};
+    \draw (2.6,0.55) -- (2.6,0.83);
+    \draw[<->] (2.75,0.55) -- (2.75,0.83) node[midway,right]{$\Delta h_{\mathrm{lid}}$};
+    \draw[->] (3.6,1.9) -- (2.4,1.9) node[left]{船の進む向き};
+  \end{tikzpicture}
+  \caption{ふたの所でカウンターを押す力（縦断面）。水が触れているカウンターの下面（ふた）を接触圧 $P_c$ が垂直に押す。
+    面が傾き $\Delta h_{\mathrm{lid}}/\Delta x$ をもつので，その力は $x$ 成分をもつ}\label{fig:ship-p-lid}
+\end{figure}
 
 また，形状影響係数 $k$ を用いた $1+k$ 法では，全抵抗係数を
 \begin{equation}
@@ -373,11 +543,14 @@ Wigley 船型の計算格子を\cref{fig:wigley-grid-near,fig:wigley-grid-domain
 水面の格子は計算した波の高さに合わせて上下に動くので（\cref{sec:movegrid}），
 \cref{fig:wigley-grid-near}の水面と船体の格子は波の形に沿って曲がっている。
 
-\placefig[0.9\linewidth]{ch6/wigley_grid_near.jpg}{Wigley 船型の船体の近くの格子（黄：船体表面，青：水面，灰：中心面（船体以外），赤：船体の中央の断面。右舷のみ）}{fig:wigley-grid-near}
-  {}
-
-\placefig[0.8\linewidth]{ch6/wigley_grid_domain.jpg}{Wigley 船型の計算領域の全体（外側の6面（入口・出口・側方・底・水面・中心面）と船体の中央の断面の格子線）}{fig:wigley-grid-domain}
-  {}
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{ch6/wigley_grid_near.jpg}
+  \caption{Wigley 船型の船体の近くの格子（黄：船体表面，青：水面，灰：中心面（船体以外），赤：船体の中央の断面。右舷のみ）}\label{fig:wigley-grid-near}
+  \par\bigskip
+  \includegraphics[width=0.7\linewidth]{ch6/wigley_grid_domain.jpg}
+  \caption{Wigley 船型の計算領域の全体（外側の6面（入口・出口・側方・底・水面・中心面）と船体の中央の断面の格子線）}\label{fig:wigley-grid-domain}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \section{全抵抗}\label{sec:wigley-ct}
@@ -386,6 +559,7 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
 
 \begin{table}[!htbp]
   \centering
+  
   \caption{Wigley 船型の抵抗係数（$\times10^3$）}\label{tab:wigley-ct}
   \small
   \begin{tabular}{cccccc}\toprule
@@ -399,10 +573,9 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
     \multicolumn{5}{l}{差の絶対値の平均（6 ケース）} & 1.1\% \\\bottomrule
   \end{tabular}
   \par\smallskip\footnotesize 差 $E = (\text{計算}-\text{実験})/\text{実験}$。
-\end{table}
-
-\begin{figure}[!htbp]
+  \par\bigskip
   \centering
+  
   \begin{tikzpicture}
     \begin{axis}[width=0.8\linewidth,height=5.5cm,xlabel={$\Fr$},ylabel={抵抗係数 $\times10^3$},
         xmin=0.23,xmax=0.43,ymin=0,ymax=6.5,
@@ -417,8 +590,8 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
       \legend{$C_T$ 計算,$C_T$ 実験,$C_F$ 計算,$C_W$ 計算,$C_W$ 実験}
     \end{axis}
   \end{tikzpicture}
-  \caption{Wigley 船型の抵抗係数のフルード数による変化（$C_W$ は\cref{sec:wigley-k}）}\label{fig:wigley-ct}
-\end{figure}
+  \captionof{figure}{Wigley 船型の抵抗係数のフルード数による変化（$C_W$ は\cref{sec:wigley-k}）}\label{fig:wigley-ct}
+\end{table}
 
 6 ケースすべてで差は $\pm2.5\%$ 以内であり，差の絶対値の平均は 1.1\% である。
 摩擦抵抗 $C_F$ はフルード数（すなわち $\Rey$）が大きいほど少しずつ小さくなる。
@@ -506,8 +679,8 @@ $\Fr=0.25$ の計算の波紋（水面の波高の分布）を\cref{fig:wave-pat
 $\Fr=0.25$ の船体表面の圧力係数 $C_p$ の分布を，実験\cite{kajitani1983}と比較して\cref{fig:wigley-cp}に示す。
 実験の 6\,m 模型の圧力孔の位置で比べると，船首の端（船首材の線）を除く 198 点で，
 計算と実験の相関係数は 0.99，差の rms は 0.015 である。
-船首の正圧，船首の後ろの負圧，船体中央部の分布，船尾の圧力の回復のいずれも実験とよく一致しており，
-船体表面の圧力を高い精度で計算できていると言える。
+船首の正圧，船首の後ろの負圧，船体中央部の分布，船尾の圧力の回復のいずれも実験と一致しており，
+船体表面における圧力の傾向を捉えられている。
 
 \begin{figure}[!htbp]
   \centering
