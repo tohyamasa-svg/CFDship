@@ -261,6 +261,46 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 抵抗は船体表面全体の積分なので局所的な誤差が平均されるのに対して，
 伴流は船尾の狭い範囲の速度そのものであり，乱流モデルの精度がそのまま現れるためである（次項）。
 
+\subsection{プロペラ面を通る流線}\label{sec:prop-streamlines}
+公称伴流係数の差が船型によって違う理由を見るため，プロペラ円盤を通る流線を描いた（\cref{fig:prop-sl-seiun,fig:prop-sl-jbc,fig:prop-sl-s60}）。
+プロペラ円盤の位置と大きさを\cref{tab:prop-disk}に示す。
+\begin{itemize}
+  \item プロペラ円盤（ボスから翼端まで）を，その面の軸方向速度 $u/U$ の色で描いた。
+    $1-w_n$ はこの円盤で $u/U$ を面積平均した値である。
+  \item 流線は，円盤の右舷側の半分に置いた28点（$r/R=0.35$，0.6，0.85，1.0 の4つの円と，真上から真下まで $30^\circ$ おきの7つの角度の交点）から，
+    上流へは格子の端まで，下流へは $0.1L$ まで流れをたどったものである。左舷側は鏡映である。流線の色は流速の大きさ $|\uvec|/U$ である。
+  \item 船体は圧力係数 $C_p$ の色，水面は波高の色と等高線で示した（水面の高さは実寸）。
+\end{itemize}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{流線を描いたプロペラ円盤}\label{tab:prop-disk}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccccc}\toprule
+    船型 & $\Fr$ & \shortstack{円盤の位置\\$x/L$（F.P. から）} & \shortstack{軸心の深さ\\$z_c/L$} & \shortstack{半径\\$R/L$} & ボス比 & \shortstack{$1-w_n$\\（計算）} & \shortstack{描けた流線\\／出発点} \\\midrule
+    青雲丸 & 0.24644 & 0.9336 & 0.03370 & 0.01607 & 0.197 & 0.747 & 27／28 \\
+    JBC & 0.13923 & 0.9680 & 0.03886 & 0.01394 & 0.18 & 0.431 & 28／28 \\
+    Series 60 & 0.15852 & 0.9602 & 0.03114 & 0.01757 & 0.20 & 0.665 & 20／28 \\\bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize
+  Series 60 は伴流計測と同じ $\Fr=0.16$ の条件の計算である。Series 60 の格子の船体はプロペラの開口部を閉じた形なので，
+  円盤の中心面の近くの薄い帯が船体の中に入り，そこから出す流線は描けない（出発点28のうち8）。
+  Series 60 と JBC の円盤の位置は\cref{tab:ship-wake}の伴流計測の断面と異なるので，$1-w_n$ も同表の値とは一致しない。
+\end{table}
+
+\placefig[0.95\linewidth]{ch7/prop_streamlines_seiun.jpg}{青雲丸：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-seiun}
+  {プロペラ面を通る流線（青雲丸）}
+\placefig[0.95\linewidth]{ch7/prop_streamlines_jbc.jpg}{JBC：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-jbc}
+  {プロペラ面を通る流線（JBC）}
+\placefig[0.95\linewidth]{ch7/prop_streamlines_s60.jpg}{Series 60（$\Fr=0.16$）：プロペラ面を通る流線（船尾の右舷の斜め後ろ下から）}{fig:prop-sl-s60}
+  {プロペラ面を通る流線（Series 60）}
+
+青雲丸（\cref{fig:prop-sl-seiun}）と Series 60（\cref{fig:prop-sl-s60}）では，プロペラに入る流れは船底のキールの付近から上がってきており，
+比較的まっすぐな流線になっている。
+JBC（\cref{fig:prop-sl-jbc}）では，船底の丸み（ビルジ部）から回り込んだ流線が，ねじれながら円盤の上側に入っている。
+これは船尾の縦渦（ビルジ渦）と呼ばれる流れであり，この複雑な流れは Baldwin--Lomax モデル（\cref{sec:bl}）ではうまく再現できないとされている。
+JBC の公称伴流係数の予測精度が悪い（計算の $1-w_n$ が実験より 12～18\% 大きい）のは，このためと考えられる。
+
 \subsection{伴流の速度分布}
 \cref{fig:wake-lines,fig:wake-lines2} に，周方向に平均した軸方向速度 $u/U$ の半径方向分布と，
 プロペラ面の水平線上の $u/U$ を実験と比較して示す。
@@ -289,7 +329,7 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
 
 JBC の S4，S7 断面の計算の $u/U$ 分布を\cref{fig:wake-jbc-s4,fig:wake-jbc-s7}に示す。
 肥大船 JBC では，計算の $1-w_n$ が実験より 12～18\% 大きく（\cref{tab:ship-wake}），船尾の伴流の速度欠損を過小に評価している。
-これは船尾の縦渦による低速域を Baldwin--Lomax モデルが十分に再現できないためと考えられる（\cref{sec:bl}）。
+これは船尾の縦渦による低速域を Baldwin--Lomax モデルが十分に再現できないためと考えられる（\cref{sec:prop-streamlines}）。
 痩せ型の Series 60 と青雲丸では差は 5\% 程度である。
 
 \memo{伴流の考察（縦渦の位置と強さ，等値線のフック形状）を図と合わせて加筆する。}
