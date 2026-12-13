@@ -66,10 +66,10 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
 「300万セル未満では最大の誤差が実験値の約8\%に増える」（However, below 3M cells the maximum errors increase to about 8\,\%D.）とされていることによる。
 本書の格子は約12万点で，この「300万セル未満」の範囲に当たる。
 
-\begin{table}[!htbp]
+\begin{figure}[!htbp]
   \centering
   
-  \caption{多種の船型の抵抗係数（$\times10^3$）}\label{tab:ships-ct}
+  \captionof{table}{多種の船型の抵抗係数（$\times10^3$）}\label{tab:ships-ct}
   \small
   \begin{tabular}{lcccccc}\toprule
     船型 & $\Fr$ & $C_F$ & $C_P$ & $C_T$（計算） & $C_T$（実験） & 差 $E$ \\\midrule
@@ -102,8 +102,8 @@ KCS と DTC は水線のすぐ上に船体がほぼ水平に張り出したト�
       \legend{実験,計算}
     \end{axis}
   \end{tikzpicture}
-  \captionof{figure}{多種の船型の全抵抗係数}\label{fig:ships-ct}
-\end{table}
+  \caption{多種の船型の全抵抗係数}\label{fig:ships-ct}
+\end{figure}
 
 \begin{figure}[!htbp]
   \centering
@@ -232,10 +232,10 @@ Series 60 については，船舶技術研究所の水槽試験\cite{takeshi198
 全抵抗と同じように，計算値と実験値を\cref{tab:ship-wake}，\cref{fig:ship-wake}に示す。
 差 $E$ は $1-w_n$ について $(\text{計算}-\text{実験})/\text{実験}$ で求めた。
 
-\begin{table}[!htbp]
+\begin{figure}[!htbp]
   \centering
   
-  \caption{公称伴流係数の比較（プロペラ円盤の平均）}\label{tab:ship-wake}
+  \captionof{table}{公称伴流係数の比較（プロペラ円盤の平均）}\label{tab:ship-wake}
   \footnotesize\setlength{\tabcolsep}{3pt}
   \begin{tabular}{llccccc}\toprule
     船型 & プロペラ面 & \shortstack{$1-w_n$\\（計算）} & \shortstack{$1-w_n$\\（実験）} & 差 $E$ & \shortstack{$w_n$\\（計算）} & \shortstack{$w_n$\\（実験）} \\\midrule
@@ -267,8 +267,8 @@ Series 60 については，船舶技術研究所の水槽試験\cite{takeshi198
       \legend{実験,計算}
     \end{axis}
   \end{tikzpicture}
-  \captionof{figure}{公称伴流係数 $1-w_n$ の比較}\label{fig:ship-wake}
-\end{table}
+  \caption{公称伴流係数 $1-w_n$ の比較}\label{fig:ship-wake}
+\end{figure}
 
 痩せ型の Series 60 と青雲丸では，$1-w_n$ の差は $\pm5\%$ 程度で，$C_T$（トランサムのない5ケースで平均 2.3\%）よりやや大きい。
 肥大船 JBC では計算の $1-w_n$ が実験より 12～18\% 大きく，$C_T$ の目安とした $\pm8\%$ を超える。
