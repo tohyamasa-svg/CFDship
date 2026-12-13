@@ -10,7 +10,7 @@
            uy=ya(i,j)*(-xn(i,j)*ue+xe(i,j)*un)
            vx=ya(i,j)*( yn(i,j)*ve-ye(i,j)*vn)
            vy=ya(i,j)*(-xn(i,j)*ve+xe(i,j)*vn)
-           dp(i,j)=div+ux**2+vy**2+2.0d0*vx*uy
+           dp(i,j)=div-(ux**2+vy**2+2.0d0*vx*uy)
               if (resp.lt.abs(div*dt)) resp=abs(div*dt)
           enddo
          enddo
