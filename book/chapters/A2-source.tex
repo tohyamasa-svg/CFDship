@@ -6,18 +6,18 @@
 本書で用いた CFDShip CLASSICAL のソースコード（Fortran）の全文と，計算条件を与える設定ファイルを載せる。
 左の数字は行番号であり，ファイルには含まれていない。
 
-\section{ソースコード}\label{app:source-code}
+\section*{ソースコード}\addcontentsline{toc}{section}{ソースコード}
 {\setlength{\parskip}{0pt}%
 \inputminted[fontsize=\fontsize{6}{7}\selectfont,linenos,numbersep=4pt,
   breaklines,frame=lines,framesep=2mm]{fortranfixed}{code/appendix/cfdship_classical.f}}
 
-\section{共通の変数の宣言}\label{app:source-inc}
+\section*{共通の変数の宣言}\addcontentsline{toc}{section}{共通の変数の宣言}
 ソースコードの各サブルーチンが読み込む，共通の変数の宣言ファイルである。
 
 \placefig[0.8\linewidth]{appendix/cfdship_inc.pdf}{共通の変数の宣言ファイル}{fig:app-inc}
   {共通の変数の宣言ファイル（ソースコードの include 文で読み込む）の全文をここに載せる}
 
-\section{設定ファイル}\label{app:source-input}
+\section*{設定ファイル}\addcontentsline{toc}{section}{設定ファイル}
 計算条件を与える設定ファイルである。
 
 \placefig[0.8\linewidth]{appendix/cfdship_input.pdf}{設定ファイル}{fig:app-input}
