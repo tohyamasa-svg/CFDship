@@ -60,15 +60,6 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   \item 速度は補正しない。新しい $p$ は次のステップの運動方程式で用いる。
 \end{enumerate}
 
-\begin{keypoint}
-  MAC 法では $D$ は 0 に強制されるのではなく，右辺の $D^n/\Dt$ の項によって，
-  ステップを重ねるごとに 0 へ引き戻される。
-  \cref{ch:fs} のフラクショナルステップ法では，仮の速度 $\uvec^*$ から
-  $\laplacian\phi = \div{\uvec^*}/\Dt$ を解き，$\uvec = \uvec^* - \Dt\grad\phi$ と速度を補正して，
-  同じステップの中で発散を消す。両者は「運動方程式 → 圧力のポアソン方程式」という骨組みが共通で，
-  違いはこの速度の補正の有無にある。
-\end{keypoint}
-
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[node distance=5mm,
