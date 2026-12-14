@@ -170,8 +170,8 @@ $k_d$ より下の格子は動かさないので，波の影響は水面から�
 
 \begin{figure}[!htbp]
   \centering
-  \begin{subfigure}{\linewidth}\centering\input{figures/ch5/moving_grid_side.tex}\caption{船体の面（$j=1$）を横から見た図（船首側の半分。縦は4倍に拡大）}\end{subfigure}\\[4mm]
-  \begin{subfigure}{\linewidth}\centering\input{figures/ch5/moving_grid_section.tex}\caption{船首の波の山の位置（$x/L=-0.453$）の横断面（縦は1.6倍に拡大）}\end{subfigure}
+  \begin{subfigure}{\linewidth}\centering\resizebox{\linewidth}{!}{\input{figures/ch5/moving_grid_side.tex}}\caption{船体の面（$j=1$）を横から見た図（船首側の半分。縦は4倍に拡大）}\end{subfigure}\\[4mm]
+  \begin{subfigure}{\linewidth}\centering\resizebox{!}{6.2cm}{\input{figures/ch5/moving_grid_section.tex}}\caption{船首の波の山の位置（$x/L=-0.453$）の横断面（縦は1.6倍に拡大）}\end{subfigure}
   \caption{移動格子による水面付近の格子の変形（Wigley 船型，$\Fr=0.25$）。灰色の破線：静止時の格子，青の実線：計算の後の格子，太い青線：水面（$k=1$）}\label{fig:moving-grid}
 \end{figure}
 
@@ -216,8 +216,8 @@ CFDShip CLASSICAL の格子は，$(i,j,k)$ の添字の箱1つでできた H-H �
 
 \begin{figure}[!htbp]
   \centering
-  \input{figures/ch5/wedge_kcs.tex}\\[3mm]
-  \input{figures/ch5/wedge_dtmb.tex}
+  \resizebox{0.95\linewidth}{!}{\input{figures/ch5/wedge_kcs.tex}}\\[3mm]
+  \resizebox{0.95\linewidth}{!}{\input{figures/ch5/wedge_dtmb.tex}}
   \caption{トランサム船尾の格子のくさび（水面 $k=1$ を上から見た図，右舷側）。細線：格子線，太い黒線：格子の船体，
     赤の破線：実際の船体の水線，灰色：実際の船体の内側，橙色の点：格子では水だが実際は船体の中にある格子点（ふたの (b) の点）}\label{fig:wedge}
 \end{figure}
