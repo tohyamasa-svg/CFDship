@@ -6,11 +6,12 @@
 \definecolor{covsky}{RGB}{226,242,252}
 \definecolor{covaqua}{RGB}{0,166,200}
 \definecolor{covorange}{RGB}{245,130,40}
+\definecolor{covdark}{RGB}{29,31,34}% 裏表紙の背景（格子の画像の背景と同じ色）
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
   % 背景：上は空色，下は白
   \shade[top color=covsky,bottom color=white]
-    (current page.north west) rectangle ([yshift=-150mm]current page.north east);
+    (current page.north west) rectangle ([yshift=-80mm]current page.north east);
   % 上の小さな問いかけ
   \node[anchor=north west,font=\gtfamily\bfseries\large,text=covaqua]
     at ([xshift=16mm,yshift=-16mm]current page.north west)
