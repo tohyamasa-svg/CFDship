@@ -558,7 +558,7 @@ $A_1$ は $v,w$ の式でも同じ値である（\texttt{v\_a1}，\texttt{w\_a1}
 1次風上差分は，格子の境界（$i\pm\frac12$）での値を「上流側の点の値」としたものと見なせる：
 $U\ge0$ なら $U u_\xi \approx U(u_{i+1/2} - u_{i-1/2})$ で $u_{i+1/2} = u_i$，$u_{i-1/2} = u_{i-1}$。
 MUSCL 法\cite{vanleer1979}では，境界の値を上流側の点から勾配を使って外挿して2次精度にする。
-勾配には，振動を起こさないように制限をかけた
+勾配には，振動を起こさないように制限をかけた（TVD\cite{harten1983}）
 \begin{equation}
   s(a,b) =
   \begin{cases}
@@ -660,7 +660,7 @@ $B$ の中の隣の点の値は，すでに更新した点は更新後の値を�
   p' = p^{n+1} - p^n
 \end{equation}
 （圧力の増分，コードの \texttt{pinc}）の勾配の分だけ速度を補正する
-（フラクショナルステップ法\cite{chorin1968,kim1985}）。
+（フラクショナルステップ法\cite{chorin1968,kim1985,rosenfeld1991}）。
 \begin{equation}
   u^{n+1} = u^* - \Dt\pdv{p'}{x},\qquad
   v^{n+1} = v^* - \Dt\pdv{p'}{y},\qquad
@@ -1010,7 +1010,7 @@ $j$ 方向の結びつきが $i$ 方向の100倍強い，壁の近くの格子�
 このため CFDShip CLASSICAL の格子（$j$ 方向に31点，比 $\sim10^6$）では，\cref{tab:fs-sor-test}のような大きな差になる。
 
 \subsection{TDMA（三重対角行列の消去法）}
-TDMA は特別な解法ではなく，ふつうの消去法（ガウスの消去法）を三重対角行列用に無駄を省いて書いたものである（Thomas 法ともいう）。
+TDMA は特別な解法ではなく，ふつうの消去法（ガウスの消去法）を三重対角行列用に無駄を省いて書いたものである（Thomas 法\cite{thomas1949}ともいう）。
 未知数4個（$q_2\sim q_5$）の例で1段ずつ書く。
 \begin{align}
   b_2q_2 + c_2q_3 &= r_2 && (1)\notag\\

@@ -197,7 +197,7 @@ $x_1^0 = 1$，$x_2^0 = 0$，$x_3^0 = 0$ から始めると，
 
 \subsection{SOR 法}
 Gauss--Seidel 法で求めた値を $x^{\mathrm{GS}}$ とし，今の値からの変化量を $\omega$ 倍して更新する方法を
-\textbf{SOR 法}（逐次過緩和法）という。
+\textbf{SOR 法}（逐次過緩和法）\cite{young1954}という。
 \begin{equation}
   x \leftarrow x + \omega\qty(x^{\mathrm{GS}} - x)
   \label{eq:sor}
@@ -278,7 +278,7 @@ $u^{(m)}$ は反復の途中の値である。反復1回では，$i,j$ の増え
 
 \subsection{対流項（ハイブリッド法）}
 対流項は，格子ペクレ数 $P_e = \Rey\,|u|\,(x_{i+1}-x_{i-1})/2$ により，
-中心差分（$P_e<2$）と1次精度風上差分（$P_e\ge2$）を切り替える。
+中心差分（$P_e<2$）と1次精度風上差分（$P_e\ge2$）を切り替える\cite{spalding1972}。
 風上差分は「中心差分＋数値粘性」の形で書かれ，$x$ 方向では
 \begin{equation}
   u\pdv{u}{x} \approx u\frac{u_{i+1,j}-u_{i-1,j}}{2\Dx} - \frac{|u|}{2\Dx}\qty(u_{i+1,j}-2u_{i,j}+u_{i-1,j})
@@ -631,7 +631,7 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
 曲がった格子の上では，\cref{eq:mac-fd1,eq:mac-laplacian} の差分をそのまま使うことはできない。
 そこで，格子の番号 $i,j$ をそのまま座標 $\xi,\eta$ とみなした空間（計算空間）を考える（\cref{fig:mac-curv-map}）。
 計算空間では，格子は間隔1の正方格子になるので，差分は等間隔直交格子と同じ形で書ける。
-物理空間の微分を計算空間の微分に書き換えるときに掛かる係数を\textbf{計量}（メトリック）という。
+物理空間の微分を計算空間の微分に書き換えるときに掛かる係数を\textbf{計量}（メトリック）という\cite{thompson1985}。
 本章のコードはこの形で書かれており，等間隔直交格子はその特別な場合である。
 \cref{ch:fs} の三次元のソルバも同じ考え方による（\cref{sec:curvilinear}）。
 

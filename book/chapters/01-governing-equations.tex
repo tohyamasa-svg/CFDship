@@ -561,7 +561,7 @@ NS 方程式には，性質の異なる3種類の偏微分方程式が含まれ�
 工学で必要なのは，抵抗や伴流のような\textbf{平均的な流れ}である。
 そこで，速度と圧力を時間平均（またはアンサンブル平均）の部分と，そこからの変動の部分に分け，
 NS 方程式を平均して，平均の流れだけについての方程式を作る。
-これがレイノルズ平均ナビエ・ストークス方程式（Reynolds-Averaged Navier--Stokes equations, \textbf{RANS}）である。
+これがレイノルズ平均ナビエ・ストークス方程式（Reynolds-Averaged Navier--Stokes equations, \textbf{RANS}）\cite{reynolds1895}である。
 平均の流れは変動よりはるかに滑らかなので，粗い格子で解ける。
 
 平均をとると，変動の積の平均 $\overline{u'u'}$，$\overline{u'v'}$，$\overline{u'w'}$ などが新しい未知数として残る。
@@ -657,7 +657,7 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入す
 $-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}$，$\tau_{xy}$ などと同じ形で式に入り，乱流による見かけの応力を表す。
 
 \subsection{渦粘性モデル}
-レイノルズ応力を，粘性応力 \cref{eq:newtonian} と同じ形で平均の速度勾配に比例させる（ブシネスクの渦粘性近似）。
+レイノルズ応力を，粘性応力 \cref{eq:newtonian} と同じ形で平均の速度勾配に比例させる（ブシネスクの渦粘性近似\cite{boussinesq1877}）。
 \begin{align*}
   -\overline{u'u'} &= 2\nut\pdv{\bar u}{x}, &
   -\overline{u'v'} &= \nut\qty(\pdv{\bar u}{y}+\pdv{\bar v}{x}), &
