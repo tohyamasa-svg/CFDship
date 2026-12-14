@@ -12,10 +12,6 @@
   % 背景：上は空色，下は白
   \shade[top color=covsky,bottom color=white]
     (current page.north west) rectangle ([yshift=-80mm]current page.north east);
-  % 上の小さな問いかけ
-  \node[anchor=north west,font=\gtfamily\bfseries\large,text=covaqua]
-    at ([xshift=16mm,yshift=-16mm]current page.north west)
-    {船が進むと，まわりの水はどう動く？};
   % 題名
   \node[anchor=north west,font=\gtfamily\bfseries\fontsize{30}{40}\selectfont,text=covnavy,align=left]
     at ([xshift=15mm,yshift=-27mm]current page.north west)
@@ -30,21 +26,13 @@
     at ([yshift=-118mm]current page.north)
     {\includegraphics[width=182mm]{figures/cover/wave_s60.png}};
   % 差し込みの図：船尾へ流れる水の筋（流線）
-  \node[anchor=south east,inner sep=0pt,draw=white,line width=2.5mm]
-    at ([xshift=-14mm,yshift=42mm]current page.south east)
+  \node[anchor=south,inner sep=0pt,draw=white,line width=2.5mm]
+    at ([yshift=40mm]current page.south)
     {\includegraphics[width=92mm]{figures/cover/streamlines.png}};
-  % 吹き出し風のことば
-  \node[anchor=west,align=left,font=\gtfamily\bfseries\normalsize,text=covnavy]
-    at ([xshift=15mm,yshift=88mm]current page.south west)
-    {波も，渦も，\\自分で書いた\\プログラムで\\見えてくる。};
-  \draw[covorange,line width=1.2mm,rounded corners=1mm]
-    ([xshift=15mm,yshift=67mm]current page.south west) -- ++(28mm,0);
   % 下の帯と著者名
   \fill[covnavy] (current page.south west) rectangle ([yshift=30mm]current page.south east);
   \node[anchor=east,font=\gtfamily\bfseries\Large,text=white]
     at ([xshift=-16mm,yshift=15mm]current page.south east) {遠山 智志\ 著};
-  \node[anchor=west,font=\gtfamily\small,text=covsky]
-    at ([xshift=16mm,yshift=15mm]current page.south west) {微分・積分 $\to$ 行列 $\to$ ベクトル $\to$ プログラム $\to$ 波と流れ};
 \end{tikzpicture}
 \null
 \clearpage
