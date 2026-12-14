@@ -1,0 +1,30 @@
+% =====================================================================
+%  裏表紙（B5）。色・文字・画像の位置はこのファイルで編集できる
+% =====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % 背景：深い紺
+  \fill[covnavy] (current page.south west) rectangle (current page.north east);
+  % 船体の格子（暗い背景の画像）
+  \node[anchor=north,inner sep=0pt]
+    at ([yshift=-12mm]current page.north)
+    {\includegraphics[width=170mm]{figures/cover/hull_grid.png}};
+  % 船体表面の圧力（白いカード）
+  \node[anchor=south west,inner sep=3mm,fill=white,rounded corners=4mm]
+    (cp) at ([xshift=14mm,yshift=40mm]current page.south west)
+    {\includegraphics[width=78mm]{figures/cover/hull_cp.png}};
+  \node[anchor=north,font=\gtfamily\small,text=covnavy] at ([yshift=6mm]cp.south)
+    {船体の表面の圧力（赤：高い，青：低い）};
+  % 紹介文
+  \node[anchor=south east,text width=68mm,align=left,font=\gtfamily\normalsize,text=white]
+    at ([xshift=-14mm,yshift=44mm]current page.south east)
+    {船が水の上を進むと，波ができ，船の後ろには渦が生まれる。\par\medskip
+     本書では，大学初年級の微分・積分，行列，ベクトルを道具に，
+     船のまわりの水の流れを計算するプログラムを一から組み立てる。\par\medskip
+     計算した波や圧力は，水槽での実験と比べて確かめる。};
+  \node[anchor=south,font=\gtfamily\bfseries\small,text=covsky]
+    at ([yshift=14mm]current page.south)
+    {数学と物理で解く 船の流れ ― 微積，行列，ベクトルから作る数値解析プログラム};
+\end{tikzpicture}
+\null
