@@ -24,7 +24,11 @@
   \covsq{1}{1}{s3_wave_s60.png}
   \covsq{2}{1}{s1_grid_wigley.png}
   \covsq{3}{1}{s9_dtc_bow.png}
-  \covsq{1}{2}{s5_wave_wigley_fn0267.png}
+  % 図6.10(b) 船側波形（軸ラベルなしで描き直したもの）を白い正方形の枠に入れる
+  \node[anchor=north west,inner sep=0pt,minimum size=48mm,fill=white,draw=gray!45,line width=0.3pt,
+        drop shadow={opacity=0.2,shadow xshift=0.5mm,shadow yshift=-0.5mm}]
+    at ([xshift=16mm,yshift=-113mm]current page.north west)
+    {\includegraphics[width=44mm,height=44mm,keepaspectratio]{figures/cover/s5_wave_graph.pdf}};
   \covsq{2}{2}{s2_streamlines.png}
   \covsq{3}{2}{s8_uplus_re1e7.png}
   % 下段の左と中央の2マスをつなげた横長の枠（幅 99 mm）

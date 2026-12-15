@@ -1,0 +1,19 @@
+% 表紙用：図6.10(b) 船側波形（Fn=0.267）を軸ラベルなし・正方形で描く
+% 作り方：book/ で lualatex -output-directory=build cover/s5_wave_graph.tex のあと，
+%         build/s5_wave_graph.pdf を figures/cover/ にコピーする
+\documentclass{standalone}
+\usepackage{luatexja}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[width=60mm,height=60mm,scale only axis,xmin=-0.55,xmax=0.55,
+      legend pos=north east,legend style={font=\small},
+      ticklabel style={font=\small},
+      yticklabel style={/pgf/number format/fixed}]
+    \addplot[thick,no marks,blue] table[col sep=comma,comment chars={\#},x=x,y=y]{data/ch6/wave_wigley_fn0267_cfd.csv};
+    \addlegendentry{計算}
+    \addplot[only marks,mark=o,mark size=2pt,orange!90!black] table[col sep=comma,comment chars={\#},x=x,y=y]{data/ch6/wave_wigley_fn0267_exp.csv};
+    \addlegendentry{実験}
+  \end{axis}
+\end{tikzpicture}
+\end{document}
