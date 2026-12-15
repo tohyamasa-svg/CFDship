@@ -20,16 +20,11 @@
     at ([yshift=-15mm]current page.north) {一から自作する流体解析プログラム};
   \node[anchor=north,font=\gtfamily\bfseries\large,text=covbrown]
     at ([yshift=-29mm]current page.north) {微積，行列，ベクトルで解く船の流れ};
-  % ナビエ・ストークス方程式と連続の式
-  \node[anchor=center,text=covnavy,font=\large]
-    at ([yshift=-47mm]current page.north)
-    {$\displaystyle \pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec = -\frac{1}{\rho}\grad p + \nu\laplacian\uvec + \bm{f},
-      \qquad \div{\uvec} = 0$};
   % 図（3 x 3）
   \covsq{1}{1}{s3_wave_s60.png}
   \covsq{2}{1}{s1_grid_wigley.png}
-  \covsq{3}{1}{s9_kcs_bow.png}
-  \covsq{1}{2}{s5_cavity.png}
+  \covsq{3}{1}{s9_dtc_bow.png}
+  \covsq{1}{2}{s5_wave_wigley_fn0267.png}
   \covsq{2}{2}{s2_streamlines.png}
   \covsq{3}{2}{s8_uplus_re1e7.png}
   % 下段の左と中央の2マスをつなげた横長の枠（幅 99 mm）
@@ -37,7 +32,12 @@
         drop shadow={opacity=0.2,shadow xshift=0.5mm,shadow yshift=-0.5mm}]
     at ([xshift=16mm,yshift=-164mm]current page.north west)
     {\includegraphics[width=99mm,height=48mm]{figures/cover/s4_hull_cp_wide.png}};
-  \covsq{3}{3}{s6_wave_contour.png}
+  % ナビエ・ストークス方程式と連続の式（圧力の図の右上の余白）
+  \node[anchor=north east,align=right,text=covnavy,font=\footnotesize,inner sep=0pt]
+    at ([xshift=113mm,yshift=-166mm]current page.north west)
+    {$\displaystyle \pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec = -\frac{1}{\rho}\grad p + \nu\laplacian\uvec + \bm{f}$\\[1mm]
+     $\displaystyle \div{\uvec} = 0$};
+  \covsq{3}{3}{s6_wave_pattern_wigley.png}
   % 著者名
   \draw[covbrown,line width=0.4pt] ([xshift=16mm,yshift=26mm]current page.south west) -- ([xshift=-16mm,yshift=26mm]current page.south east);
   \node[anchor=east,font=\gtfamily\bfseries\Large,text=covnavy]
