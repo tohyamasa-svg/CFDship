@@ -1,18 +1,9 @@
 % =====================================================================
-%  裏表紙（B5）。色・文字・画像の位置はこのファイルで編集できる
+%  裏表紙（B5）：ベージュの無地
 % =====================================================================
 \clearpage
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
-  % 背景：格子の画像と同じ暗い色
-  \fill[covdark] (current page.south west) rectangle (current page.north east);
-  % 船体の格子（暗い背景の画像）
-  \node[anchor=north,inner sep=0pt]
-    at ([yshift=-8mm]current page.north)
-    {\includegraphics[width=172mm]{figures/cover/hull_grid.png}};
-  % 船体表面の圧力（白いカード）
-  \node[anchor=south,inner sep=3mm,fill=white,rounded corners=4mm]
-    (cp) at ([yshift=28mm]current page.south)
-    {\includegraphics[width=120mm]{figures/cover/hull_cp.png}};
+  \fill[covbeige] (current page.south west) rectangle (current page.north east);
 \end{tikzpicture}
 \null

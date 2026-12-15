@@ -1,38 +1,44 @@
 % =====================================================================
-%  表表紙（B5）。色・文字・画像の位置はこのファイルで編集できる
+%  表表紙（B5：182 x 257 mm）。色・文字・画像の位置はこのファイルで編集できる
+%  画像の位置は \covcard{中心x}{中心y（上端から）}{幅}{回転角}{ファイル}（mm）
 % =====================================================================
+\definecolor{covbeige}{RGB}{243,235,218}
 \definecolor{covnavy}{RGB}{16,42,84}
-\definecolor{covblue}{RGB}{30,110,200}
-\definecolor{covsky}{RGB}{226,242,252}
-\definecolor{covaqua}{RGB}{0,166,200}
-\definecolor{covorange}{RGB}{245,130,40}
-\definecolor{covdark}{RGB}{29,31,34}% 裏表紙の背景（格子の画像の背景と同じ色）
+\definecolor{covbrown}{RGB}{110,88,60}
+\newcommand{\covcard}[5]{%
+  \node[inner sep=1.2mm,fill=white,rotate=#4,drop shadow={opacity=0.25,shadow xshift=0.6mm,shadow yshift=-0.6mm}]
+    at ([xshift=#1mm,yshift=-#2mm]current page.north west)
+    {\includegraphics[width=#3mm]{figures/cover/#5}};}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
-  % 背景：上は空色，下は白
-  \shade[top color=covsky,bottom color=white]
-    (current page.north west) rectangle ([yshift=-80mm]current page.north east);
-  % 題名
-  \node[anchor=north west,font=\gtfamily\bfseries\fontsize{30}{40}\selectfont,text=covnavy,align=left]
-    at ([xshift=15mm,yshift=-27mm]current page.north west)
-    {数学と物理で解く\\[-1mm]{\fontsize{46}{50}\selectfont 船の流れ}};
-  % 副題（帯）
-  \node[anchor=north west,fill=covblue,text=white,rounded corners=3mm,inner xsep=5mm,inner ysep=2.5mm,
-        font=\gtfamily\bfseries\normalsize]
-    at ([xshift=15mm,yshift=-66mm]current page.north west)
-    {微積，行列，ベクトルから作る数値解析プログラム};
-  % 主役の図：船が作る波（Series 60）
-  \node[anchor=center,inner sep=0pt]
-    at ([yshift=-118mm]current page.north)
-    {\includegraphics[width=182mm]{figures/cover/wave_s60.png}};
-  % 差し込みの図：船尾へ流れる水の筋（流線）
-  \node[anchor=south,inner sep=0pt,draw=white,line width=2.5mm]
-    at ([yshift=40mm]current page.south)
-    {\includegraphics[width=92mm]{figures/cover/streamlines.png}};
-  % 下の帯と著者名
-  \fill[covnavy] (current page.south west) rectangle ([yshift=30mm]current page.south east);
-  \node[anchor=east,font=\gtfamily\bfseries\Large,text=white]
-    at ([xshift=-16mm,yshift=15mm]current page.south east) {遠山 智志\ 著};
+  % 背景：ベージュ
+  \fill[covbeige] (current page.south west) rectangle (current page.north east);
+  % 題名と副題
+  \node[anchor=north,font=\gtfamily\bfseries\fontsize{25}{32}\selectfont,text=covnavy]
+    at ([yshift=-15mm]current page.north) {一から自作する流体解析プログラム};
+  \node[anchor=north,font=\gtfamily\bfseries\large,text=covbrown]
+    at ([yshift=-29mm]current page.north) {微積，行列，ベクトルで解く船の流れ};
+  % ナビエ・ストークス方程式
+  \node[anchor=center,text=covnavy,font=\Large]
+    at ([yshift=-48mm]current page.north)
+    {$\displaystyle \pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec = -\frac{1}{\rho}\grad p + \nu\laplacian\uvec + \bm{f}$};
+  % 図（1段目）
+  \covcard{91}{63}{150}{0}{c9_kcs_grid_top.jpg}
+  \covcard{54}{87}{76}{-1.5}{c3_wave_s60.png}
+  \covcard{130}{87}{68}{1.5}{c1_grid_wigley.png}
+  % 2段目
+  \covcard{37}{127}{38}{1.5}{c5_cavity.png}
+  \covcard{89.5}{127}{59}{-1}{c2_streamlines.png}
+  \covcard{143.5}{127}{41}{1.5}{c8_uplus_re1e7.png}
+  % 3段目
+  \covcard{56.5}{167}{58}{1}{c4_hull_cp.png}
+  \covcard{122}{167}{65}{-1.5}{c6_wave_contour.png}
+  % 4段目
+  \covcard{91}{205}{80}{0.5}{c7_profiles.png}
+  % 著者名
+  \draw[covbrown,line width=0.4pt] ([xshift=16mm,yshift=26mm]current page.south west) -- ([xshift=-16mm,yshift=26mm]current page.south east);
+  \node[anchor=east,font=\gtfamily\bfseries\Large,text=covnavy]
+    at ([xshift=-16mm,yshift=16mm]current page.south east) {遠山 智志\ 著};
 \end{tikzpicture}
 \null
 \clearpage
