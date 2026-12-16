@@ -3,15 +3,14 @@
 % =====================================================================
 \chapter{Wigley 船型での検証}\label{ch:wigley}
 
-本章から\cref{ch:transom}までの3章では，これまでに構築・検証した CFDShip CLASSICAL を用いて，
+本章と\cref{ch:ships}の2章では，これまでに構築・検証した CFDShip CLASSICAL を用いて，
 自由表面を伴う船体まわりの流れを計算し，水槽試験の計測値と比較する。
-対象は 10 船型 15 ケースであり，次の三つに分けて述べる。
+対象は 8 船型 13 ケースであり，次の二つに分けて述べる。
 \begin{description}
   \item[\cref{ch:wigley}] 船の形が数式で与えられる Wigley 船型で，CFDShip CLASSICAL の精度を検証する。
   \item[\cref{ch:ships}] 実在の船に近い形の多種の船舶（痩せ型船，肥大船，コンテナ船）に応用する。
-  \item[\cref{ch:transom}] 船尾のトランサムが水につかった船型（DTMB 5415，ONRT）を扱う。
 \end{description}
-本章では，まず3章に共通する計算条件と抵抗の求め方を説明し，そのあと Wigley 船型の結果を示す。
+本章では，まず2章に共通する計算条件と抵抗の求め方を説明し，そのあと Wigley 船型の結果を示す。
 
 % 波形グラフ用のマクロ: \shipplot[凡例の位置]{データ名}{縦軸}{横軸}{xmin}{xmax}{実験の凡例}
 %   凡例の位置の例: north east（既定）, south east, north west
@@ -52,7 +51,7 @@
 計算した船型と条件を\cref{tab:ship-cases}に示す。
 条件はすべて沈下・トリム固定，プロペラ・舵なしの模型スケールである。
 模型のレイノルズ数は $2.8\times10^6$～$1.3\times10^7$ の範囲にある。
-各船型の主要目は，それぞれの章で示す（\cref{tab:wigley-dims,tab:ships-dims,tab:transom-dims}）。
+各船型の主要目は，それぞれの章で示す（\cref{tab:wigley-dims,tab:ships-dims}）。
 
 \begin{table}[!htbp]
   \centering
@@ -67,9 +66,7 @@
     & KVLCC2M & 肥大船 & 0.142 & 全体を移動格子 \\
     & JBC & 肥大船 & 0.142 & 全体を移動格子 \\
     & KCS & 幅の広いトランサム & 0.26 & トランサムあり＋ふた \\
-    & DTC & 幅の広いトランサム & 0.218 & トランサムあり＋ふた \\\midrule
-    \cref{ch:transom} & DTMB 5415 & 濡れトランサム & 0.28 & トランサムあり＋ふた \\
-    & ONRT & 濡れトランサム & 0.20 & トランサムあり＋ふた \\\bottomrule
+    & DTC & 幅の広いトランサム & 0.218 & トランサムあり＋ふた \\\bottomrule
   \end{tabular}
 \end{table}
 
@@ -77,7 +74,7 @@
 H-H 型とは，上から見た水平面でも，船の前から見た横断面でも，格子線が H の字のように並ぶ格子のことで，
 $i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かう（\cref{sec:curvilinear}）。
 入力パラメータも全船型で共通である（\cref{tab:fs-input}）。
-Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は各章の対象船型の節（\cref{sec:ships-target,sec:transom-target}）に示す。
+Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は各章の対象船型の節（\cref{sec:ships-target}）に示す。
 計算では，船の大きさは $\Rey$ と $\Fr$ として与えている。
 
 % ---------------------------------------------------------------------
@@ -308,7 +305,7 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
     $F_{\mathrm{lid}}$ & ふたの所でカウンターを押す力 & ふたを使う船 & \cref{fig:ship-p-lid} \\\bottomrule
   \end{tabular}
   \par\smallskip
-  \parbox{\linewidth}{\footnotesize 本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC，DTMB 5415，ONRT）の
+  \parbox{\linewidth}{\footnotesize 本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC）の
   船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使う。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わる。}
 \end{table}
 
