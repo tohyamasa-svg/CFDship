@@ -186,8 +186,10 @@ $D$ が 0 に近ければ小さいので省きます。すると圧力のポア�
 コードの配列の添字は $(J,K)$ で，$J$ が $i$，$K$ が $j$ にあたります。
 等間隔直交格子ではこれらの係数は格子間隔だけで決まる定数になり，
 \begin{equation}
-  \texttt{XX}=\frac{1}{\Dx},\quad \texttt{YY}=\frac{1}{\Dy},\quad \texttt{XY}=\texttt{YX}=0,\quad
+  \begin{gathered}
+  \texttt{XX}=\frac{1}{\Dx},\quad \texttt{YY}=\frac{1}{\Dy},\quad \texttt{XY}=\texttt{YX}=0,\\
   \texttt{C1}=\frac{1}{\Dx^2},\quad \texttt{C3}=\frac{1}{\Dy^2},\quad \texttt{C2}=\texttt{C4}=\texttt{C5}=0
+  \end{gathered}
 \end{equation}
 となって，差分式は \cref{eq:mac-fd1,eq:mac-laplacian} に一致します。
 \cref{sec:mac-curv}までは等間隔直交格子で説明します。
@@ -333,8 +335,10 @@ Gauss--Seidel 法では，左と下の点（$i-1$，$j-1$）はすでに更新�
 となります。両辺に $\Dt$ を掛けて $u^n_{i,j}$ を右辺に移すと
 \begin{equation}
   \boxed{\;
-  u^{n+1}_{i,j} = u^n_{i,j} + \Dt\qty(-\texttt{UNL} - \pdv{p}{x} + \nu\,\texttt{UVS}),\qquad
-  v^{n+1}_{i,j} = v^n_{i,j} + \Dt\qty(-\texttt{VNL} - \pdv{p}{y} + \nu\,\texttt{VVS})\;}
+  \begin{aligned}
+  u^{n+1}_{i,j} &= u^n_{i,j} + \Dt\qty(-\texttt{UNL} - \pdv{p}{x} + \nu\,\texttt{UVS}),\\
+  v^{n+1}_{i,j} &= v^n_{i,j} + \Dt\qty(-\texttt{VNL} - \pdv{p}{y} + \nu\,\texttt{VVS})
+  \end{aligned}\;}
   \label{eq:mac-euler}
 \end{equation}
 です。右辺はすべてわかっている値なので，$u^{n+1}$ は連立方程式を解かずに，各点で直接求まります。
@@ -362,8 +366,10 @@ $v$ の式の対流項も同じで，
 
 コードの \texttt{UNL} は，これを一般曲線座標で書いたもの（\cref{sec:mac-curv}）で，
 \begin{equation}
-  \texttt{UNL} = \xi_x\frac{(u^2)_{J+1}-(u^2)_{J-1}}{2} + \eta_x\frac{(u^2)_{K+1}-(u^2)_{K-1}}{2}
-               + \xi_y\frac{(uv)_{J+1}-(uv)_{J-1}}{2} + \eta_y\frac{(uv)_{K+1}-(uv)_{K-1}}{2}
+  \begin{aligned}
+  \texttt{UNL} &= \xi_x\frac{(u^2)_{J+1}-(u^2)_{J-1}}{2} + \eta_x\frac{(u^2)_{K+1}-(u^2)_{K-1}}{2}\\
+               &\quad + \xi_y\frac{(uv)_{J+1}-(uv)_{J-1}}{2} + \eta_y\frac{(uv)_{K+1}-(uv)_{K-1}}{2}
+  \end{aligned}
 \end{equation}
 となっています（$\xi_x$ が \texttt{XX}，$\eta_x$ が \texttt{YX}，$\xi_y$ が \texttt{XY}，$\eta_y$ が \texttt{YY}）。
 等間隔直交格子では $\xi_x = 1/\Dx$，$\eta_y = 1/\Dy$，$\eta_x = \xi_y = 0$ なので，\cref{eq:mac-conv} に一致します。
@@ -786,8 +792,10 @@ $C_4$，$C_5$ は格子幅の変化を表します。
 $C_4$，$C_5$ は，計量をもう一度微分して求めます。
 $\xi_{xx} = \partial\xi_x/\partial x$ に \cref{eq:mac-fx} を使うと $\xi_{xx} = \xi_x(\xi_x)_\xi + \eta_x(\xi_x)_\eta$ なので，
 \begin{equation}
-  C_4 = \xi_x(\xi_x)_\xi + \eta_x(\xi_x)_\eta + \xi_y(\xi_y)_\xi + \eta_y(\xi_y)_\eta,\qquad
-  C_5 = \xi_x(\eta_x)_\xi + \eta_x(\eta_x)_\eta + \xi_y(\eta_y)_\xi + \eta_y(\eta_y)_\eta
+  \begin{aligned}
+  C_4 &= \xi_x(\xi_x)_\xi + \eta_x(\xi_x)_\eta + \xi_y(\xi_y)_\xi + \eta_y(\xi_y)_\eta,\\
+  C_5 &= \xi_x(\eta_x)_\xi + \eta_x(\eta_x)_\eta + \xi_y(\eta_y)_\xi + \eta_y(\eta_y)_\eta
+  \end{aligned}
 \end{equation}
 です。$(\xi_x)_\xi$ などは，格子点ごとに求めた計量の中心差分で計算します。
 等間隔の格子や，同じ形の平行四辺形を並べた格子では計量が場所によらず一定なので，$C_4=C_5=0$ です。
@@ -806,8 +814,10 @@ $\xi_{xx} = \partial\xi_x/\partial x$ に \cref{eq:mac-fx} を使うと $\xi_{xx
 を入れたものが，運動方程式の粘性項（\texttt{UVS}，\texttt{VVS}）です。
 圧力のポアソン方程式も同じ差分で，$p_{i,j}$ について解くと
 \begin{equation}
-  p^{\mathrm{GS}}_{i,j} = \frac{P_A - Q_{i,j}}{2\qty(C_1+C_3)},\qquad
-  P_A = C_1\qty(p_{i+1,j}+p_{i-1,j}) + C_3\qty(p_{i,j+1}+p_{i,j-1}) + C_2 p_{\xi\eta} + C_4 p_\xi + C_5 p_\eta
+  \begin{aligned}
+  p^{\mathrm{GS}}_{i,j} &= \frac{P_A - Q_{i,j}}{2\qty(C_1+C_3)},\\
+  P_A &= C_1\qty(p_{i+1,j}+p_{i-1,j}) + C_3\qty(p_{i,j+1}+p_{i,j-1}) + C_2 p_{\xi\eta} + C_4 p_\xi + C_5 p_\eta
+  \end{aligned}
   \label{eq:mac-lap-discrete}
 \end{equation}
 となります（$p_{\xi\eta}$，$p_\xi$，$p_\eta$ は上の差分）。
