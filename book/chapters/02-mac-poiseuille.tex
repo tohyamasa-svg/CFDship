@@ -1,64 +1,145 @@
 % =====================================================================
-%  第2章 MAC法によるポアズイユ流れの計算
+%  第2章 MAC法によるポアズイユ流れの計算（陽解法）
 % =====================================================================
 \chapter{MAC法によるポアズイユ流れの計算}\label{ch:mac}
 
 本章では，非圧縮性流れの古典的な解法である MAC（Marker and Cell）法を用いて，
-二次元平行平板間の流れ（ポアズイユ流れ）を計算し，解析解と比較する。
+二次元の平行平板間の流れ（ポアズイユ流れ）を計算し，解析解と比べます。
+\cref{ch:fs} からの本格的なソルバに入る前に，流れの計算の流れを簡単な例で一通り見ておくことが本章の目的です。
+そのため，原理のわかりやすい\textbf{陽解法}を用います。
 後半では，曲がった格子で計算するための一般曲線座標への座標変換を説明し，
-曲げた格子のポアズイユ流れと傾いたキャビティ流れで，曲がった格子での精度を確かめる。
-用いるコードは，\cref{ch:fs} で解説する三次元ソルバの原型にあたる二次元のコードであり，
+傾いたキャビティ流れで，その座標変換が正しく働くことを確かめます。
+
+用いるコードは，河村\cite{kawamura_flow1}の二次元の流れのプログラムをもとに，境界条件と初期条件をそれぞれの流れに合わせたものです。
+このコードには次の特徴があります。
 \begin{itemize}
-  \item 格子点の座標を与えた構造格子の上の有限差分法（中心差分），
-  \item 速度と圧力を同じ格子点に置くコロケート配置，
-  \item 運動方程式の陰的な時間進行と，圧力のポアソン方程式
+  \item 格子点の座標を与えた構造格子の上の有限差分法（中心差分）で，一般曲線座標の形で書かれている。
+  \item 速度と圧力を同じ格子点に置く（コロケート配置）。
+  \item 運動方程式を陽的に時間進行し（前進オイラー法），圧力は MAC 法のポアソン方程式から求める。
+  \item 層流だけを扱う（乱流モデルはない）。
 \end{itemize}
-という，後の三次元ソルバと共通の骨組みをもつ。
-サブルーチンの構成（入力 \texttt{input}，格子 \texttt{grids}，運動方程式 \texttt{nsv}，
-圧力 \texttt{pressure}，境界条件 \texttt{bound}，乱流モデル \texttt{bl}）も三次元ソルバに引き継がれている。
 
 % ---------------------------------------------------------------------
 \section{基礎方程式}\label{sec:mac-eq}
-二次元の非圧縮性 NS 方程式を，代表長さと代表速度で無次元化して解く。
+二次元の非圧縮性 NS 方程式を，代表長さと代表速度で無次元化して解きます。
+連続の式は
 \begin{equation}
   D \equiv \pdv{u}{x} + \pdv{v}{y} = 0
   \label{eq:mac-cont}
 \end{equation}
+です。$D$ は速度の発散で，非圧縮性流れでは 0 になります。
+運動方程式は
 \begin{align}
   \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y}
-  &= -\pdv{p}{x} + \nu_{\mathrm{eff}}\qty(\pdv[2]{u}{x} + \pdv[2]{u}{y})
-    + \pdv{\nut}{x}\pdv{u}{x} + \pdv{\nut}{y}\pdv{u}{y},
-  \label{eq:mac-ns}\\
+  &= -\pdv{p}{x} + \nu\qty(\pdv[2]{u}{x} + \pdv[2]{u}{y}),
+  \label{eq:mac-ns0}\\
   \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y}
-  &= -\pdv{p}{y} + \nu_{\mathrm{eff}}\qty(\pdv[2]{v}{x} + \pdv[2]{v}{y})
-    + \pdv{\nut}{x}\pdv{v}{x} + \pdv{\nut}{y}\pdv{v}{y}
+  &= -\pdv{p}{y} + \nu\qty(\pdv[2]{v}{x} + \pdv[2]{v}{y})
   \notag
 \end{align}
-$\nu_{\mathrm{eff}} = \nu + \nut$，$\nu = 1/\Rey$ であり，$\nut$ は渦動粘性係数（Baldwin--Lomax モデル，\cref{sec:bl}）である。
-本章の層流計算では $\nut=0$ とする。
+で，$\nu = 1/\Rey$ です。
+
+本章のコードでは，対流項（左辺の第2項と第3項）を\textbf{保存形}に書き直して使います。
+積の微分から
+\begin{equation}
+  \pdv{(u^2)}{x} = 2u\pdv{u}{x},\qquad
+  \pdv{(uv)}{y} = u\pdv{v}{y} + v\pdv{u}{y}
+\end{equation}
+なので，この2つを足すと
+\begin{equation}
+  \pdv{(u^2)}{x} + \pdv{(uv)}{y}
+  = u\pdv{u}{x} + v\pdv{u}{y} + u\qty(\pdv{u}{x} + \pdv{v}{y})
+  = u\pdv{u}{x} + v\pdv{u}{y} + uD
+\end{equation}
+となります。連続の式 \eqref{eq:mac-cont} から $D=0$ なので，
+\begin{equation}
+  u\pdv{u}{x} + v\pdv{u}{y} = \pdv{(u^2)}{x} + \pdv{(uv)}{y}
+\end{equation}
+です。$v$ の式も同じように書き直すと，運動方程式は
+\begin{align}
+  \pdv{u}{t} + \pdv{(u^2)}{x} + \pdv{(uv)}{y}
+  &= -\pdv{p}{x} + \nu\qty(\pdv[2]{u}{x} + \pdv[2]{u}{y}),
+  \label{eq:mac-ns}\\
+  \pdv{v}{t} + \pdv{(uv)}{x} + \pdv{(v^2)}{y}
+  &= -\pdv{p}{y} + \nu\qty(\pdv[2]{v}{x} + \pdv[2]{v}{y})
+  \notag
+\end{align}
+となります。保存形では，対流項が「$u^2$ や $uv$ という量の微分」の形になります。
+これは，ある区間に流れ込む運動量と流れ出る運動量の差を表す形で，差分にしても運動量の出入りの収支が崩れにくいという利点があります。
 
 % ---------------------------------------------------------------------
 \section{MAC法}\label{sec:mac-overview}
-MAC 法は Harlow と Welch\cite{harlow1965} によって提案された。
-運動方程式 \eqref{eq:mac-ns} の発散をとると，
+MAC 法は Harlow と Welch\cite{harlow1965} によって提案されました。
+非圧縮性流れでは，圧力を直接求める式がありません。
+そこで，運動方程式から圧力の式を作り，その圧力で速度を進めたときに連続の式が満たされるようにします。
+
+\subsection{圧力のポアソン方程式}
+運動方程式 \eqref{eq:mac-ns} の $u$ の式を $x$ で微分し，$v$ の式を $y$ で微分して足します。
+時間微分の項は
 \begin{equation}
-  \pdv{D}{t} + \qty(\pdv{u}{x})^2 + 2\pdv{v}{x}\pdv{u}{y} + \qty(\pdv{v}{y})^2 + (\uvec\cdot\grad)D
+  \pdv{x}\pdv{u}{t} + \pdv{y}\pdv{v}{t} = \pdv{t}\qty(\pdv{u}{x} + \pdv{v}{y}) = \pdv{D}{t}
+\end{equation}
+です。圧力の項は $-\partial^2 p/\partial x^2 - \partial^2 p/\partial y^2 = -\laplacian p$，
+粘性の項は微分の順番を入れ替えて $\nu\laplacian D$ になります。
+
+対流の項は
+\begin{equation}
+  S \equiv \pdv[2]{(u^2)}{x} + 2\pdv{(uv)}{x}{y} + \pdv[2]{(v^2)}{y}
+\end{equation}
+です。1つずつ積の微分をすると
+\begin{align}
+  \pdv[2]{(u^2)}{x} &= \pdv{x}\qty(2u\pdv{u}{x}) = 2\qty(\pdv{u}{x})^2 + 2u\pdv[2]{u}{x},\\
+  \pdv[2]{(v^2)}{y} &= 2\qty(\pdv{v}{y})^2 + 2v\pdv[2]{v}{y},\\
+  2\pdv{(uv)}{x}{y} &= 2\pdv{x}\qty(u\pdv{v}{y} + v\pdv{u}{y})
+    = 2\pdv{u}{x}\pdv{v}{y} + 2u\pdv{v}{x}{y} + 2\pdv{v}{x}\pdv{u}{y} + 2v\pdv{u}{x}{y}
+\end{align}
+となります。$u$ が掛かった項と $v$ が掛かった項をまとめると
+\begin{equation}
+  2u\qty(\pdv[2]{u}{x} + \pdv{v}{x}{y}) = 2u\pdv{D}{x},\qquad
+  2v\qty(\pdv{u}{x}{y} + \pdv[2]{v}{y}) = 2v\pdv{D}{y}
+\end{equation}
+です。残りは
+\begin{equation}
+  2\qty(\pdv{u}{x})^2 + 2\pdv{u}{x}\pdv{v}{y} + 2\qty(\pdv{v}{y})^2 + 2\pdv{v}{x}\pdv{u}{y}
+\end{equation}
+で，$(u_x+v_y)^2 = u_x^2 + 2u_xv_y + v_y^2 = D^2$ を使うと（$u_x=\partial u/\partial x$ などと略します）
+\begin{equation}
+  \qty(\pdv{u}{x})^2 + 2\pdv{u}{y}\pdv{v}{x} + \qty(\pdv{v}{y})^2 + D^2
+\end{equation}
+と書けます。したがって
+\begin{equation}
+  S = \qty(\pdv{u}{x})^2 + 2\pdv{u}{y}\pdv{v}{x} + \qty(\pdv{v}{y})^2 + D^2 + 2\qty(u\pdv{D}{x} + v\pdv{D}{y})
+\end{equation}
+であり，全体をまとめると
+\begin{equation}
+  \pdv{D}{t} + \qty(\pdv{u}{x})^2 + 2\pdv{u}{y}\pdv{v}{x} + \qty(\pdv{v}{y})^2 + D^2 + 2\qty(u\pdv{D}{x} + v\pdv{D}{y})
   = -\laplacian p + \nu\laplacian D
 \end{equation}
-を得る。MAC 法では，次の時間ステップで $D^{n+1}=0$ となるように
-$\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな項を省略して，
-圧力のポアソン方程式
+を得ます。
+
+MAC 法では，次の時間ステップで $D^{n+1}=0$ となるように，時間微分を
+\begin{equation}
+  \pdv{D}{t} \approx \frac{0-D^n}{\Dt}
+\end{equation}
+とおきます。そして，$D$ を含むほかの項（$D^2$，$u\,\partial D/\partial x$ など，$\nu\laplacian D$）は，
+$D$ が 0 に近ければ小さいので省きます。すると圧力のポアソン方程式
 \begin{equation}
   \boxed{\;\laplacian p = \frac{D^n}{\Dt}
-    - \qty[\qty(\pdv{u}{x})^2 + 2\pdv{v}{x}\pdv{u}{y} + \qty(\pdv{v}{y})^2]\;}
+    - \qty[\qty(\pdv{u}{x})^2 + 2\pdv{u}{y}\pdv{v}{x} + \qty(\pdv{v}{y})^2]\;}
   \label{eq:mac-poisson}
 \end{equation}
-を解く。計算の手順は次のとおりである（\cref{fig:mac-flow}）。
+が得られます。右辺の第1項は，今の速度の発散 $D^n$ を次のステップで 0 へ引き戻すはたらきをします。
+
+\subsection{計算の手順}
+1ステップの計算の手順は次のとおりです（\cref{fig:mac-flow}，\cref{lst:mac-main}）。
 \begin{enumerate}
-  \item そのときの圧力 $p$ を用いて運動方程式を進め，速度 $u,v$ を求める（\texttt{nsv}）。
-  \item 得られた速度の発散 $D$ から，\cref{eq:mac-poisson} により $p$ を求める（\texttt{pressure}）。
-  \item 速度は補正しない。新しい $p$ は次のステップの運動方程式で用いる。
+  \item そのときの速度 $u^n,v^n$ から，\cref{eq:mac-poisson} の右辺を求める（\texttt{RHS}）。
+  \item \cref{eq:mac-poisson} を SOR 法（\cref{sec:mac-iter}）で反復して解き，圧力 $p$ を求める（\texttt{PRS}）。
+        反復のたびに，境界の圧力を入れ直す（\texttt{PRSBC}）。
+  \item その $p$ を使って運動方程式を1ステップ陽的に進め，$u^{n+1},v^{n+1}$ を求める（\texttt{NS}）。
+  \item 境界の速度を与える（\texttt{BC}）。
 \end{enumerate}
+速度は圧力で補正しません。速度の発散 $D$ は，ステップごとに \cref{eq:mac-poisson} の $D^n/\Dt$ の項で 0 へ引き戻されます。
 
 \begin{figure}[!htbp]
   \centering
@@ -66,27 +147,28 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
       box/.style={draw,rounded corners,minimum width=78mm,minimum height=7mm,align=center,font=\small},
       dec/.style={draw,diamond,aspect=2.5,inner sep=1pt,align=center,font=\small},
       >={Stealth}]
-    \node[box] (init) {\texttt{input}・\texttt{grids}：入力・格子の読み込み};
-    \node[box,below=of init] (nsv) {\texttt{nsv}：運動方程式（陰的，Gauss--Seidel 反復）};
-    \node[box,below=of nsv] (pr) {\texttt{pressure}：圧力のポアソン方程式};
-    \node[box,below=of pr] (bl) {\texttt{bl}：乱流モデル（10 ステップごと，乱流時のみ）};
-    \node[dec,below=of bl] (conv) {$n=n_{\max}$?};
-    \node[box,below=of conv] (out) {\texttt{output}：結果の出力};
-    \draw[->] (init)--(nsv); \draw[->] (nsv)--(pr); \draw[->] (pr)--(bl);
-    \draw[->] (bl)--(conv); \draw[->] (conv)--node[right,font=\small]{Yes}(out);
-    \coordinate (rx) at ($(nsv.east)+(8mm,0)$);
-    \draw[->] (conv.east)--(conv.east-|rx)|-node[pos=0.25,right,font=\small]{No（$n\leftarrow n+1$）}(nsv.east);
+    \node[box] (init) {格子・計算条件・初期条件};
+    \node[box,below=of init] (rhs) {\texttt{RHS}：ポアソン方程式の右辺};
+    \node[box,below=of rhs] (pr) {\texttt{PRS}・\texttt{PRSBC}：圧力の SOR 反復と境界の圧力};
+    \node[box,below=of pr] (ns) {\texttt{NS}：運動方程式（陽的に1ステップ）};
+    \node[box,below=of ns] (bc) {\texttt{BC}：境界の速度};
+    \node[dec,below=of bc] (conv) {$n=n_{\max}$?};
+    \node[box,below=of conv] (out) {結果の出力};
+    \draw[->] (init)--(rhs); \draw[->] (rhs)--(pr); \draw[->] (pr)--(ns); \draw[->] (ns)--(bc);
+    \draw[->] (bc)--(conv); \draw[->] (conv)--node[right,font=\small]{Yes}(out);
+    \coordinate (rx) at ($(rhs.east)+(8mm,0)$);
+    \draw[->] (conv.east)--(conv.east-|rx)|-node[pos=0.25,right,font=\small]{No（$n\leftarrow n+1$）}(rhs.east);
   \end{tikzpicture}
   \caption{MAC 法のコードの計算手順}\label{fig:mac-flow}
 \end{figure}
 
-\placecode{fortran}{ch2/mac_main.f}{主プログラム（時間進行のループ）}{lst:mac-main}
+\placecode{fortran}{ch2/mac_main.f}{主プログラムの時間進行のループ}{lst:mac-main}
 
 % ---------------------------------------------------------------------
 \section{差分近似}\label{sec:mac-fd}
-本章のコードは有限差分法による。格子は $x,y$ 方向に等間隔の直交格子とし，
-格子間隔を $\Dx,\Dy$，格子点 $(x_i,y_j)$ での値を $f_{i,j}$ と書く。
-1階微分と2階微分は2次精度の中心差分
+本章のコードは有限差分法によります。格子を $x,y$ 方向に等間隔の直交格子とし，
+格子間隔を $\Dx,\Dy$，格子点 $(x_i,y_j)$ での値を $f_{i,j}$ と書きます。
+1階微分と2階微分は，2次精度の中心差分
 \begin{equation}
   \pdv{f}{x} \approx \frac{f_{i+1,j}-f_{i-1,j}}{2\Dx},\qquad
   \pdv{f}{y} \approx \frac{f_{i,j+1}-f_{i,j-1}}{2\Dy}
@@ -97,23 +179,28 @@ $\partial D/\partial t \approx (0-D^n)/\Dt$ とおき，$D$ を含む小さな�
   + \frac{f_{i,j+1}-2f_{i,j}+f_{i,j-1}}{\Dy^2}
   \label{eq:mac-laplacian}
 \end{equation}
-で近似する。\cref{eq:mac-laplacian} は通常の5点差分である。
-以下に示すコードの抜粋では，格子点の座標から求めた係数（\texttt{xe}, \texttt{yn}, \texttt{alpha}, \texttt{ganma}, \texttt{ya} など）が
-差分式にかかっている。これは曲がった格子でも計算できるように，一般曲線座標の形（\cref{sec:mac-curv}）で書かれているためである。
-等間隔直交格子ではこれらは格子間隔だけで決まる定数となり，
-差分式は \cref{eq:mac-fd1,eq:mac-laplacian} に一致する（\texttt{beta} は 0 である）。
-\cref{sec:mac-curv}までは等間隔直交格子で説明する。
+で近似します。\cref{eq:mac-laplacian} は通常の5点差分です。
 
+以下に示すコードの抜粋では，格子点の座標から求めた係数（\texttt{XX}，\texttt{YY}，\texttt{C1}～\texttt{C5} など）が差分式に掛かっています。
+これは，曲がった格子でも計算できるように，一般曲線座標の形（\cref{sec:mac-curv}）で書かれているためです。
+コードの配列の添字は $(J,K)$ で，$J$ が $i$，$K$ が $j$ にあたります。
+等間隔直交格子ではこれらの係数は格子間隔だけで決まる定数になり，
+\begin{equation}
+  \texttt{XX}=\frac{1}{\Dx},\quad \texttt{YY}=\frac{1}{\Dy},\quad \texttt{XY}=\texttt{YX}=0,\quad
+  \texttt{C1}=\frac{1}{\Dx^2},\quad \texttt{C3}=\frac{1}{\Dy^2},\quad \texttt{C2}=\texttt{C4}=\texttt{C5}=0
+\end{equation}
+となって，差分式は \cref{eq:mac-fd1,eq:mac-laplacian} に一致します。
+\cref{sec:mac-curv}までは等間隔直交格子で説明します。
 
 % ---------------------------------------------------------------------
 \section{連立方程式の反復解法}\label{sec:mac-iter}
-差分近似をすると，格子点ごとに1つの式ができ，全体では格子点の数だけの式をもつ連立1次方程式になる。
-$101\times21$ の格子では約2000元である。これを消去法でまともに解くのは大変なので，本書のコードはいずれも\textbf{反復法}で解く。
-反復法は「各式を自分の未知数について解いた形に直し，適当な値から始めて何度も代入し直す」方法である。
-まず小さな例で考え方を説明する。
+圧力のポアソン方程式 \eqref{eq:mac-poisson} を差分近似すると，格子点ごとに1つの式ができ，全体では格子点の数だけの式をもつ連立1次方程式になります。
+$101\times21$ の格子では約2000元です。これを消去法でまともに解くのは大変なので，\textbf{反復法}で解きます。
+反復法は「各式を自分の未知数について解いた形に直し，適当な値から始めて何度も代入し直す」方法です。
+まず小さな例で考え方を説明します。
 
 \subsection{Jacobi 法}
-次の3元の連立方程式を考える。
+次の3元の連立方程式を考えます。
 \begin{equation}
   \mqty(2 & 1 & 0\\ 0 & 1 & 1\\ 1 & 0 & 1)\mqty(x_1\\ x_2\\ x_3) = \mqty(0\\ 0\\ 1)
   \qquad\Longleftrightarrow\qquad
@@ -124,21 +211,21 @@ $101\times21$ の格子では約2000元である。これを消去法でまと�
   \end{aligned}\right.
   \label{eq:iter-ex}
 \end{equation}
-正解は $x_1 = 1/3$，$x_2 = -2/3$，$x_3 = 2/3$ である。
+正解は $x_1 = 1/3$，$x_2 = -2/3$，$x_3 = 2/3$ です。
 
 \paragraph{手順1：各式を自分の未知数について解く}
-1つ目の式を $x_1$ について，2つ目を $x_2$ について，3つ目を $x_3$ について解く。
+1つ目の式を $x_1$ について，2つ目を $x_2$ について，3つ目を $x_3$ について解きます。
 \begin{equation}
   x_1 = -\frac12 x_2,\qquad x_2 = -x_3,\qquad x_3 = 1 - x_1
 \end{equation}
 
 \paragraph{手順2：更新の式にする}
-右辺に前の段階の値（上付きの $n$），左辺に更新後の値（$n+1$）を置く。
+右辺に前の段階の値（上付きの $n$），左辺に更新後の値（$n+1$）を置きます。
 \begin{equation}
   x_1^{n+1} = -\frac12 x_2^n,\qquad x_2^{n+1} = -x_3^n,\qquad x_3^{n+1} = 1 - x_1^n
   \label{eq:jacobi-ex}
 \end{equation}
-定数の項も行列に入れるため，4つ目の成分に 1 を置くと，行列の掛け算1回で書ける。
+定数の項も行列に入れるため，4つ目の成分に 1 を置くと，行列の掛け算1回で書けます。
 \begin{equation}
   \mqty(x_1^{n+1}\\ x_2^{n+1}\\ x_3^{n+1}\\ 1)
   = \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)
@@ -151,10 +238,10 @@ $x_1^0 = 1$，$x_2^0 = 0$，$x_3^0 = 0$ から始めると，
   \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(1\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 0\\ 1),\qquad
   \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(0\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 1\\ 1),\ \dots
 \end{equation*}
-となる。これを繰り返した結果を\cref{tab:jacobi-ex}に示す。
-13回目で $x_1 = 5/16 = 0.3125$，$x_2 = -5/8$，$x_3 = 5/8$ となり，正解にかなり近づく。
-30回で，3つとも正解との差が $10^{-3}$ より小さくなる。
-このように，すべての未知数を前の段階の値だけから一斉に更新する方法を \textbf{Jacobi 法}という。
+となります。これを繰り返した結果を\cref{tab:jacobi-ex}に示します。
+13回目で $x_1 = 5/16 = 0.3125$，$x_2 = -5/8$，$x_3 = 5/8$ となり，正解にかなり近づきます。
+30回で，3つとも正解との差が $10^{-3}$ より小さくなります。
+このように，すべての未知数を前の段階の値だけから一斉に更新する方法を \textbf{Jacobi 法}といいます。
 
 \begin{table}[!htbp]
   \centering
@@ -186,31 +273,31 @@ $x_1^0 = 1$，$x_2^0 = 0$，$x_3^0 = 0$ から始めると，
 \end{table}
 
 \subsection{Gauss--Seidel 法}
-\cref{eq:jacobi-ex} では，$x_3^{n+1}$ を計算するときにはすでに $x_1^{n+1}$ が求まっているのに，古い $x_1^n$ を使っている。
+\cref{eq:jacobi-ex} では，$x_3^{n+1}$ を計算するときにはすでに $x_1^{n+1}$ が求まっているのに，古い $x_1^n$ を使っています。
 求まった値はすぐに使うことにすると，
 \begin{equation}
   x_1^{n+1} = -\frac12 x_2^n,\qquad x_2^{n+1} = -x_3^n,\qquad x_3^{n+1} = 1 - x_1^{\,n+1}
 \end{equation}
-となる（3つ目の式の右辺だけが変わった）。これを \textbf{Gauss--Seidel 法}という。
-\cref{tab:jacobi-ex}の右側のように，Jacobi 法と同じ値の並びを約2/3の回数でたどり，20回で差が $10^{-3}$ 未満になる。
-新しい値を入れる場所がいらない（配列を上書きすればよい）ので，プログラムも簡単になる。
+となります（3つ目の式の右辺だけが変わりました）。これを \textbf{Gauss--Seidel 法}といいます。
+\cref{tab:jacobi-ex}の右側のように，Jacobi 法と同じ値の並びを約2/3の回数でたどり，20回で差が $10^{-3}$ 未満になります。
+新しい値を入れる場所がいらない（配列を上書きすればよい）ので，プログラムも簡単になります。
 
 \subsection{SOR 法}
 Gauss--Seidel 法で求めた値を $x^{\mathrm{GS}}$ とし，今の値からの変化量を $\omega$ 倍して更新する方法を
-\textbf{SOR 法}（逐次過緩和法）\cite{young1954}という。
+\textbf{SOR 法}（逐次過緩和法）\cite{young1954}といいます。
 \begin{equation}
   x \leftarrow x + \omega\qty(x^{\mathrm{GS}} - x)
   \label{eq:sor}
 \end{equation}
-$\omega = 1$ なら Gauss--Seidel 法そのものである。
-$\omega>1$ は「変化の向きに少し行き過ぎさせる」ことで，収束を速める。$\omega<1$ は変化を控えめにして，計算を安定させる（不足緩和）。
+$\omega = 1$ なら Gauss--Seidel 法そのものです。
+$\omega>1$ は「変化の向きに少し行き過ぎさせる」ことで，収束を速めます。$\omega<1$ は変化を控えめにして，計算を安定させます（不足緩和）。
 
-効果を，ラプラス方程式の差分 $q_{j-1} - 2q_j + q_{j+1} = 0$ を例に見る。
-両端を $q_1 = 0$，$q_7 = 1$ とし，中の5点 $q_2\sim q_6$ を $0$ から反復する（正解は $q_j = (j-1)/6$ の直線）。
-各点の式を $q_j$ について解くと $q_j = (q_{j-1}+q_{j+1})/2$ であり，これに\cref{eq:sor}を当てはめる。
+効果を，ラプラス方程式の差分 $q_{j-1} - 2q_j + q_{j+1} = 0$ を例に見てみます。
+両端を $q_1 = 0$，$q_7 = 1$ とし，中の5点 $q_2\sim q_6$ を $0$ から反復します（正解は $q_j = (j-1)/6$ の直線です）。
+各点の式を $q_j$ について解くと $q_j = (q_{j-1}+q_{j+1})/2$ であり，これに\cref{eq:sor}を当てはめます。
 正解との差が $10^{-3}$ 未満になるまでの反復回数は\cref{tab:sor-ex}のとおりで，
-$\omega = 1.4$ 前後で Gauss--Seidel 法の半分以下になる。$\omega$ を大きくしすぎると，かえって遅くなる（$\omega\ge2$ では発散する）。
-最もよい $\omega$ は問題によって変わる。
+$\omega = 1.4$ 前後で Gauss--Seidel 法の半分以下になります。$\omega$ を大きくしすぎると，かえって遅くなります（$\omega\ge2$ では発散します）。
+最もよい $\omega$ は問題によって変わります。
 
 \begin{table}[!htbp]
   \centering
@@ -225,137 +312,134 @@ $\omega = 1.4$ 前後で Gauss--Seidel 法の半分以下になる。$\omega$ �
 \end{table}
 
 \subsection{格子の上での反復}
-格子の上の差分式でも手順は同じである。点 $(i,j)$ の式を $f_{i,j}$ について解き，
-左下の点から右上の点へ順に（$i,j$ の増える向きに）更新していく。
-これを全部の点について1回行うことを\textbf{掃引}という。
-Gauss--Seidel 法では，前進の掃引のとき，左と下の点（$i-1$，$j-1$）はすでに更新した値を，右と上の点（$i+1$，$j+1$）は前の値を使う。
-本章のコードでは，運動方程式（\cref{sec:mac-nsv}）と圧力のポアソン方程式（\cref{sec:poisson}）の両方をこの方法で解く。
+格子の上の差分式でも手順は同じです。点 $(i,j)$ の式を $f_{i,j}$ について解き，
+左下の点から右上の点へ順に（$i,j$ の増える向きに）更新していきます。
+これを全部の点について1回行うことを\textbf{掃引}といいます。
+Gauss--Seidel 法では，左と下の点（$i-1$，$j-1$）はすでに更新した値を，右と上の点（$i+1$，$j+1$）は前の値を使います。
+本章のコードでは，圧力のポアソン方程式（\cref{sec:poisson}）をこの方法で解きます。
 
 % ---------------------------------------------------------------------
-\section{運動方程式の離散化}\label{sec:mac-nsv}
-\subsection{時間進行}
-時間方向には後退オイラーの陰解法を用いる。$u$ の式 \eqref{eq:mac-ns} の各項を，点 $(i,j)$ の未知の値 $u^{n+1}_{i,j}$ に掛かる係数 $A$ と，残り $B$ に分ける
-（\cref{ch:fs} と同じ書き方である）。
+\section{運動方程式の時間進行（陽解法）}\label{sec:mac-nsv}
+\subsection{前進オイラー法}
+時間方向には，最も簡単な\textbf{前進オイラー法}を用います。
+時間微分を $(u^{n+1}-u^n)/\Dt$ と前進差分で近似し，右辺の項はすべて今の時刻 $n$ の値で計算します。
+運動方程式 \eqref{eq:mac-ns} の $u$ の式から，
 \begin{equation}
-  \underbrace{\frac{u^{n+1}-u^n}{\Dt}}_{\text{時間微分}}
-  + \underbrace{A_1^u u^{n+1} + B_1^u}_{\text{対流項}}
-  = -p_x + \nu_{\mathrm{eff}}\underbrace{\qty(A_2 u^{n+1} + B_2^u)}_{\text{ラプラシアン}}
-  + \underbrace{B_3^u}_{\nut\text{ の勾配の項}}
-  \label{eq:mac-AB}
+  \frac{u^{n+1}_{i,j}-u^n_{i,j}}{\Dt}
+  = -\underbrace{\qty[\pdv{(u^2)}{x} + \pdv{(uv)}{y}]^n}_{\text{対流項（\texttt{UNL}）}}
+    - \pdv{p}{x}
+    + \nu\underbrace{\qty[\pdv[2]{u}{x} + \pdv[2]{u}{y}]^n}_{\text{ラプラシアン（\texttt{UVS}）}}
 \end{equation}
-各記号は次のとおりである（括弧内はコードの変数名）。
-\begin{itemize}
-  \item $A_1^u$，$B_1^u$：対流項の対角係数と残りの部分（\texttt{c1u}，\texttt{s1u}。次項で導く）。
-  \item $A_2$，$B_2^u$：ラプラシアン \cref{eq:mac-laplacian} の対角係数と隣の点の部分。
-        $\nu_{\mathrm{eff}}$ を掛けたものがコードの \texttt{c2}，\texttt{s2u} である。
-        \begin{equation*}
-          A_2 = -2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2}),\qquad
-          B_2^u = \frac{u_{i+1,j}+u_{i-1,j}}{\Dx^2}+\frac{u_{i,j+1}+u_{i,j-1}}{\Dy^2}
-        \end{equation*}
-  \item $p_x$：圧力勾配 $(p_{i+1,j}-p_{i-1,j})/(2\Dx)$（\texttt{px}）。
-  \item $B_3^u$：$\nut$ の勾配の項 $\nu_{t,x}u_x + \nu_{t,y}u_y$（\texttt{rex}）。$u_x = \partial u/\partial x$ などは中心差分で求める。
-\end{itemize}
-\cref{eq:mac-AB} の両辺に $\Dt$ を掛け，$u^{n+1}$ の項を左辺に集めると
+となります。両辺に $\Dt$ を掛けて $u^n_{i,j}$ を右辺に移すと
 \begin{equation}
   \boxed{\;
-  u^{n+1} = \frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u - p_x + B_3^u)\Dt}
-                 {1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}\;}
-  \label{eq:mac-predict}
+  u^{n+1}_{i,j} = u^n_{i,j} + \Dt\qty(-\texttt{UNL} - \pdv{p}{x} + \nu\,\texttt{UVS}),\qquad
+  v^{n+1}_{i,j} = v^n_{i,j} + \Dt\qty(-\texttt{VNL} - \pdv{p}{y} + \nu\,\texttt{VVS})\;}
+  \label{eq:mac-euler}
 \end{equation}
-となる。$v$ の式も同じ手順で，係数に添字 $v$ を付けて区別する（\texttt{c1v}，\texttt{s1v}，\texttt{s2v}，$p_y$，\texttt{rey}）。
+です。右辺はすべてわかっている値なので，$u^{n+1}$ は連立方程式を解かずに，各点で直接求まります。
+これが陽解法です。圧力 $p$ は，同じステップの初めにポアソン方程式から求めた値を使います。
 
-$B_1^u$，$B_2^u$ には隣の点の未知の値が含まれるので，\cref{eq:mac-predict} は全部の点の連立方程式である。
-これを Gauss--Seidel 法の反復（\cref{sec:mac-iter}）で解く。
-\cref{eq:mac-predict} の値と今の値の差を $\delta u$ とし，緩和係数 $a_{cu}$ を掛けて更新する。
+コード（\cref{lst:mac-ns}）では，全部の点の新しい値をいったん別の配列（\texttt{D}，\texttt{Q}）に入れ，最後に \texttt{U}，\texttt{V} へ写しています。
+こうすると，ある点の計算に隣の点の新しい値が混ざることがなく，点を計算する順番によらない時間進行になります。
+
+\subsection{対流項（2次精度の中心差分）}
+移流項（対流項）の離散化には，中心差分，風上差分，それらを組み合わせた方法など，さまざまなものがあります。
+本章のコードでは，保存形の対流項を2次精度の中心差分で近似しています。風上化はしていません。
+$u$ の式の対流項は
 \begin{equation}
-  \delta u = \underbrace{\frac{u^n + \qty(-B_1^u + \nu_{\mathrm{eff}}B_2^u - p_x + B_3^u)\Dt}{1 + \qty(A_1^u - \nu_{\mathrm{eff}}A_2)\Dt}}_{\text{\cref{eq:mac-predict}}} - u^{(m)}_{i,j}\ (\texttt{spu}),\qquad
-  u^{(m+1)}_{i,j} = u^{(m)}_{i,j} + a_{cu}\,\delta u
-  \label{eq:mac-update}
+  \pdv{(u^2)}{x} + \pdv{(uv)}{y}
+  \approx \frac{(u^2)_{i+1,j}-(u^2)_{i-1,j}}{2\Dx} + \frac{(uv)_{i,j+1}-(uv)_{i,j-1}}{2\Dy}
+  \label{eq:mac-conv}
 \end{equation}
-$u^{(m)}$ は反復の途中の値である。反復1回では，$i,j$ の増える向きと減る向きに1回ずつ掃引し，これを $m_1$ 回繰り返す。
-対流の速度（$A_1$，$B_1$ の中の $u$，$v$ と $|u|$，$|v|$）は前のステップの値 $u^n,v^n$ に固定する。
-粘性項も対流項も陰的に扱うため，$\Dt$ を大きくとっても発散しにくい。
-
-\subsection{対流項（ハイブリッド法）}
-対流項は，格子ペクレ数 $P_e = \Rey\,|u|\,(x_{i+1}-x_{i-1})/2$ により，
-中心差分（$P_e<2$）と1次精度風上差分（$P_e\ge2$）を切り替える\cite{spalding1972}。
-風上差分は「中心差分＋数値粘性」の形で書かれ，$x$ 方向では
+です。$(u^2)_{i+1,j} = (u_{i+1,j})^2$，$(uv)_{i,j+1} = u_{i,j+1}v_{i,j+1}$ で，先に隣の点で積を作ってから差をとります。
+$v$ の式の対流項も同じで，
 \begin{equation}
-  u\pdv{u}{x} \approx u\frac{u_{i+1,j}-u_{i-1,j}}{2\Dx} - \frac{|u|}{2\Dx}\qty(u_{i+1,j}-2u_{i,j}+u_{i-1,j})
-  \label{eq:hybrid}
+  \pdv{(uv)}{x} + \pdv{(v^2)}{y}
+  \approx \frac{(uv)_{i+1,j}-(uv)_{i-1,j}}{2\Dx} + \frac{(v^2)_{i,j+1}-(v^2)_{i,j-1}}{2\Dy}
 \end{equation}
-となる。第2項のうち $u_{i,j}$ の部分 $+|u|/\Dx$ が対角係数 $A_1^u$ に，$u_{i\pm1,j}$ の部分が $B_1^u$ に入る。
-$y$ 方向も同じで，まとめると
-\begin{align}
-  A_1^u &= a_x\qty(\frac{|u|}{\Dx} + \frac{|v|}{\Dy})\ (\texttt{c1u}),\\
-  B_1^u &= u\frac{u_{i+1,j}-u_{i-1,j}}{2\Dx} - a_x|u|\frac{u_{i+1,j}+u_{i-1,j}}{2\Dx}\notag\\
-        &\quad + v\frac{u_{i,j+1}-u_{i,j-1}}{2\Dy} - a_x|v|\frac{u_{i,j+1}+u_{i,j-1}}{2\Dy}\ (\texttt{s1u})
-\end{align}
-である。$a_x$ は $x$ 方向のペクレ数による切り替え（$P_e<2$ で 0，$P_e\ge2$ で 1）である。
-$v$ の式では $y$ 方向のペクレ数による切り替え $a_y$ を用いる。
+です。
 
-\placecode[firstnumber=195]{fortran}{ch2/mac_nsv_terms.f}{対流項・粘性項（\texttt{nsv}）}{lst:mac-nsv}
-\placecode[firstnumber=234]{fortran}{ch2/mac_nsv_update.f}{圧力勾配・渦粘性の項と更新（\texttt{nsv}）}{lst:mac-update}
-
-\subsection{流入速度の立ち上げ}
-静止状態から計算を始めるときは，流入速度を加速時間 $t_{\mathrm{act}}$ の間に
+コードの \texttt{UNL} は，これを一般曲線座標で書いたもの（\cref{sec:mac-curv}）で，
 \begin{equation}
-  U_{\mathrm{in}} = \frac12\qty[1-\cos\qty(\frac{\pi t}{t_{\mathrm{act}}})]
+  \texttt{UNL} = \xi_x\frac{(u^2)_{J+1}-(u^2)_{J-1}}{2} + \eta_x\frac{(u^2)_{K+1}-(u^2)_{K-1}}{2}
+               + \xi_y\frac{(uv)_{J+1}-(uv)_{J-1}}{2} + \eta_y\frac{(uv)_{K+1}-(uv)_{K-1}}{2}
 \end{equation}
-で 0 から 1 まで滑らかに上げる。
+となっています（$\xi_x$ が \texttt{XX}，$\eta_x$ が \texttt{YX}，$\xi_y$ が \texttt{XY}，$\eta_y$ が \texttt{YY}）。
+等間隔直交格子では $\xi_x = 1/\Dx$，$\eta_y = 1/\Dy$，$\eta_x = \xi_y = 0$ なので，\cref{eq:mac-conv} に一致します。
+
+中心差分は，両隣の点を同じ重みで使うので2次精度ですが，流れの向き（上流か下流か）を区別しません。
+レイノルズ数が高い流れでは数値的な振動が出やすく，\cref{ch:fs} のソルバでは風上側の点を重く使う差分を用います。
+本章のように $\Rey=100$ の低いレイノルズ数の流れでは，中心差分で問題なく計算できます。
+
+\subsection{粘性項と圧力勾配}
+粘性項のラプラシアン（\texttt{UVS}，\texttt{VVS}）は5点差分 \eqref{eq:mac-laplacian}，
+圧力勾配は中心差分 $(p_{i+1,j}-p_{i-1,j})/(2\Dx)$，$(p_{i,j+1}-p_{i,j-1})/(2\Dy)$ で近似します。
+いずれもコードでは一般曲線座標の形で書かれています（\cref{sec:mac-curv}）。
+
+\placecode{fortran}{ch2/mac_ns.f}{運動方程式の時間進行（\texttt{NS}）}{lst:mac-ns}
+
+\subsection{時間刻みの制限}\label{sec:mac-dt}
+陽解法は簡単ですが，時間刻み $\Dt$ を大きくすると計算が発散します。
+安定に計算できる $\Dt$ の目安は次の2つです。
+\begin{description}
+  \item[粘性項] 等間隔直交格子では
+    \begin{equation}
+      \Dt \le \frac{1}{2\nu}\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})^{-1}
+    \end{equation}
+    です。本章のポアズイユ流れでは 0.118（$101\times21$），0.030（$161\times41$）になります。
+  \item[対流項（中心差分と前進オイラー法）]
+    \begin{equation}
+      \Dt \le \frac{2\nu}{|u|^2}
+    \end{equation}
+    です。$\Rey=100$，$|u|=1.5$ では 0.0089 になります。
+\end{description}
+粘性項の制限は格子幅の2乗に比例します。
+壁の近くに非常に細かい格子を置く船の計算では，$\Dt$ が実用にならないほど小さくなってしまいます。
+これが，\cref{ch:fs} のソルバで陰解法を用いる理由です（\cref{sec:nsv}）。
 
 % ---------------------------------------------------------------------
 \section{圧力のポアソン方程式}\label{sec:poisson}
 \subsection{右辺}
-\texttt{nsv} で求めた速度から，各格子点で \cref{eq:mac-poisson} の右辺を計算する。
-発散 $D$ と速度勾配は \cref{eq:mac-fd1} の中心差分で評価する。
-
-\placecode[firstnumber=292]{fortran}{ch2/mac_pressure_rhs.f}{ポアソン方程式の右辺（\texttt{pressure}）}{lst:mac-rhs}
-
-\subsection{緩和付き Gauss--Seidel 法}
-\cref{eq:mac-poisson} を \cref{eq:mac-laplacian} で差分近似すると，点 $(i,j)$ の式は
+そのときの速度から，各格子点で \cref{eq:mac-poisson} の右辺
 \begin{equation}
-  \underbrace{-2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})}_{a_P\ (\texttt{c2})}p_{i,j}
-  + \underbrace{\frac{1}{\Dx^2}}_{a_E}p_{i+1,j} + \underbrace{\frac{1}{\Dx^2}}_{a_W}p_{i-1,j}
-  + \underbrace{\frac{1}{\Dy^2}}_{a_N}p_{i,j+1} + \underbrace{\frac{1}{\Dy^2}}_{a_S}p_{i,j-1}
-  = r_{i,j}
+  Q_{i,j} = -\qty[\qty(\pdv{u}{x})^2 + 2\pdv{u}{y}\pdv{v}{x} + \qty(\pdv{v}{y})^2] + \frac{D}{\Dt},\qquad
+  D = \pdv{u}{x} + \pdv{v}{y}
+\end{equation}
+を求めます。速度の微分は \cref{eq:mac-fd1} の中心差分で計算します（\cref{lst:mac-rhs}）。
+コードの \texttt{UXD} などは中心差分の2倍（$1/2$ を掛ける前の値）なので，
+\texttt{Q(J,K)=-.25*(UXD*UXD+2.*UYD*VXD+VYD*VYD)+.5*(UXD+VYD)*DTI} と書かれています（\texttt{DTI} は $1/\Dt$）。
+
+\placecode{fortran}{ch2/mac_rhs.f}{ポアソン方程式の右辺（\texttt{RHS}）}{lst:mac-rhs}
+
+\subsection{SOR 法による反復}
+\cref{eq:mac-poisson} を5点差分 \eqref{eq:mac-laplacian} で近似すると，点 $(i,j)$ の式は
+\begin{equation}
+  \frac{p_{i+1,j}-2p_{i,j}+p_{i-1,j}}{\Dx^2} + \frac{p_{i,j+1}-2p_{i,j}+p_{i,j-1}}{\Dy^2} = Q_{i,j}
   \label{eq:mac-point}
 \end{equation}
-となる（$r_{i,j}$ は \cref{eq:mac-poisson} の右辺，配列 \texttt{dp}）。
-係数の名前（$a_P$，$a_E$ など）は\cref{ch:fs}の圧力方程式（\cref{sec:fs-sor}）と同じにしてある。
-これを $p_{i,j}$ について解くと
+となります。$p_{i,j}$ を含む項を左辺に残し，残りを右辺に移すと
 \begin{equation}
-  p^{\mathrm{GS}}_{i,j} = \frac{r_{i,j} - \Sigma}{a_P},\qquad
-  \Sigma = a_E p_{i+1,j} + a_W p_{i-1,j} + a_N p_{i,j+1} + a_S p_{i,j-1}\ (\texttt{s2})
+  2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})p_{i,j}
+  = \underbrace{\frac{p_{i+1,j}+p_{i-1,j}}{\Dx^2} + \frac{p_{i,j+1}+p_{i,j-1}}{\Dy^2}}_{P_A\ (\texttt{PA})} - Q_{i,j}
 \end{equation}
-であり，\cref{sec:mac-iter}の SOR 法と同じく，変化量に緩和係数 $a_{cp}$（\texttt{acp}）を掛けて更新する。
+なので，$p_{i,j}$ について解いて
 \begin{equation}
-  p_{i,j} \leftarrow p_{i,j} + a_{cp}\qty(p^{\mathrm{GS}}_{i,j} - p_{i,j})
+  p^{\mathrm{GS}}_{i,j} = \frac{P_A - Q_{i,j}}{2\qty(1/\Dx^2+1/\Dy^2)}
 \end{equation}
-$a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_{cp} = 1.0$（Gauss--Seidel 法）とした。
-反復1回では，運動方程式と同じく $i,j$ の増える向きと減る向きに1回ずつ掃引し，これを $m_2$ 回繰り返す。
-各掃引の前に，境界の値を入れ直す（\cref{sec:mac-bc}）。
+を得ます。これが Gauss--Seidel 法の値で，\cref{eq:sor} の SOR 法で
+\begin{equation}
+  p_{i,j} \leftarrow (1-\omega)\,p_{i,j} + \omega\,p^{\mathrm{GS}}_{i,j}
+\end{equation}
+と更新します（$\omega$ はコードの \texttt{CONST}）。本章の計算では $\omega=1.5$ としました。
+掃引は $i,j$ の増える向きの1方向です。
+1回の反復は「全点を1回掃引する → 境界の圧力を入れ直す」で，これを各時間ステップで決めた回数だけ繰り返します。
 
-\placecode[firstnumber=342]{fortran}{ch2/mac_pressure_gs.f}{Gauss--Seidel 反復（\texttt{pressure}）}{lst:mac-gs}
+\placecode{fortran}{ch2/mac_prs.f}{ポアソン方程式の SOR 反復（\texttt{PRS}）}{lst:mac-prs}
 
 % ---------------------------------------------------------------------
-\section{境界条件}\label{sec:mac-bc}
-境界条件は，入力ファイルで「種類，$i$ の範囲，$j$ の範囲」を指定して与える（\cref{tab:mac-bctype}）。
-ポアズイユ流れでの境界条件の与え方を\cref{fig:poiseuille-domain}に示す。
-
-\begin{table}[!htbp]
-  \centering
-  \caption{境界条件の種類}\label{tab:mac-bctype}
-  \begin{tabular}{cll}\toprule
-    種類 & 速度 & 本章での使い方 \\\midrule
-    1 & $u = U_{\mathrm{in}}$，$v = 0$（$x$ 方向の流入） & 流入 $i=1$ \\
-    2 & $u = 0$，$v = U_{\mathrm{in}}$（$y$ 方向の流入） & --- \\
-    3 & $u = v = 0$（滑りなし壁） & 上下の壁 $j=1,\,j_{\max}$ \\
-    4・5 & $u$ は隣の値（$j\pm1$），$v = 0$（$x$ 方向の対称面） & --- \\
-    6・7 & $u = 0$，$v$ は隣の値（$y$ 方向の対称面） & --- \\
-    8 & $u = u_{i-1}$，$v = 0$（流出） & 流出 $i=i_{\max}$ \\\bottomrule
-  \end{tabular}
-\end{table}
+\section{境界条件と初期条件}\label{sec:mac-bc}
+ポアズイユ流れの計算領域と境界条件を\cref{fig:poiseuille-domain}に示します。
 
 \begin{figure}[!htbp]
   \centering
@@ -369,10 +453,10 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_
       \pgfmathsetmacro{\uu}{0.9*\y*(2-\y)}
       \draw[->,blue] (7.5,\y)--++(\uu,0);}
     \draw[blue] plot[domain=0:2,samples=40] ({7.5+0.9*\x*(2-\x)},\x);
-    \node[left,font=\small,align=right] at (-0.1,1) {流入（種類1）\\一様流 $u=1$};
-    \node[right,font=\small,align=left] at (10.1,1) {流出（種類8）\\$p=0$};
-    \node[below,font=\small] at (5,-0.25) {壁（種類3）$u=v=0$，$\partial p/\partial n=0$};
-    \node[above,font=\small] at (5,2.25) {壁（種類3）$u=v=0$，$\partial p/\partial n=0$};
+    \node[left,font=\small,align=right] at (-0.1,1) {流入\\一様流 $u=1$};
+    \node[right,font=\small,align=left] at (10.1,1) {流出\\$p=0$};
+    \node[below,font=\small] at (5,-0.25) {壁 $u=v=0$};
+    \node[above,font=\small] at (5,2.25) {壁 $u=v=0$};
     \draw[<->] (-0.3,0)--(-0.3,2); \node[font=\small] at (-0.6,0.35) {$1$};
     \draw[<->] (0,-0.85)--node[below,font=\small]{$L=20$}(10,-0.85);
     \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (0,0.05)--(2.5,0.05);
@@ -381,9 +465,8 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_
   \caption{ポアズイユ流れの計算領域と境界条件}\label{fig:poiseuille-domain}
 \end{figure}
 
-\subsection{格子点での与え方}
-境界の上にも格子点を置き，境界の点では運動方程式も圧力の式も解かずに，値を直接与える。
-\cref{fig:mac-bc-grid}に，流入と下の壁の付近，流出と下の壁の付近の格子点を示す。
+境界の上にも格子点を置き，境界の点では運動方程式も圧力の式も解かずに，値を直接与えます。
+\cref{fig:mac-bc-grid}に，流入と下の壁の付近，流出と下の壁の付近の格子点を示します。
 
 \begin{figure}[!htbp]
   \centering
@@ -405,7 +488,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_
       \draw[->,thick,blue] (-1.9,1.5)--(-1.0,1.5);
       \node[font=\scriptsize,blue,align=center] at (-1.45,1.85) {流入};
       \draw[->,red,thick] (2.15,1)--(2.15,0.12);
-      \node[right,font=\scriptsize,red] at (2.15,0.5) {$p_{i,1}=p_{i,2}$};
+      \node[right,font=\scriptsize,red] at (2.15,0.5) {\cref{eq:mac-wallp}};
       \draw[->,red,thick] (1,3.15) to[bend right=40] (0.08,3.15);
       \node[above,font=\scriptsize,red] at (0.6,3.35) {$p_{1,j}=p_{2,j}$};
       \node[font=\small] at (1.5,-1.0) {(a) 流入と下の壁の付近};
@@ -421,69 +504,78 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたる。本章の計算では $a_
       \node[below,font=\scriptsize] at (2,-0.3) {$i_{\max}-1$};
       \node[below,font=\scriptsize] at (3,-0.3) {$i_{\max}$};
       \draw[->,orange!80!black,thick] (2.12,2) to[bend left=40] (2.88,2);
-      \node[above,font=\scriptsize,orange!80!black,align=center] at (2.5,3.15) {$u_{i_{\max},j}=u_{i_{\max}-1,j}$\\$v=0$，$p=0$};
+      \node[above,font=\scriptsize,orange!80!black,align=center] at (2.5,3.15) {$u,v$ は1つ内側の値\\$p=0$};
       \draw[->,thick,orange!80!black] (3.55,2)--(4.3,2);
       \node[font=\scriptsize,orange!80!black] at (3.95,2.4) {流出};
       \node[font=\small] at (1.5,-1.0) {(b) 流出と下の壁の付近};
     \end{scope}
   \end{tikzpicture}
-  \caption{境界の格子点と与える値（○：運動方程式・圧力の式を解く点，■：壁 $u=v=0$，▲：流入 $u=U_{\mathrm{in}}$，$v=0$，◆：流出。赤の矢印：圧力の値を写す向き）}\label{fig:mac-bc-grid}
+  \caption{境界の格子点と与える値（○：運動方程式・圧力の式を解く点，■：壁 $u=v=0$，▲：流入 $u=1$，$v=0$，◆：流出。赤の矢印：圧力を与える向き）}\label{fig:mac-bc-grid}
 \end{figure}
 
-\paragraph{壁（種類3）}
-壁の上の点 $j=1$ に $u_{i,1}=v_{i,1}=0$ を与える（滑りなし条件）。
-壁に垂直な速度 $v$ が 0 なのは流れが壁を通り抜けないため，壁に沿う速度 $u$ が 0 なのは粘性によって流体が壁に付着するためである。
+\paragraph{壁}
+壁の上の点 $j=1$ に $u_{i,1}=v_{i,1}=0$ を与えます（滑りなし条件）。
+壁に垂直な速度 $v$ が 0 なのは流れが壁を通り抜けないため，壁に沿う速度 $u$ が 0 なのは粘性によって流体が壁に付着するためです。
 
-\paragraph{流入（種類1）}
-$i=1$ の点に $u_{1,j}=U_{\mathrm{in}}$，$v_{1,j}=0$ を与える。$U_{\mathrm{in}}$ は計算の始めに 0 から 1 まで滑らかに上げる（\cref{sec:mac-nsv}）。
+\paragraph{流入}
+$i=1$ の点に $u_{1,j}=1$，$v_{1,j}=0$ を与えます。流入の列の両端（角の点 $(1,1)$，$(1,j_{\max})$）は壁の点なので $u=0$ です。
 
-\paragraph{流出（種類8）}
+\paragraph{流出}
 流れが十分に発達して $x$ 方向に変化しないとみなし，$\partial u/\partial x = 0$ を
 \begin{equation}
   \frac{u_{i_{\max},j} - u_{i_{\max}-1,j}}{\Dx} = 0
   \qquad\Longrightarrow\qquad
   u_{i_{\max},j} = u_{i_{\max}-1,j}
 \end{equation}
-と差分で近似する（1つ内側の値を写す）。$v$ は 0 とする。
+と差分で近似します（1つ内側の値を写します）。$v$ も同じように1つ内側の値を写します。
 
-\paragraph{圧力}
-壁と流入では，壁に垂直な向きの圧力の勾配を 0 とする（$\partial p/\partial n=0$，ノイマン条件）。
-壁の上では速度が 0 なので，壁に垂直な向きの運動方程式から，圧力の勾配はほぼ 0 になるためである。
-流出と同じく差分で近似すると，1つ内側の値を写すことになる。
+\paragraph{壁での圧力}
+壁の上では $u=v=0$ なので，壁に垂直な向き（$y$ 方向）の運動方程式 \eqref{eq:mac-ns0} は，時間微分と対流項が消えて
 \begin{equation}
-  p_{i,1} = p_{i,2},\qquad p_{i,j_{\max}} = p_{i,j_{\max}-1},\qquad p_{1,j} = p_{2,j}
+  \pdv{p}{y}\bigg|_{\text{壁}} = \nu\pdv[2]{v}{y}\bigg|_{\text{壁}}
 \end{equation}
-これは格子線が壁に垂直な場合の式である。格子線が壁に対して傾いている場合の与え方は\cref{sec:mac-wallp}で述べる。
-流出では $p_{i_{\max},j} = 0$ とする（ディリクレ条件）。
-ポアソン方程式は圧力の差（勾配）しか決めないので，すべての境界をノイマン条件にすると圧力に定数の不定性が残る。
-流出で値を決めることで，圧力の基準が定まる。
+となります（壁に沿った $x$ 方向の2階微分も，壁の上で $v=0$ なので 0 です）。
+連続の式から，壁の上では $\partial v/\partial y = -\partial u/\partial x = 0$ なので，壁の近くで $v \approx a y^2$ と表せます。
+すると $\partial^2 v/\partial y^2 = 2a$ で，壁から1つ内側の点 $y=\Dy$ の値 $v_{i,2} = a\Dy^2$ を使うと
+$\partial^2 v/\partial y^2 \approx 2v_{i,2}/\Dy^2$ です。
+左辺を片側差分 $(p_{i,2}-p_{i,1})/\Dy$ で近似すると
+\begin{equation}
+  \frac{p_{i,2}-p_{i,1}}{\Dy} = \frac{2\nu\,v_{i,2}}{\Dy^2}
+  \qquad\Longrightarrow\qquad
+  p_{i,1} = p_{i,2} - \frac{2\nu\,v_{i,2}}{\Dy}
+  \label{eq:mac-wallp}
+\end{equation}
+となります。上の壁も，向きを逆にした同じ式で与えます。
+流れが発達した区間では $v=0$ なので，この式は $p_{i,1}=p_{i,2}$（壁に垂直な向きの圧力の勾配が 0）と同じになります。
 
-\paragraph{与えるタイミングと角の点}
-速度の境界の値は，運動方程式の反復で格子点を1つ更新するたびに入れ直す（\texttt{bound}）。
-境界の範囲は入力の順に処理し，後の指定が前の指定を上書きする。
-本章の計算では流入を $j=2\sim j_{\max}-1$ に指定しているので，流入の列の両端（角の点 $(1,1)$，$(1,j_{\max})$）は壁となり $u=0$ である。
-この角で流入の $u=1$ と壁の $u=0$ が隣り合うことが，流量の不足の原因の一つになる（\cref{sec:mac-flowrate}）。
-圧力の境界の値は，圧力の反復の各掃引の前に入れ直す。
+\paragraph{流入と流出の圧力}
+流入では $\partial p/\partial x = 0$ として，1つ内側の値を写します（$p_{1,j} = p_{2,j}$）。
+流出では $p_{i_{\max},j} = 0$ とします。
+ポアソン方程式は圧力の差（勾配）しか決めないので，どこかで値を決めないと圧力に定数の不定性が残ります。
+流出で値を決めることで，圧力の基準が定まります。
+
+\paragraph{初期条件}
+全領域を一様流 $u=1$，$v=0$，$p=-1/2$ とし，最初のステップから流入で $u=1$ を与えます。
 
 % ---------------------------------------------------------------------
 \section{ポアズイユ流れの解析解}\label{sec:poiseuille-exact}
-間隔 $H$ の平行平板間の十分発達した層流を考える。
-$H$ と断面平均流速 $U$ で無次元化する（$H=1$，$\Rey = UH/\nu$）。
-流れは $x$ 方向のみ（$v=0$）で，$u$ は $y$ だけの関数である。運動方程式は
+間隔 $H$ の平行平板間の十分発達した層流を考えます。
+$H$ と断面平均流速 $U$ で無次元化します（$H=1$，$\Rey = UH/\nu$）。
+流れは $x$ 方向のみ（$v=0$）で，$u$ は $y$ だけの関数です。運動方程式は
 \begin{equation}
   0 = -\dv{p}{x} + \frac{1}{\Rey}\dv[2]{u}{y},\qquad u(0)=u(1)=0
 \end{equation}
-となる。これを解き，断面の流量 $q = \int_0^1 u\,dy$ で表すと，
-\begin{gather}
+となります。これを解き，断面の流量 $q = \int_0^1 u\,dy$ で表すと，
+\begin{equation}
   \boxed{\;u(y) = 6q\,y(1-y),\qquad u_{\max} = 1.5q,\qquad \dv{p}{x} = -\frac{12q}{\Rey}\;}
-  \label{eq:poiseuille}\\
-  C_f \equiv \frac{\tau_w}{\frac12\rho U^2} = \frac{2}{\Rey}\dv{u}{y}\bigg|_{y=0} = \frac{12q}{\Rey}
-\end{gather}
-を得る。$q=1$，$\Rey=100$ では $u_{\max}=1.5$，$dp/dx=-0.12$，$C_f=0.12$ である。
+  \label{eq:poiseuille}
+\end{equation}
+を得ます。$q=1$，$\Rey=100$ では $u_{\max}=1.5$，$dp/dx=-0.12$ です。
 
 % ---------------------------------------------------------------------
 \section{計算条件}\label{sec:mac-condition}
-計算条件を\cref{tab:mac-condition}に示す。
+計算条件を\cref{tab:mac-condition}に示します。
+時間刻み $\Dt$ は，\cref{sec:mac-dt}の制限（対流項で 0.0089）より小さい 0.005 としました。
 
 \begin{table}[!htbp]
   \centering
@@ -491,31 +583,23 @@ $H$ と断面平均流速 $U$ で無次元化する（$H=1$，$\Rey = UH/\nu$）
   \small\setlength{\tabcolsep}{4pt}
   \begin{tabular}{lll}\toprule
     項目 & 標準 & 格子の影響の確認 \\\midrule
-    流路（長さ×間隔） & \multicolumn{2}{c}{$20\times1$} \\
+    流路（長さ×間隔） & \multicolumn{2}{c}{$20\times1$，流入で一様流 $u=1$} \\
     格子数（等間隔） & $101\times21$ & $161\times41$ \\
     格子幅 $\Dx$，$\Dy$ & 0.2，0.05 & 0.125，0.025 \\
     レイノルズ数 $\Rey$ & \multicolumn{2}{c}{100} \\
-    時間刻み $\Dt$ & 0.01 & 0.005 \\
-    計算時間 & $t=60$（6000 ステップ） & $t=60$ \\
-    加速時間 $t_{\mathrm{act}}$ & \multicolumn{2}{c}{1} \\
-    反復回数（運動方程式／圧力） & \multicolumn{2}{c}{3 回／20 回} \\
-    緩和係数（速度／圧力） & \multicolumn{2}{c}{1.0／1.0} \\
-    乱流モデル & \multicolumn{2}{c}{なし（層流）} \\\bottomrule
+    時間刻み $\Dt$ & \multicolumn{2}{c}{0.005} \\
+    計算時間 & \multicolumn{2}{c}{$t=80$（16000 ステップ）} \\
+    圧力の反復回数／SOR の加速係数 $\omega$ & \multicolumn{2}{c}{50 回／1.5} \\\bottomrule
   \end{tabular}
 \end{table}
-
-流入から流れが発達するまでの長さは，目安で $0.05\Rey H = 5$ である。
-圧力の反復回数を 20 回から 100 回に増やしても，流量・中心の速度・$C_f$ は4桁まで一致し，$dp/dx$ の差は 0.2\% であった。
-$x\ge10$ における連続の式の残差 $|D|$ は $101\times21$ で $3\times10^{-6}$，$161\times41$ で $7\times10^{-6}$，
-$x=10$～18 の流量の変化は $3\times10^{-5}$ 以下であり，定常に達していることを確認した。
 
 % ---------------------------------------------------------------------
 \section{計算結果と解析解との比較}\label{sec:mac-result}
 \subsection{速度分布}
-\cref{fig:mac-profile} に $x=15$ の速度分布を示す。
-左図は計算の $u$ をそのまま $q=1$ の解析解と比べたもの，
-右図は $u$ を断面の流量 $q$ で割ったものである。
-分布の形は放物線にほぼ重なり，左図のずれは流量の不足（\cref{sec:mac-flowrate}）から来ている。
+\cref{fig:mac-profile} に $x=15$ の速度分布を示します。
+左図は計算の $u$ をそのまま $q=1$ の解析解と比べたもの，右図は $u$ を断面の流量 $q$ で割ったものです。
+流入の列の両端が壁の点（$u=0$）なので，計算の流量は1より少し小さくなります。そのため右図では流量でそろえて比べています。
+流れが発達した区間の速度分布は，放物線によく重なります。
 
 \begin{figure}[!htbp]
   \centering
@@ -534,15 +618,14 @@ $x=10$～18 の流量の変化は $3\times10^{-5}$ 以下であり，定常に�
         \plotdata[only marks,mark=o,mark size=1.4pt,orange!90!black]{ch2/profile_q_161x41.csv}{u}{y}{$161\times41$}
     \end{groupplot}
   \end{tikzpicture}
-  \caption{$x=15$ の速度分布（右図の $161\times41$ は1点おきに表示）}\label{fig:mac-profile}
+  \caption{$x=15$ の速度分布（$\Rey=100$，$161\times41$ は1点おきに表示）}\label{fig:mac-profile}
 \end{figure}
 
 \subsection{中心線の速度と圧力}
-\cref{fig:mac-centerline} に中心線（$y=0.5$）上の速度と圧力を示す。
-速度は流入の一様流（$u=1$）から $x\approx5$ で放物線の中心の値 $1.5q$ に達する。
-圧力は発達した区間で直線となり，その傾きは $q=1$ の $-12/\Rey$ より 1.7～3.3\% 小さいが，
-計算の流量 $q$ を入れた $-12q/\Rey$ とは 0.4\% 以内で一致する。
-流入近くでは，加速のための圧力降下が加わる。
+\cref{fig:mac-centerline} に中心線（$y=0.5$）上の速度と圧力を示します。
+中心線の速度は，流入の一様流（$u=1$）から $x\approx4.2$ で放物線の中心の値に達します。
+圧力は流れが発達した区間で直線になり，その傾きは流量でそろえた解析解 $-12q/\Rey$ と 0.3\% 以内で合います。
+流入の近くでは，流れを加速するための圧力降下が加わります。
 
 \begin{figure}[!htbp]
   \centering
@@ -560,80 +643,19 @@ $x=10$～18 の流量の変化は $3\times10^{-5}$ 以下であり，定常に�
         \plotdata[thick,no marks,orange!90!black]{ch2/centerline_p_161x41.csv}{x}{v}{$161\times41$}
     \end{groupplot}
   \end{tikzpicture}
-  \caption{中心線上の速度の発達（上）と圧力（下）}\label{fig:mac-centerline}
+  \caption{中心線上の速度の発達（上）と圧力（下）。圧力は流出で $p=0$}\label{fig:mac-centerline}
 \end{figure}
-
-\subsection{定量的な比較}
-\cref{tab:mac-result} に解析解との比較をまとめる。
-$dp/dx$ は中心線の圧力を $x=10$～18 で最小二乗の直線に当てはめた傾き，
-$C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=10$～18 で平均した値，
-速度分布の rms 誤差は $x=15$ の断面の全点で解析解との差の二乗平均の平方根である。
-
-\begin{table}[!htbp]
-  \centering
-  \caption{解析解との比較（$x=15$，または $x=10$～18 の平均）}\label{tab:mac-result}
-  \small
-  \begin{tabular}{lccccc}\toprule
-    & 解析解 & \multicolumn{2}{c}{$101\times21$} & \multicolumn{2}{c}{$161\times41$} \\
-    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-    量 & （$q=1$） & 計算 & 差 & 計算 & 差 \\\midrule
-    断面の流量 $q$ & 1 & 0.9660 & $-3.40\%$ & 0.9799 & $-2.01\%$ \\
-    中心の速度 $u_{\max}$ & 1.5 & 1.4527 & $-3.16\%$ & 1.4708 & $-1.95\%$ \\
-    $dp/dx$ & $-0.12$ & $-0.1161$ & $-3.29\%$ & $-0.1180$ & $-1.67\%$ \\
-    壁の摩擦係数 $C_f$ & 0.12 & 0.1162 & $-3.16\%$ & 0.1177 & $-1.92\%$ \\\midrule
-    \multicolumn{6}{l}{流量 $q$ でそろえた比較（\cref{eq:poiseuille} の $q$ に計算の流量を入れる）}\\
-    $u_{\max}/q$ & 1.5 & 1.5038 & $+0.25\%$ & 1.5009 & $+0.06\%$ \\
-    速度分布の rms 誤差 $/(1.5q)$ & 0 & \multicolumn{2}{c}{0.179\%} & \multicolumn{2}{c}{0.045\%} \\
-    $(dp/dx)/q$ & $-0.12$ & $-0.1201$ & $+0.12\%$ & $-0.1204$ & $+0.35\%$ \\
-    $C_f/q$ & 0.12 & 0.1203 & $+0.24\%$ & 0.1201 & $+0.09\%$ \\\midrule
-    $u_{\max}$ が $0.99\times1.5q$ に届く位置 & 約 5 & \multicolumn{2}{c}{$x=4.17$} & \multicolumn{2}{c}{$x=4.43$} \\\bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection{流量が1にならない理由}\label{sec:mac-flowrate}
-\cref{fig:mac-flowrate} に断面の流量 $q(x)$ を示す。計算の流量は1より小さい。その理由は次の2つである。
-\begin{description}
-  \item[流入の流量が $1-\Dy$ になる]
-    流入の列 $i=1$ では $j=2$～$j_{\max}-1$ が $u=1$，両端の壁の点 $j=1,\,j_{\max}$ が $u=0$ である。
-    台形則で積分すると，流量は $1-\Dy$（$101\times21$ で 0.95，$161\times41$ で 0.975）になる。
-  \item[流入の角で質量が保存されない]
-    流入の角では $u=1$ の流入と $u=0$ の壁が隣り合う。
-    連続の式の残差 $|D|$ の最大は $i=2$ の壁の隣の点にある（$101\times21$ で 0.127，$161\times41$ で 0.229）。
-    コロケート格子の中心差分では，この特異な点で質量が厳密には保存されず，
-    流量は流入のすぐ後ろで一度 0.933（$101\times21$）まで下がり，発達した区間で 0.9660 に落ち着く。
-\end{description}
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=0.9\linewidth,height=4.8cm,xmin=0,xmax=20,ymin=0.92,ymax=1.01,
-        xlabel={$x$（流入から）},ylabel={$q$},legend pos=south east,
-        legend style={font=\scriptsize},ticklabel style={font=\scriptsize},
-        yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2}]
-      \addplot[dashed,thick,domain=0:20] {1}; \addlegendentry{解析解の値}
-      \plotdata[thick,no marks,blue]{ch2/flowrate_101x21.csv}{x}{v}{$101\times21$}
-      \plotdata[thick,no marks,orange!90!black]{ch2/flowrate_161x41.csv}{x}{v}{$161\times41$}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{断面の流量 $q(x)$}\label{fig:mac-flowrate}
-\end{figure}
-
-流量の不足は $3.4\%$（$\Dy=0.05$）から $2.0\%$（$\Dy=0.025$）へと $\Dy$ とともに小さくなる。
-流量でそろえた速度分布の rms 誤差は $0.18\%$ から $0.045\%$ へと，格子幅を半分にして約 $1/4$ になり，
-2次精度の振る舞いを示す。
-発達した区間で流れが解析解どおりの放物線となり，圧力勾配と壁の摩擦がその流量に見合った値になっていることから，
-運動方程式と圧力方程式の離散化は正しく働いているといえる。
 
 % ---------------------------------------------------------------------
 \section{一般曲線座標への座標変換}\label{sec:mac-curv}
-ここまでは等間隔の直交格子で考えた。
-船体のような曲がった物体のまわりの流れを計算するには，格子線を物体の表面に沿わせた曲がった格子を使う。
-曲がった格子の上では，\cref{eq:mac-fd1,eq:mac-laplacian} の差分をそのまま使うことはできない。
-そこで，格子の番号 $i,j$ をそのまま座標 $\xi,\eta$ とみなした空間（計算空間）を考える（\cref{fig:mac-curv-map}）。
-計算空間では，格子は間隔1の正方格子になるので，差分は等間隔直交格子と同じ形で書ける。
-物理空間の微分を計算空間の微分に書き換えるときに掛かる係数を\textbf{計量}（メトリック）という\cite{thompson1985}。
-本章のコードはこの形で書かれており，等間隔直交格子はその特別な場合である。
-\cref{ch:fs} の三次元のソルバも同じ考え方による（\cref{sec:curvilinear}）。
+ここまでは等間隔の直交格子で考えました。
+船体のような曲がった物体のまわりの流れを計算するには，格子線を物体の表面に沿わせた曲がった格子を使います。
+曲がった格子の上では，\cref{eq:mac-fd1,eq:mac-laplacian} の差分をそのまま使うことはできません。
+そこで，格子の番号 $i,j$ をそのまま座標 $\xi,\eta$ とみなした空間（計算空間）を考えます（\cref{fig:mac-curv-map}）。
+計算空間では，格子は間隔1の正方格子になるので，差分は等間隔直交格子と同じ形で書けます。
+物理空間の微分を計算空間の微分に書き換えるときに掛かる係数を\textbf{計量}（メトリック）といいます\cite{thompson1985}。
+本章のコードはこの形で書かれており，等間隔直交格子はその特別な場合です。
+\cref{ch:fs} の三次元のソルバも同じ考え方によります（\cref{sec:curvilinear}）。
 
 \begin{figure}[!htbp]
   \centering
@@ -670,17 +692,18 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
 \end{figure}
 
 \subsection{座標の微分と計量}
-物理空間の座標 $x,y$ は，格子点ごとに $x_{i,j}$，$y_{i,j}$ として与えられている。
-これを計算空間の座標で微分したもの（$x_\xi = \partial x/\partial\xi$ など）を，中心差分で求める（括弧内はコードの変数名）。
+物理空間の座標 $x,y$ は，格子点ごとに $x_{i,j}$，$y_{i,j}$ として与えられています。
+これを計算空間の座標で微分したもの（$x_\xi = \partial x/\partial\xi$ など）を，中心差分で求めます（括弧内はコードの変数名）。
 \begin{equation}
 \begin{aligned}
-  x_\xi &= \frac{x_{i+1,j}-x_{i-1,j}}{2}\ (\texttt{xe}), &
-  x_\eta &= \frac{x_{i,j+1}-x_{i,j-1}}{2}\ (\texttt{xn}), \\
-  y_\xi &= \frac{y_{i+1,j}-y_{i-1,j}}{2}\ (\texttt{ye}), &
-  y_\eta &= \frac{y_{i,j+1}-y_{i,j-1}}{2}\ (\texttt{yn})
+  x_\xi &= \frac{x_{i+1,j}-x_{i-1,j}}{2}\ (\texttt{XXI}), &
+  x_\eta &= \frac{x_{i,j+1}-x_{i,j-1}}{2}\ (\texttt{XE}), \\
+  y_\xi &= \frac{y_{i+1,j}-y_{i-1,j}}{2}\ (\texttt{YXI}), &
+  y_\eta &= \frac{y_{i,j+1}-y_{i,j-1}}{2}\ (\texttt{YE})
 \end{aligned}
 \label{eq:mac-xxi}
 \end{equation}
+境界の上の点では，内側の2点を使った2次精度の片側差分（例えば $j=1$ で $x_\eta = (-3x_{i,1}+4x_{i,2}-x_{i,3})/2$）を用います。
 
 関数 $f$ を $\xi$ で微分すると，$f$ は $x,y$ を通して $\xi$ に依存するので，連鎖律により
 \begin{equation}
@@ -688,41 +711,51 @@ $C_f$ は下の壁の $du/dy$（2次精度の片側差分）から求めて $x=1
   f_\eta = x_\eta f_x + y_\eta f_y
   \label{eq:mac-chain-inv}
 \end{equation}
-となる（$\eta$ についても同様）。これを $f_x$，$f_y$ についての連立方程式として解く。
+となります（$\eta$ についても同様です）。これを $f_x$，$f_y$ についての連立方程式として解きます。
 第1式に $y_\eta$，第2式に $y_\xi$ を掛けて引くと $f_y$ が消え，
 \begin{equation}
   y_\eta f_\xi - y_\xi f_\eta = \qty(x_\xi y_\eta - x_\eta y_\xi) f_x
 \end{equation}
-となる。第1式に $x_\eta$，第2式に $x_\xi$ を掛けて引くと，同じく
-$x_\eta f_\xi - x_\xi f_\eta = -\qty(x_\xi y_\eta - x_\eta y_\xi) f_y$ である。
+となります。第1式に $x_\eta$，第2式に $x_\xi$ を掛けて引くと，同じく
+$x_\eta f_\xi - x_\xi f_\eta = -\qty(x_\xi y_\eta - x_\eta y_\xi) f_y$ です。
 したがって
 \begin{equation}
   f_x = \frac{y_\eta f_\xi - y_\xi f_\eta}{J},\qquad
   f_y = \frac{-x_\eta f_\xi + x_\xi f_\eta}{J},\qquad
-  J = x_\xi y_\eta - x_\eta y_\xi
+  J = x_\xi y_\eta - x_\eta y_\xi\ (\texttt{AJ})
   \label{eq:mac-chain}
 \end{equation}
-を得る。$J$ は，格子線の向きのベクトル $(x_\xi,y_\xi)$ と $(x_\eta,y_\eta)$ がつくる平行四辺形の面積，
-すなわち物理空間での格子1つ分の面積である。コードでは逆数 $1/J$ を \texttt{ya} としている。
+を得ます。$J$ は，格子線の向きのベクトル $(x_\xi,y_\xi)$ と $(x_\eta,y_\eta)$ がつくる平行四辺形の面積，
+すなわち物理空間での格子1つ分の面積です。
 
 一方，$f$ を $x$ で微分すると，$f$ は $\xi,\eta$ を通して $x$ に依存するので
-$f_x = \xi_x f_\xi + \eta_x f_\eta$，$f_y = \xi_y f_\xi + \eta_y f_\eta$ と書ける。
-これと \cref{eq:mac-chain} の $f_\xi$，$f_\eta$ の係数を比べると，計量は
 \begin{equation}
-  \xi_x = \frac{y_\eta}{J},\qquad
-  \eta_x = -\frac{y_\xi}{J},\qquad
-  \xi_y = -\frac{x_\eta}{J},\qquad
-  \eta_y = \frac{x_\xi}{J}
+  f_x = \xi_x f_\xi + \eta_x f_\eta,\qquad f_y = \xi_y f_\xi + \eta_y f_\eta
+  \label{eq:mac-fx}
+\end{equation}
+と書けます。これと \cref{eq:mac-chain} の $f_\xi$，$f_\eta$ の係数を比べると，計量は
+\begin{equation}
+  \xi_x = \frac{y_\eta}{J}\ (\texttt{XX}),\qquad
+  \eta_x = -\frac{y_\xi}{J}\ (\texttt{YX}),\qquad
+  \xi_y = -\frac{x_\eta}{J}\ (\texttt{XY}),\qquad
+  \eta_y = \frac{x_\xi}{J}\ (\texttt{YY})
   \label{eq:mac-metric}
 \end{equation}
-である。
+です（\cref{lst:mac-metric}）。
 
 等間隔直交格子では $x_\xi=\Dx$，$y_\eta=\Dy$，$x_\eta=y_\xi=0$ なので $J=\Dx\Dy$，$\xi_x=1/\Dx$ となり，
-$f_x = (f_{i+1,j}-f_{i-1,j})/(2\Dx)$ は \cref{eq:mac-fd1} に一致する。
-ポアソン方程式の右辺（\cref{lst:mac-rhs}）の \texttt{ux=ya*(yn*ue-ye*un)} は，\cref{eq:mac-chain} の $f_x$ をそのまま書いたものである（\texttt{ue}，\texttt{un} は $u_\xi$，$u_\eta$ の中心差分）。
+$f_x = (f_{i+1,j}-f_{i-1,j})/(2\Dx)$ は \cref{eq:mac-fd1} に一致します。
+運動方程式の対流項（\texttt{UNL}）や圧力勾配，ポアソン方程式の右辺の速度の微分は，いずれも \cref{eq:mac-fx} の $f_\xi$，$f_\eta$ に中心差分を入れた形で書かれています。
+例えば圧力勾配は
+\begin{equation}
+  \pdv{p}{x} \approx \xi_x\frac{p_{i+1,j}-p_{i-1,j}}{2} + \eta_x\frac{p_{i,j+1}-p_{i,j-1}}{2}
+\end{equation}
+です。
+
+\placecode{fortran}{ch2/mac_metric.f}{計量と係数 $C_1$～$C_3$ の計算（\texttt{METJ} の一部）}{lst:mac-metric}
 
 \subsection{ラプラシアン}
-$f_x = \xi_x f_\xi + \eta_x f_\eta$ をもう一度 $x$ で微分する。
+$f_x = \xi_x f_\xi + \eta_x f_\eta$ をもう一度 $x$ で微分します。
 右辺は「計量 × 微分」の積の和なので，積の微分を使い，$f_\xi$，$f_\eta$ にもう一度連鎖律を使うと
 \begin{align}
   \pdv[2]{f}{x}
@@ -730,287 +763,71 @@ $f_x = \xi_x f_\xi + \eta_x f_\eta$ をもう一度 $x$ で微分する。
    + \eta_x\qty(\xi_x f_{\eta\xi} + \eta_x f_{\eta\eta}) + \eta_{xx}f_\eta \notag\\
   &= \xi_x^2 f_{\xi\xi} + 2\xi_x\eta_x f_{\xi\eta} + \eta_x^2 f_{\eta\eta} + \xi_{xx}f_\xi + \eta_{xx}f_\eta
 \end{align}
-となる（$\xi_{xx}=\partial\xi_x/\partial x$ など，$f_{\eta\xi}=f_{\xi\eta}$）。
+となります（$\xi_{xx}=\partial\xi_x/\partial x$ など，$f_{\eta\xi}=f_{\xi\eta}$）。
 $y$ でも同じ計算をして（$\xi_x\to\xi_y$，$\eta_x\to\eta_y$）2つを足すと
 \begin{equation}
   \pdv[2]{f}{x}+\pdv[2]{f}{y}
-  = \alpha_1 f_{\xi\xi} + 2\beta_1 f_{\xi\eta} + \alpha_2 f_{\eta\eta} + \gamma_1 f_\xi + \gamma_2 f_\eta
+  = C_1 f_{\xi\xi} + C_2 f_{\xi\eta} + C_3 f_{\eta\eta} + C_4 f_\xi + C_5 f_\eta
   \label{eq:mac-lap-curv}
 \end{equation}
-を得る。係数は，\cref{eq:mac-metric} を使って座標の微分で書くと
+を得ます。係数は
 \begin{equation}
 \begin{aligned}
-  \alpha_1 &= \xi_x^2+\xi_y^2 = \frac{x_\eta^2+y_\eta^2}{J^2}, &
-  \alpha_2 &= \eta_x^2+\eta_y^2 = \frac{x_\xi^2+y_\xi^2}{J^2}, \\
-  \beta_1 &= \xi_x\eta_x+\xi_y\eta_y = -\frac{x_\xi x_\eta+y_\xi y_\eta}{J^2}, &
-  \gamma_1 &= \xi_{xx}+\xi_{yy},\quad \gamma_2 = \eta_{xx}+\eta_{yy}
+  C_1 &= \xi_x^2+\xi_y^2, & C_2 &= 2\qty(\xi_x\eta_x+\xi_y\eta_y), & C_3 &= \eta_x^2+\eta_y^2,\\
+  C_4 &= \xi_{xx}+\xi_{yy}, & C_5 &= \eta_{xx}+\eta_{yy} & &
 \end{aligned}
 \label{eq:mac-abg}
 \end{equation}
-である（\cref{eq:fs-abg} の二次元版）。
-コードの \texttt{alpha}，\texttt{beta}，\texttt{ganma} は分子の $x_\eta^2+y_\eta^2$，$x_\xi x_\eta+y_\xi y_\eta$，$x_\xi^2+y_\xi^2$ で，
-これに $1/J^2$（\texttt{ya**2}）を掛けて使う。
+です（コードの \texttt{C1}～\texttt{C5}）。
+$C_1$，$C_3$ は格子の各方向の細かさを表します。
+$C_2$ は格子線の非直交性を表し，2本の格子線が直交していれば 0 になります。
+$C_4$，$C_5$ は格子幅の変化を表します。
 
-$\alpha$ は格子の各方向の細かさ，$\beta_1$ は格子線の非直交性，$\gamma$ は格子幅の変化を表す。
-$\beta_1$ の分子 $x_\xi x_\eta+y_\xi y_\eta$ は2本の格子線の向きのベクトルの内積なので，格子線が直交していれば $\beta_1=0$ である。
-
-$\gamma_1$，$\gamma_2$ は，計量をもう一度微分しなくても次のように求められる。
-\cref{eq:mac-lap-curv} は任意の $f$ で成り立つので，$f=x$ とおく。
-$x$ の $x$ での2階微分も $y$ での2階微分も 0 なので左辺は 0 であり，
+$C_4$，$C_5$ は，計量をもう一度微分して求めます。
+$\xi_{xx} = \partial\xi_x/\partial x$ に \cref{eq:mac-fx} を使うと $\xi_{xx} = \xi_x(\xi_x)_\xi + \eta_x(\xi_x)_\eta$ なので，
 \begin{equation}
-  0 = \underbrace{\alpha_1 x_{\xi\xi} + 2\beta_1 x_{\xi\eta} + \alpha_2 x_{\eta\eta}}_{P} + \gamma_1 x_\xi + \gamma_2 x_\eta
+  C_4 = \xi_x(\xi_x)_\xi + \eta_x(\xi_x)_\eta + \xi_y(\xi_y)_\xi + \eta_y(\xi_y)_\eta,\qquad
+  C_5 = \xi_x(\eta_x)_\xi + \eta_x(\eta_x)_\eta + \xi_y(\eta_y)_\xi + \eta_y(\eta_y)_\eta
 \end{equation}
-となる。$f=y$ とおけば，同じく $0 = Q + \gamma_1 y_\xi + \gamma_2 y_\eta$（$Q$ は $P$ の $x$ を $y$ に置き換えたもの）である。
-この2式を $\gamma_1$，$\gamma_2$ について解くと（\cref{eq:mac-chain} と同じ手順）
-\begin{equation}
-  \gamma_1 = \frac{Q x_\eta - P y_\eta}{J},\qquad
-  \gamma_2 = \frac{P y_\xi - Q x_\xi}{J}
-  \label{eq:mac-gamma}
-\end{equation}
-となる。$x_{\xi\xi}$ などは座標の2階差分
-\begin{gather}
-  x_{\xi\xi} = x_{i+1,j}-2x_{i,j}+x_{i-1,j}\ (\texttt{xee}),\notag\\
-  x_{\xi\eta} = \frac{x_{i+1,j+1}-x_{i+1,j-1}-x_{i-1,j+1}+x_{i-1,j-1}}{4}\ (\texttt{xen})
-\end{gather}
-などで求める（$x_{\eta\eta}$ は \texttt{xnn}，$y$ も同様）。
-等間隔の格子では座標の2階差分がすべて 0 なので，$\gamma_1=\gamma_2=0$ である。
+です。$(\xi_x)_\xi$ などは，格子点ごとに求めた計量の中心差分で計算します。
+等間隔の格子や，同じ形の平行四辺形を並べた格子では計量が場所によらず一定なので，$C_4=C_5=0$ です。
 
 \subsection{差分式}
-\cref{eq:mac-lap-curv} に計算空間の中心差分（間隔1）を入れる。
+\cref{eq:mac-lap-curv} に計算空間の中心差分（間隔1）
 \begin{equation}
 \begin{gathered}
-  f_{\xi\xi} \approx 2\qty(f_{\xi+} - f_{i,j}),\quad
-  f_{\eta\eta} \approx 2\qty(f_{\eta+} - f_{i,j}),\\
-  f_{\xi+} = \frac{f_{i+1,j}+f_{i-1,j}}{2},\quad
-  f_{\eta+} = \frac{f_{i,j+1}+f_{i,j-1}}{2},\\
+  f_{\xi\xi} \approx f_{i+1,j}-2f_{i,j}+f_{i-1,j},\quad
+  f_{\eta\eta} \approx f_{i,j+1}-2f_{i,j}+f_{i,j-1},\\
   f_{\xi\eta} \approx \frac{f_{i+1,j+1}-f_{i+1,j-1}-f_{i-1,j+1}+f_{i-1,j-1}}{4},\\
   f_{\xi} \approx \frac{f_{i+1,j}-f_{i-1,j}}{2},\quad
   f_{\eta} \approx \frac{f_{i,j+1}-f_{i,j-1}}{2}
 \end{gathered}
 \end{equation}
-とすると，圧力のラプラシアンは
+を入れたものが，運動方程式の粘性項（\texttt{UVS}，\texttt{VVS}）です。
+圧力のポアソン方程式も同じ差分で，$p_{i,j}$ について解くと
 \begin{equation}
-  \laplacian p \approx
-  \underbrace{-2\qty(\alpha_1+\alpha_2)}_{a_P\ (\texttt{c2})}p_{i,j}
-  + \underbrace{2\qty(\alpha_1 p_{\xi+} + \beta_1 p_{\xi\eta} + \alpha_2 p_{\eta+}) + \gamma_1 p_\xi + \gamma_2 p_\eta}_{\Sigma\ (\texttt{s2})}
+  p^{\mathrm{GS}}_{i,j} = \frac{P_A - Q_{i,j}}{2\qty(C_1+C_3)},\qquad
+  P_A = C_1\qty(p_{i+1,j}+p_{i-1,j}) + C_3\qty(p_{i,j+1}+p_{i,j-1}) + C_2 p_{\xi\eta} + C_4 p_\xi + C_5 p_\eta
   \label{eq:mac-lap-discrete}
 \end{equation}
-となる。等間隔直交格子では $\alpha_1=1/\Dx^2$，$\alpha_2=1/\Dy^2$，$\beta_1=\gamma_1=\gamma_2=0$ なので，
-\cref{eq:mac-point} に一致する。
-曲がった格子では，$\Sigma$ に斜めの4点（$i\pm1,j\pm1$）の値と，1階微分の項が加わる。
-緩和付き Gauss--Seidel 法の手順（$p^{\mathrm{GS}}_{i,j}=(r_{i,j}-\Sigma)/a_P$）は変わらない。
-運動方程式の粘性項のラプラシアン（$A_2$，$B_2^u$，$B_2^v$）も同じ形になる。
-
-\subsection{壁での圧力の条件}\label{sec:mac-wallp}
-\cref{sec:mac-bc} では，壁での $\partial p/\partial n = 0$ を「1つ内側の値を写す」（$p_{i,1}=p_{i,2}$）で与えた。
-これは $j$ の格子線に沿った微分 $\partial p/\partial\eta$ を 0 にすることであり，
-格子線が壁に垂直なときにだけ $\partial p/\partial n=0$ と同じになる。
-格子線が壁に対して傾いているときは，壁に垂直な向きの勾配を正しく 0 にする式が必要になる。
-
-壁が $\eta$ 一定の線（$j=1$）であるとする。$\eta$ 一定の線に垂直な向きは $\eta$ の勾配 $(\eta_x,\eta_y)$ の向きなので，
-\begin{equation}
-  \pdv{p}{n} \propto \eta_x p_x + \eta_y p_y
-  = \qty(\xi_x\eta_x+\xi_y\eta_y)p_\xi + \qty(\eta_x^2+\eta_y^2)p_\eta
-  = \beta_1 p_\xi + \alpha_2 p_\eta
-\end{equation}
-である（$p_x=\xi_x p_\xi+\eta_x p_\eta$，$p_y=\xi_y p_\xi+\eta_y p_\eta$ を代入した）。
-これを 0 とおき，\cref{eq:mac-abg} を使うと
-\begin{equation}
-  p_\eta = -\frac{\beta_1}{\alpha_2}p_\xi = s\,p_\xi,\qquad
-  s = \frac{x_\xi x_\eta + y_\xi y_\eta}{x_\xi^2+y_\xi^2}
-  \label{eq:mac-wallp}
-\end{equation}
-となる。$s$ は，壁の点 $(i,1)$ から内側の点 $(i,2)$ へ向かう格子線が，壁に沿って何格子分ずれているかを表す
-（ベクトル $(x_\eta,y_\eta)$ の壁の向き $(x_\xi,y_\xi)$ への射影を，格子1つ分の長さで割ったもの）。
-\cref{fig:mac-wallp} のように，点 $(i,2)$ から壁に下ろした垂線の足 F は，壁の上で $i+s$ の位置にある。
-$\partial p/\partial n=0$ は F の圧力が $p_{i,2}$ に等しいことであり，壁の点 $i$ の圧力は F から壁に沿って $s$ だけ戻った値である。
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{tikzpicture}[>={Stealth},scale=1.1]
-    \fill[pattern=north east lines] (-0.6,-0.3) rectangle (6.2,0);
-    \draw[very thick] (-0.6,0)--(6.2,0);
-    \foreach \i/\l in {1/$i-1$,3/$i$,5/$i+1$}{
-      \fill (\i,0) rectangle ++(0.08,0.08);
-      \node[below,font=\scriptsize] at (\i,-0.3) {\l};
-      \draw[gray] (\i,0)--++(1.2,1.6);
-      \node[circle,draw,fill=white,inner sep=1.6pt] at ({\i+1.2},1.6) {};}
-    \draw[gray] (2.2,1.6)--(6.2,1.6);
-    \node[above,font=\scriptsize] at (4.2,1.75) {$(i,2)$};
-    \draw[dashed,red,thick] (4.2,1.6)--(4.2,0);
-    \fill[red] (4.2,0) circle (1.6pt);
-    \node[below,font=\scriptsize,red] at (4.2,-0.62) {F（$i+s$）};
-    \draw[->,red,thick] (4.6,0.2)--(4.6,1.0) node[right,font=\scriptsize]{$n$};
-    \draw[decorate,decoration={brace,amplitude=4pt},thick] (3,0.12)--(4.2,0.12);
-    \node[font=\scriptsize] at (3.6,0.45) {$s$};
-    \node[font=\scriptsize,gray] at (2.75,0.9) {$\eta$};
-    \node[right,font=\scriptsize,align=left] at (6.3,1.0) {$p_{\mathrm F} = p_{i,2}$（$\partial p/\partial n=0$）\\ $p_{i,1} = p_{\mathrm F} - s\,p_\xi$};
-  \end{tikzpicture}
-  \caption{格子線が壁に垂直でないときの壁での圧力の条件（■：壁の点，○：内側の点）}\label{fig:mac-wallp}
-\end{figure}
-
-差分では，$x_\xi$，$y_\xi$ を壁の上の中心差分，$x_\eta$，$y_\eta$ を壁から内側への片側差分，
-$p_\xi$ を内側の点の中心差分として
-\begin{gather}
-  p_{i,1} = p_{i,2} - s_i\,\frac{p_{i+1,2}-p_{i-1,2}}{2},\label{eq:mac-wallp-fd}\\
-  s_i = \frac{x_\xi\qty(x_{i,2}-x_{i,1}) + y_\xi\qty(y_{i,2}-y_{i,1})}{x_\xi^2+y_\xi^2},\qquad
-  x_\xi = \frac{x_{i+1,1}-x_{i-1,1}}{2}\notag
-\end{gather}
-と与える（$y_\xi$ も同様）。格子線が壁に垂直なら $s_i=0$ で，$p_{i,1}=p_{i,2}$ に戻る。
-上の壁 $j=j_{\max}$ でも，$\xi$ 一定の境界（$i=1$ など）でも，$\xi$ と $\eta$ の役割を入れ替えて同じ形で与える。
-角の点は両隣の境界の点の平均とする。
-次節では，この条件と「1つ内側の値を写す」条件を，曲がった格子の上で比べる。
+となります（$p_{\xi\eta}$，$p_\xi$，$p_\eta$ は上の差分）。
+等間隔直交格子では $C_1=1/\Dx^2$，$C_3=1/\Dy^2$，$C_2=C_4=C_5=0$ なので，\cref{sec:poisson}の式に一致します。
+曲がった格子では，$P_A$ に斜めの4点（$i\pm1,j\pm1$）の値と1階微分の項が加わりますが，SOR 法の手順は変わりません。
 
 % ---------------------------------------------------------------------
-\section{曲がった格子での精度の確認}\label{sec:mac-skew}
-曲がった格子の上での計算の精度を，次の2つの流れで確かめる。いずれも $\Rey=100$ である。
-\begin{description}
-  \item[曲げた格子のポアズイユ流れ] 流れは\cref{sec:mac-result}と同じで，格子だけを正弦波で曲げる。
-    解析解との差の変化は，すべて格子を曲げたことによる誤差である。
-  \item[傾いたキャビティ流れ] 平行四辺形の容器の中の流れで，格子線が壁に対して斜めに交わる。
-    Demirdžić ら\cite{demirdzic1992}が直交しない格子のための基準問題として提案し，
-    Erturk と Dursun\cite{erturk2007}が $513\times513$ の細かい格子で解いて表にしている。
-\end{description}
+\section{傾いたキャビティ流れによる確認}\label{sec:mac-skew}
+座標変換が正しく働くことを，傾いたキャビティ流れで確かめます。
+この流れでは，格子線が壁に対して斜めに交わります。
+Demirdžić ら\cite{demirdzic1992}が直交しない格子のための基準問題として提案し，
+Erturk と Dursun\cite{erturk2007}が $513\times513$ の細かい格子で解いて表にしています。
 
-\subsection{曲げた格子のポアズイユ流れ}
-\paragraph{格子}
-\cref{sec:mac-condition}の等間隔の格子（$101\times21$，$\Dx=0.2$，$\Dy=0.05$）の座標を $\xi,\eta$ とし，内部の点を次の2通りにずらす。
-$k=2\pi/(8\Dx)$，$m=2\pi/(8\Dy)$（1波長が8格子），$A_x=a\Dx$，$A_y=a\Dy$ で，$a$ は格子1つに対するずらしの大きさである。
-壁・流入・流出では $\sin$ が 0 になるので，境界の点は動かない。
-\begin{description}
-  \item[直交・不等間隔] $x=\xi+A_x\sin k\xi$，$y=\eta+A_y\sin m\eta$。
-    格子線は直交したまま，間隔だけが変わる（隣との間隔の比は $a=0.4$ で最大 1.26）。
-  \item[斜交] $x=\xi+A_x\sin k\xi\,\sin m\eta$，$y=\eta+A_y\sin k\xi\,\sin m\eta$。
-    格子線の交わる角が 90° から最大 17°（$a=0.1$）～58°（$a=0.4$）ずれる。
-    ずれが最大になるのは壁の上である。格子の縦横比が4なので，$x$ 方向のずらしによって壁の近くの格子線が大きく傾く。
-\end{description}
-$a=0.3$ の格子の一部を\cref{fig:mac-skew-grid}に示す。
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{tikzpicture}[x=1.85cm,y=1.85cm]
-    \begin{scope}
-      \foreach \j in {0,...,20}{
-        \pgfmathsetmacro{\yy}{0.05*\j+0.015*sin(45*\j)}
-        \draw[gray!80,very thin] (0,\yy)--(6,\yy);}
-      \foreach \i in {35,...,65}{
-        \pgfmathsetmacro{\xx}{0.2*\i+0.06*sin(45*\i)-7}
-        \draw[gray!80,very thin] (\xx,0)--(\xx,1);}
-      \draw[thick] (0,0)--(6,0) (0,1)--(6,1);
-      \node[above,font=\small] at (3,1.02) {(a) 直交・不等間隔（$a=0.3$）};
-    \end{scope}
-    \begin{scope}[shift={(0,-1.55)}]
-      \foreach \j in {0,...,20}{
-        \pgfmathsetmacro{\ee}{0.05*\j}
-        \draw[gray!80,very thin] plot[domain=7:13,samples=161,variable=\t]
-          ({\t+0.06*sin(225*\t)*sin(900*\ee)-7},{\ee+0.015*sin(225*\t)*sin(900*\ee)});}
-      \foreach \i in {35,...,65}{
-        \pgfmathsetmacro{\xx}{0.2*\i}
-        \draw[gray!80,very thin] plot[domain=0:1,samples=81,variable=\t]
-          ({\xx+0.06*sin(225*\xx)*sin(900*\t)-7},{\t+0.015*sin(225*\xx)*sin(900*\t)});}
-      \draw[thick] (0,0)--(6,0) (0,1)--(6,1);
-      \node[above,font=\small] at (3,1.02) {(b) 斜交（$a=0.3$）};
-      \foreach \x in {7,9,11,13} \node[below,font=\scriptsize] at (\x-7,0) {$x=\x$};
-    \end{scope}
-  \end{tikzpicture}
-  \caption{曲げた格子（$101\times21$ の $x=7$～13 の部分，縦横の縮尺は同じ）。上下の線は壁}\label{fig:mac-skew-grid}
-\end{figure}
-
-\paragraph{結果}
-発達した区間 $x=10$～18 の内部の全部の点で，流量 $q$ でそろえた解析解（\cref{eq:poiseuille}）と比べた。
-圧力は $p=c_0+c_1x+c_2y$ を最小二乗で当てはめて $c_1$ を $dp/dx$ とし，
-当てはめからのずれの rms を「平面からのずれ」とした（幅1の圧力降下 $12q/\Rey$ に対する比）。
-壁の摩擦は，下の壁の上の2点の実際の $y$ を使った2次式の勾配から求めた。
-壁での圧力の条件は，直交・不等間隔の格子では2つの条件が一致する。
-斜交の格子では，$\partial p/\partial\eta=0$（1つ内側の値を写す）と $\partial p/\partial n=0$（\cref{eq:mac-wallp-fd}）の両方で計算した。
-結果を\cref{tab:mac-skew-pois}，\cref{fig:mac-skew-pois}に示す。
-
-\begin{figure}[!htbp]
-  \centering
-  
-  \captionof{table}{曲げた格子のポアズイユ流れ（$\Rey=100$，$x=10$～18）。速度の誤差は中心の速度 $1.5q$ に対する比}\label{tab:mac-skew-pois}
-  \footnotesize\setlength{\tabcolsep}{3pt}
-  \begin{tabular}{lcccccccc}\toprule
-    格子 & 最大の & 隣の間隔 & $u$ の誤差 & $u$ の誤差 & $v$ & $dp/dx$ & 圧力の平面 & 壁の摩擦 \\
-         & 斜交 & の比 & rms & 最大 & rms & の誤差 & からのずれ & の誤差 \\\midrule
-    \multicolumn{9}{l}{$101\times21$} \\
-    等間隔 & 0° & 1.00 & 0.19\% & 0.25\% & 0.000\% & $+0.12\%$ & 0.0004 & $+0.24\%$ \\
-    \multicolumn{9}{l}{\quad 直交・不等間隔} \\
-    \quad$a=0.1$ & 0° & 1.06 & 0.19\% & 0.25\% & 0.000\% & $+0.07\%$ & 0.0004 & $+0.25\%$ \\
-    \quad$a=0.2$ & 0° & 1.12 & 0.19\% & 0.26\% & 0.000\% & $-0.06\%$ & 0.0004 & $+0.26\%$ \\
-    \quad$a=0.3$ & 0° & 1.19 & 0.20\% & 0.27\% & 0.000\% & $-0.24\%$ & 0.0004 & $+0.28\%$ \\
-    \quad$a=0.4$ & 0° & 1.26 & 0.21\% & 0.29\% & 0.001\% & $-0.43\%$ & 0.0003 & $+0.32\%$ \\\addlinespace
-    \multicolumn{9}{l}{\quad 斜交，壁で $\partial p/\partial\eta=0$（1つ内側の値を写す）} \\
-    \quad$a=0.1$ & 17° & 1.07 & 0.23\% & 0.46\% & 0.073\% & $+0.48\%$ & 0.0108 & $+0.27\%$ \\
-    \quad$a=0.2$ & 33° & 1.18 & 0.33\% & 0.79\% & 0.148\% & $+1.19\%$ & 0.0220 & $+0.34\%$ \\
-    \quad$a=0.3$ & 47° & 1.29 & 0.46\% & 1.22\% & 0.227\% & $+3.57\%$ & 0.0344 & $+0.60\%$ \\
-    \quad$a=0.4$ & 58° & 1.41 & 0.63\% & 1.55\% & 0.309\% & $+5.99\%$ & 0.0480 & $+0.50\%$ \\\addlinespace
-    \multicolumn{9}{l}{\quad 斜交，壁で $\partial p/\partial n=0$（\cref{eq:mac-wallp-fd}）} \\
-    \quad$a=0.1$ & 17° & 1.07 & 0.23\% & 0.43\% & 0.065\% & $+0.38\%$ & 0.0080 & $+0.24\%$ \\
-    \quad$a=0.2$ & 33° & 1.18 & 0.31\% & 0.66\% & 0.129\% & $+0.83\%$ & 0.0162 & $+0.21\%$ \\
-    \quad$a=0.3$ & 47° & 1.29 & 0.41\% & 0.93\% & 0.195\% & $+1.50\%$ & 0.0249 & $+0.17\%$ \\
-    \quad$a=0.4$ & 58° & 1.41 & 0.52\% & 1.23\% & 0.261\% & $+2.40\%$ & 0.0343 & $+0.13\%$ \\\midrule
-    \multicolumn{9}{l}{$161\times41$（$a=0.3$，ずらしの大きさは格子1つに対して同じ）} \\
-    等間隔 & 0° & 1.00 & 0.05\% & 0.06\% & 0.000\% & $+0.35\%$ & 0.0001 & $+0.09\%$ \\
-    直交・不等間隔 & 0° & 1.19 & 0.05\% & 0.07\% & 0.000\% & $-0.18\%$ & 0.0001 & $+0.07\%$ \\
-    斜交，$\partial p/\partial\eta=0$ & 53° & 1.37 & 0.13\% & 0.41\% & 0.057\% & $+0.37\%$ & 0.0090 & $-0.17\%$ \\
-    斜交，$\partial p/\partial n=0$ & 53° & 1.37 & 0.12\% & 0.33\% & 0.030\% & $+0.29\%$ & 0.0051 & $+0.02\%$ \\\bottomrule
-  \end{tabular}
-  \par\bigskip
-  \centering
-  
-  \begin{tikzpicture}
-    \begin{groupplot}[group style={group size=2 by 1,horizontal sep=16mm},
-        width=0.47\linewidth,height=4.2cm,xmin=0,xmax=0.4,xlabel={ずらし $a$},
-        xtick={0,0.1,0.2,0.3,0.4},
-        legend style={font=\scriptsize},ticklabel style={font=\scriptsize},
-        xticklabel style={/pgf/number format/fixed}]
-      \nextgroupplot[ylabel={$dp/dx$ の誤差 [\%]},ymin=-1,ymax=7,
-          legend to name=skewleg,legend columns=3]
-        \plotdata[thick,mark=*,mark size=1.3pt,blue]{ch2/curv_poiseuille.csv}{a}{dpdx_skew_eta}{斜交，$\partial p/\partial\eta=0$}
-        \plotdata[thick,mark=square*,mark size=1.3pt,orange!90!black]{ch2/curv_poiseuille.csv}{a}{dpdx_skew_n}{斜交，$\partial p/\partial n=0$}
-        \plotdata[thick,dashed,mark=o,mark size=1.3pt,violet]{ch2/curv_poiseuille.csv}{a}{dpdx_orth}{直交・不等間隔}
-      \nextgroupplot[ylabel={圧力の平面からのずれ},ymin=0,ymax=0.05,
-          yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2}]
-        \addplot[thick,mark=*,mark size=1.3pt,blue] table[col sep=comma,comment chars={\#},x=a,y=pdev_skew_eta]{data/ch2/curv_poiseuille.csv};
-        \addplot[thick,mark=square*,mark size=1.3pt,orange!90!black] table[col sep=comma,comment chars={\#},x=a,y=pdev_skew_n]{data/ch2/curv_poiseuille.csv};
-        \addplot[thick,dashed,mark=o,mark size=1.3pt,violet] table[col sep=comma,comment chars={\#},x=a,y=pdev_orth]{data/ch2/curv_poiseuille.csv};
-    \end{groupplot}
-  \end{tikzpicture}\\[1ex]
-  \pgfplotslegendfromname{skewleg}
-  \caption{格子のずらしの大きさと誤差（$101\times21$，$\Rey=100$，$x=10$～18）}\label{fig:mac-skew-pois}
-\end{figure}
-
-\begin{itemize}
-  \item 直交・不等間隔の格子では，$u$，$dp/dx$，壁の摩擦の誤差，圧力の平面からのずれは，等間隔の格子とほとんど変わらない
-    （$a=0.4$ で $dp/dx$ の誤差 $-0.43\%$，圧力の平面からのずれ 0.0003）。
-  \item 斜交の格子では，誤差がずらしの大きさにほぼ比例して増える。
-    本来 0 の $v$ が $a=0.4$ で流速の 0.31\%（rms）現れ，$dp/dx$ の誤差は $+5.99\%$ になる。
-  \item 壁で $\partial p/\partial n=0$ を与えると，斜交の格子の誤差は減る（$a=0.3$ で $dp/dx$ の誤差 $+3.57\%\to+1.50\%$，$u$ の最大の誤差 $1.22\%\to0.93\%$，$a=0.4$ で $dp/dx$ の誤差 $+5.99\%\to+2.40\%$）。
-    $\partial p/\partial\eta=0$ では，圧力の誤差が壁の近くで中央の約3倍あった。
-    格子線に沿って値を写すことで，壁の圧力が格子線の傾きの分だけずれるためである。
-  \item $\partial p/\partial n=0$ としても，斜交に比例する誤差は残る（$a=0.4$ で $v$ の rms 0.26\%）。
-    壁の条件の法線方向の片側差分が1次精度であることや，内部の交差微分 $f_{\xi\eta}$ の離散化が原因として考えられる。
-  \item 格子を細かくすると（$161\times41$，同じ $a$），斜交の格子の $u$ の誤差は約 $1/3.5$ になる。
-    等間隔の格子の減り方（約 $1/4.1$）と同じ程度であり，斜交の格子でも解は格子とともに収束する。
-\end{itemize}
-
-\subsection{傾いたキャビティ流れ}
-\paragraph{問題}
-辺の長さ1の平行四辺形の容器を考える（\cref{fig:mac-cavity-grid}）。
-下の壁は $y=0$，$0\le x\le1$ で，側壁は $x$ 軸から角 $\alpha$ だけ傾いている。
-上の壁（ふた）が $x$ の正の向きに速さ1で動き，ほかの3辺は止まった壁である。
-$\Rey = UL/\nu = 100$（$U$ はふたの速さ，$L$ は辺の長さ）とし，$\alpha=90^\circ$（正方形），45°，30° を計算した。
-格子は $x=\xi+\eta\cos\alpha$，$y=\eta\sin\alpha$（$\xi,\eta$ は $0$～$1$ を等分）で，$65\times65$ と $129\times129$ である。
-すべての格子が同じ形の平行四辺形なので，座標の2階差分は 0（$\gamma_1=\gamma_2=0$）であり，斜交の項（$\beta_1$）と壁の条件だけが効く。
-格子のペクレ数は2未満なので，対流項は中心差分のままである。
-
-ふたは境界の値 $u=1$，$v=0$ として与え，ふたの両端の角の点は止まった壁とした。
-圧力は4辺とも壁に垂直な向きの勾配を 0 とし，基準として1点の値を固定した。
-
-比べる量は，ふたと下の壁の中点を結ぶ線 A--B（側壁に平行，$\xi=0.5$）上の $u$，
-左右の側壁の中点を結ぶ線 C--D（水平，$\eta=0.5$）上の $v$，流れ関数の最小値（主渦の強さ）とその位置である。
-参照解は Erturk と Dursun\cite{erturk2007}の表（$513\times513$ の格子の32点おき）である。
+\subsection{問題と条件}
+辺の長さ1の平行四辺形の容器を考えます（\cref{fig:mac-cavity-grid}）。
+下の壁は $y=0$，$0\le x\le1$ で，側壁は $x$ 軸から角 $\alpha$ だけ傾いています。
+上の壁（ふた）が $x$ の正の向きに速さ1で動き，ほかの3辺は止まった壁です。
+$\Rey = UL/\nu = 100$（$U$ はふたの速さ，$L$ は辺の長さ）とし，$\alpha=90^\circ$（正方形），45°，30° を計算しました。
+格子は $x=\xi+\eta\cos\alpha$，$y=\eta\sin\alpha$（$\xi,\eta$ は $0$～$1$ を等分）で，$65\times65$ と $129\times129$ です。
+すべての格子が同じ形の平行四辺形なので $C_4=C_5=0$ であり，斜交の項（$C_2$）が効きます。
 
 \begin{figure}[!htbp]
   \centering
@@ -1030,28 +847,36 @@ $\Rey = UL/\nu = 100$（$U$ はふたの速さ，$L$ は辺の長さ）とし，
   \caption{傾いたキャビティ流れの格子（$65\times65$ を4本おきに表示）。赤の辺（ふた）が右へ速さ1で動く}\label{fig:mac-cavity-grid}
 \end{figure}
 
-\paragraph{結果}
-結果を\cref{tab:mac-cavity}に，$129\times129$ の中心線の速度を\cref{fig:mac-cavity-prof}に，流れ関数の等値線を\cref{fig:mac-cavity-psi}に示す。
-流れ関数は，下の壁を 0 として格子線に沿って $u\,dy-v\,dx$ を積み上げて求めた。
-表の「ふたの上の $|\psi|$」は，この積み上げた値がふたの上で 0 に戻らない量であり，格子線ごとの流量の収支の誤差を表す。
+速度は，下・左・右の壁で $u=v=0$，ふたで $u=1$，$v=0$ とし，ふたの両端の角の点は止まった壁としました。
+圧力は，4辺とも壁に垂直な向きの勾配を 0 とし，基準として1点の値を 0 に固定しました。
+初期条件は静止で，最初のステップからふたが速さ1で動きます。
+$\Dt$ は\cref{sec:mac-dt}の粘性項の制限から決め（\cref{tab:mac-cavity}），$t=30$ まで計算しました。
+圧力の反復は各ステップ 30 回，SOR の加速係数は 1.5 です。
+
+比べる量は，ふたと下の壁の中点を結ぶ線 A--B（側壁に平行）上の $u$，
+左右の側壁の中点を結ぶ線 C--D（水平）上の $v$，流れ関数の最小値（主渦の強さ）とその位置です。
+参照解は Erturk と Dursun\cite{erturk2007}の表（$513\times513$ の格子の32点おき）です。
+
+\subsection{結果}
+結果を\cref{tab:mac-cavity}に，$129\times129$ の中心線の速度を\cref{fig:mac-cavity-prof}に，流れ関数の等値線を\cref{fig:mac-cavity-psi}に示します。
 
 \begin{table}[!htbp]
   \centering
   \caption{傾いたキャビティ流れ（$\Rey=100$）と参照解\cite{erturk2007}との比較。位置 $(x,y)$ は格子点の値，速度の誤差はふたの速さ1に対する値}\label{tab:mac-cavity}
   \footnotesize\setlength{\tabcolsep}{3pt}
   \begin{tabular}{lcccccc}\toprule
-    格子 & \multicolumn{2}{c}{流れ関数の最小値（主渦）} & 主渦の中心 & $u$ の誤差 & $v$ の誤差 & ふたの上 \\
+    格子 & \multicolumn{2}{c}{流れ関数の最小値（主渦）} & 主渦の中心 & $u$ の誤差 & $v$ の誤差 & $\Dt$ \\
     \cmidrule(lr){2-3}
-         & 計算 & 参照解との差 & $(x,y)$ & rms（A--B） & rms（C--D） & の $|\psi|$ \\\midrule
+         & 計算 & 参照解との差 & $(x,y)$ & rms（A--B） & rms（C--D） & \\\midrule
     \multicolumn{7}{l}{$\alpha=90^\circ$（正方形）：参照解 $\psi_{\min}=-0.1035$，中心 $(0.615,0.736)$} \\
-    $65\times65$   & $-0.0922$ & $-10.9\%$ & $(0.625,0.750)$ & 0.0176 & 0.0166 & 0.0151 \\
-    $129\times129$ & $-0.0982$ & $-5.2\%$  & $(0.617,0.742)$ & 0.0081 & 0.0078 & 0.0079 \\
+    $65\times65$   & $-0.0975$ & $-5.8\%$ & $(0.625,0.734)$ & 0.0084 & 0.0108 & 0.004 \\
+    $129\times129$ & $-0.1011$ & $-2.3\%$ & $(0.617,0.734)$ & 0.0032 & 0.0040 & 0.001 \\
     \multicolumn{7}{l}{$\alpha=45^\circ$：参照解 $\psi_{\min}=-0.0702$，中心 $(1.112,0.545)$} \\
-    $65\times65$   & $-0.0622$ & $-11.5\%$ & $(1.120,0.541)$ & 0.0142 & 0.0079 & 0.0145 \\
-    $129\times129$ & $-0.0660$ & $-6.0\%$  & $(1.109,0.547)$ & 0.0072 & 0.0039 & 0.0079 \\
+    $65\times65$   & $-0.0667$ & $-5.0\%$ & $(1.104,0.541)$ & 0.0060 & 0.0047 & 0.0016 \\
+    $129\times129$ & $-0.0687$ & $-2.2\%$ & $(1.109,0.547)$ & 0.0027 & 0.0020 & 0.0004 \\
     \multicolumn{7}{l}{$\alpha=30^\circ$：参照解 $\psi_{\min}=-0.0531$，中心 $(1.168,0.379)$} \\
-    $65\times65$   & $-0.0456$ & $-14.3\%$ & $(1.165,0.375)$ & 0.0221 & 0.0083 & 0.0163 \\
-    $129\times129$ & $-0.0498$ & $-6.3\%$  & $(1.164,0.379)$ & 0.0098 & 0.0038 & 0.0073 \\\bottomrule
+    $65\times65$   & $-0.0506$ & $-4.8\%$ & $(1.165,0.375)$ & 0.0081 & 0.0040 & 0.0008 \\
+    $129\times129$ & $-0.0520$ & $-2.2\%$ & $(1.172,0.379)$ & 0.0037 & 0.0018 & 0.0002 \\\bottomrule
   \end{tabular}
 \end{table}
 
@@ -1109,19 +934,8 @@ $\Rey = UL/\nu = 100$（$U$ はふたの速さ，$L$ は辺の長さ）とし，
   \caption{傾いたキャビティ流れの流れ関数の等値線（$\Rey=100$，$129\times129$）。青：主渦（最小値の $1/28$～$27/28$ を14本），橙：$\psi=0.001\psi_{\min}$}\label{fig:mac-cavity-psi}
 \end{figure}
 
-\begin{itemize}
-  \item 壁で $\partial p/\partial n=0$ を与えると，45°，30° でも安定に解けて，精度は正方形（90°）と同じ程度である。
-    $129\times129$ では主渦の強さの差が $-5.2\%$（90°），$-6.0\%$（45°），$-6.3\%$（30°），
-    主渦の中心の位置は参照解と 0.005 以内で合い，中心線の速度の差は rms で 0.004～0.010（ふたの速さ1に対して）である。
-  \item 格子を $65\times65$ から $129\times129$ にすると，差はほぼ半分になる（1次に近い収束）。
-  \item 壁で $\partial p/\partial\eta=0$（1つ内側の値を写す）とすると，正方形では同じ結果になるが，
-    45° では両方の格子で，30° では $65\times65$ で，数百ステップで流速が大きくなって発散した。
-    30° の $129\times129$ は最後まで計算できたが，主渦の強さが参照解より 41\% 強く，中心の位置も $(0.877,0.488)$ と違う，誤った解であった。
-    傾いた格子では，格子線に沿って値を写すと壁に垂直な向きの勾配が 0 にならず，壁の近くに誤った圧力勾配が生じるためである。
-  \item どの場合も，ふたの上の流れ関数が 0.007～0.016 残る。正方形でも同じ大きさなので，斜交によるものではない。
-    ポアズイユ流れの流量の不足（\cref{sec:mac-flowrate}）と同じく，コロケート格子の中心差分で質量が厳密には保存されないことによる誤差である。
-  \item 隅の小さな逆回りの渦（参照解では流れ関数の最大値が $10^{-5}$ の大きさ）は，この格子と精度では捉えられない。
-\end{itemize}
-
-以上から，曲がった格子では，内部の差分を計量で書き換えるだけでなく，境界条件も一般曲線座標で正しく書く必要がある。
-特に壁での圧力の条件は，格子線が壁に垂直でないとき，\cref{eq:mac-wallp-fd} のように壁に垂直な向きの勾配を 0 とする形で与えなければならない。
+3つの角度とも安定に解けました。$129\times129$ では，主渦の強さの参照解との差は $-2.3\%$（90°），$-2.2\%$（45°），$-2.2\%$（30°）で，
+斜交した格子でも精度は正方形と同じ程度です。
+主渦の中心の位置は参照解と 0.01 以内で合い，中心線の速度の差は rms で 0.0018～0.0040 です。
+$65\times65$ から $129\times129$ にすると差は小さくなります（このとき $\Dt$ も小さくしています）。
+格子線が斜めに交わる格子でも，計量を使って書き換えた差分式で，正方形の格子と同じように流れが計算できることがわかります。
