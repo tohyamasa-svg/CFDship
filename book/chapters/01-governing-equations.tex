@@ -3,22 +3,22 @@
 % =====================================================================
 \chapter{基礎方程式}\label{ch:governing}
 
-本章では，本書で船のまわりの流れを解くのに用いる基礎方程式を説明する。
-まず\cref{sec:equations}で，この後用いる三つの数式――連続の式，ナビエ・ストークス方程式，自由表面の条件――を紹介する。
-続く節で，それぞれの式を導出し，各項の意味を説明する。
+本章では，本書で船のまわりの流れを解くのに用いる基礎方程式を説明します。
+まず\cref{sec:equations}で，この後用いる三つの数式――連続の式，ナビエ・ストークス方程式，自由表面の条件――を紹介します。
+続く節で，それぞれの式を導出し，各項の意味を説明します。
 
 % ---------------------------------------------------------------------
 \section{本書で用いる基礎方程式}\label{sec:equations}
-船のまわりの水の流れは，次の三つの数式で記述される。
-水の速度を $\uvec = (u,v,w)$，圧力を $p$，密度を $\rho$（一定），動粘性係数を $\nu$，重力などの体積力を $\bm{f}=(f_x,f_y,f_z)$ とする。
-座標は $x,y,z$，時刻は $t$ である。
+船のまわりの水の流れは，次の三つの数式で記述されます。
+水の速度を $\uvec = (u,v,w)$，圧力を $p$，密度を $\rho$（一定），動粘性係数を $\nu$，重力などの体積力を $\bm{f}=(f_x,f_y,f_z)$ とします。
+座標は $x,y,z$，時刻は $t$ です。
 
 \paragraph{(1) 連続の式（質量の保存）}
 \begin{equation*}
   \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0
 \end{equation*}
-水が湧き出したり消えたりしないこと（質量の保存）を表す。
-小さな箱に入る水と出る水の量が等しい，という条件である（\cref{sec:continuity}）。
+水が湧き出したり消えたりしないこと（質量の保存）を表します。
+小さな箱に入る水と出る水の量が等しい，という条件です（\cref{sec:continuity}）。
 
 \paragraph{(2) ナビエ・ストークス方程式（運動量の保存）}
 \begin{align*}
@@ -29,10 +29,10 @@
   \pdv{w}{t} + u\pdv{w}{x} + v\pdv{w}{y} + w\pdv{w}{z}
   &= -\frac1\rho\pdv{p}{z} + \nu\qty(\pdv[2]{w}{x}+\pdv[2]{w}{y}+\pdv[2]{w}{z}) + f_z
 \end{align*}
-水の小さな粒に，ニュートンの運動方程式「質量 $\times$ 加速度 $=$ 力」を当てはめた式である。
-左辺は粒の加速度（時間変化と移流），右辺は粒に働く力（圧力の差，粘性による摩擦，重力）を表す。
-導出と各項の意味は\cref{sec:ns}で説明する。
-乱流を扱うときは，この式を時間平均したレイノルズ平均ナビエ・ストークス（RANS）方程式を用いる（\cref{sec:rans}）。
+水の小さな粒に，ニュートンの運動方程式「質量 $\times$ 加速度 $=$ 力」を当てはめた式です。
+左辺は粒の加速度（時間変化と移流），右辺は粒に働く力（圧力の差，粘性による摩擦，重力）を表します。
+導出と各項の意味は\cref{sec:ns}で説明します。
+乱流を扱うときは，この式を時間平均したレイノルズ平均ナビエ・ストークス（RANS）方程式を用います（\cref{sec:rans}）。
 
 \paragraph{(3) 自由表面の条件}
 水面の高さを $z = h(x,y,t)$ とすると，水面の上で
@@ -40,16 +40,16 @@
   \pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = w\quad(\text{運動学的条件}),\qquad
   p = p_a\quad(\text{力学的条件})
 \end{equation*}
-が成り立つ。運動学的条件は「水面の粒は水面から離れない」こと，
-力学的条件は「水面の圧力は大気圧 $p_a$ に等しい」ことを表す。
-船が立てる波は，この条件を通じて計算に現れる（\cref{sec:fs-bc}）。
+が成り立ちます。運動学的条件は「水面の粒は水面から離れない」こと，
+力学的条件は「水面の圧力は大気圧 $p_a$ に等しい」ことを表します。
+船が立てる波は，この条件を通じて計算に現れます（\cref{sec:fs-bc}）。
 
 \medskip
-未知数は $u,v,w,p$ の4つ（自由表面があれば $h$ も）で，式も連続の式とナビエ・ストークス方程式の3成分の4つ（と自由表面の条件）であり，数がそろっている。
-これらを船の形に合わせた境界条件（船体の表面で速度 0 など）のもとで解けば，流れが決まる。
+未知数は $u,v,w,p$ の4つ（自由表面があれば $h$ も）で，式も連続の式とナビエ・ストークス方程式の3成分の4つ（と自由表面の条件）で，数がそろっています。
+これらを船の形に合わせた境界条件（船体の表面で速度 0 など）のもとで解けば，流れが決まります。
 以下，\cref{sec:continuity}で連続の式，\cref{sec:ns}でナビエ・ストークス方程式を導き，
 \cref{sec:rans}で乱流の扱い，
-\cref{sec:nondim}で無次元化，\cref{sec:fs-bc}で自由表面の条件を説明する。
+\cref{sec:nondim}で無次元化，\cref{sec:fs-bc}で自由表面の条件を説明します。
 
 % ---------------------------------------------------------------------
 \section{連続の式}\label{sec:continuity}
@@ -88,40 +88,40 @@
   \caption{微小な直方体の箱と，$x$ 方向の2つの面を出入りする質量（1秒あたり）。$q=\rho u$}\label{fig:element}
 \end{figure}
 
-水の質量は，湧き出したり消えたりしない。
-これを，空間に固定した小さな箱に出入りする水の量で表す。
+水の質量は，湧き出したり消えたりしません。
+これを，空間に固定した小さな箱に出入りする水の量で表します。
 
 \paragraph{考える箱}
-点 $(x,y,z)$ を一隅とし，辺の長さが $\delta x,\delta y,\delta z$ の小さな直方体を考える（\cref{fig:element}）。
-箱は空間に固定されていて，水は箱の面を通って出入りする。
-まず，面を1秒間に通る水の質量を考える。
-密度（1\,m$^3$ あたりの質量）$\rho$ の水が，速さ $u$ で面積 $A$ の面に垂直に流れているとする。
-水は1秒間に $u$ だけ進むので，1秒間に面を通る水は，底面積 $A$，長さ $u$ の柱の形をしている。
-その体積は $u\times A$，質量は $\rho\times u\times A$ である。
+点 $(x,y,z)$ を一隅とし，辺の長さが $\delta x,\delta y,\delta z$ の小さな直方体を考えます（\cref{fig:element}）。
+箱は空間に固定されていて，水は箱の面を通って出入りします。
+まず，面を1秒間に通る水の質量を考えます。
+密度（1\,m$^3$ あたりの質量）$\rho$ の水が，速さ $u$ で面積 $A$ の面に垂直に流れているとします。
+水は1秒間に $u$ だけ進むので，1秒間に面を通る水は，底面積 $A$，長さ $u$ の柱の形をしています。
+その体積は $u\times A$，質量は $\rho\times u\times A$ です。
 
 ここで，密度と速さの積を
 \begin{equation*}
   q = \rho u
 \end{equation*}
-と書く。$q$ は面積 1\,m$^2$ あたり，1秒あたりに通る水の質量である。
-$\rho$ も $u$ も場所によって違うので，$q$ も場所によって違う。$x$ 方向の位置だけに注目して，
-位置 $x$ での値を $q(x)$，位置 $x+\delta x$ での値を $q(x+\delta x)$ と書く（関数の値の書き方と同じである）。
+と書きます。$q$ は面積 1\,m$^2$ あたり，1秒あたりに通る水の質量です。
+$\rho$ も $u$ も場所によって違うので，$q$ も場所によって違います。$x$ 方向の位置だけに注目して，
+位置 $x$ での値を $q(x)$，位置 $x+\delta x$ での値を $q(x+\delta x)$ と書きます（関数の値の書き方と同じである）。
 
-箱の左の面は位置 $x$ にあり，面積は $\delta y\times\delta z$ である。したがって，左の面から1秒間に入る質量は
+箱の左の面は位置 $x$ にあり，面積は $\delta y\times\delta z$ です。したがって，左の面から1秒間に入る質量は
 \begin{equation}
   \text{（左の面から入る質量）} = q(x)\times\delta y\,\delta z
 \end{equation}
-である。同じように，右の面（位置 $x+\delta x$）から1秒間に出る質量は $q(x+\delta x)\times\delta y\,\delta z$ である。
-（面の上でも $q$ は場所によって少し違うが，$\delta y,\delta z$ が小さければその違いは最後に消えるので，ここでは考えない。）
+です。同じように，右の面（位置 $x+\delta x$）から1秒間に出る質量は $q(x+\delta x)\times\delta y\,\delta z$ です。
+（面の上でも $q$ は場所によって少し違うが，$\delta y,\delta z$ が小さければその違いは最後に消えるので，ここでは考えません。）
 
 \paragraph{テイラー展開}
-右の面の値 $q(x+\delta x)$ を，左の面の値 $q(x)$ で表したい。そのためにテイラー展開を使う。
+右の面の値 $q(x+\delta x)$ を，左の面の値 $q(x)$ で表すことを考えます。そのためにテイラー展開を使います。
 1変数の関数 $f(x)$ の，$x$ から少し離れた点 $x+\delta x$ での値を，$\delta x$ のべき級数
 \begin{equation}
   f(x+\delta x) = a_0 + a_1\,\delta x + a_2\,\delta x^2 + a_3\,\delta x^3 + \cdots
   \label{eq:taylor-series}
 \end{equation}
-で表すとする。係数 $a_0,a_1,\dots$ は次のように決まる。
+で表すとします。係数 $a_0,a_1,\dots$ は次のように決まります。
 \begin{itemize}
   \item \cref{eq:taylor-series} に $\delta x=0$ を代入すると，$f(x) = a_0$。
   \item 両辺を $\delta x$ で1回微分すると $f'(x+\delta x) = a_1 + 2a_2\,\delta x + 3a_3\,\delta x^2 + \cdots$。
@@ -134,25 +134,25 @@ $\rho$ も $u$ も場所によって違うので，$q$ も場所によって違�
   f(x+\delta x) = f(x) + f'(x)\,\delta x + \frac{1}{2!}f''(x)\,\delta x^2 + \frac{1}{3!}f'''(x)\,\delta x^3 + \cdots
   \label{eq:taylor}
 \end{equation}
-である。これがテイラー展開である。$\delta x$ が小さいとき，$\delta x^2,\delta x^3,\dots$ の項は $\delta x$ の項よりずっと小さい。
-$q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では $y,z,t$ は同じで $x$ だけが違う。
-そこで $y,z,t$ を止めて $x$ だけの関数とみなし，\cref{eq:taylor} の $f$ を $q$ に置き換える。
-ほかの変数を止めて $x$ だけで微分することを偏微分といい，$\partial q/\partial x$ と書く（記号 $\partial$ は「ラウンド」と読む）。
+です。これがテイラー展開です。$\delta x$ が小さいとき，$\delta x^2,\delta x^3,\dots$ の項は $\delta x$ の項よりずっと小さいです。
+$q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では $y,z,t$ は同じで $x$ だけが違います。
+そこで $y,z,t$ を止めて $x$ だけの関数とみなし，\cref{eq:taylor} の $f$ を $q$ に置き換えます。
+ほかの変数を止めて $x$ だけで微分することを偏微分といい，$\partial q/\partial x$ と書きます（記号 $\partial$ は「ラウンド」と読む）。
 \begin{equation}
   q(x+\delta x) = q(x) + \pdv{q}{x}\,\delta x + \frac{1}{2}\pdv[2]{q}{x}\,\delta x^2 + \cdots
 \end{equation}
 
 \paragraph{質量の出入りの収支}
-箱の中の質量がどう変わるかは，水槽にたとえると分かりやすい（\cref{fig:mass-balance}(a)）。
-水槽に1秒間に入る水の量が出る量より多ければ，その差だけ水槽の水が増える。
+箱の中の質量がどう変わるかは，水槽にたとえると分かりやすいです（\cref{fig:mass-balance}(a)）。
+水槽に1秒間に入る水の量が出る量より多ければ，その差だけ水槽の水が増えます。
 つまり
 \begin{equation*}
   \text{（1秒あたりに中の質量が増える量）} = \text{（入る量）} - \text{（出る量）}
 \end{equation*}
-である。小さな箱でも同じで，箱には $x$，$y$，$z$ の3つの向きの面が2枚ずつ，合わせて6枚あり，
-それぞれの向きで「入る量」と「出る量」がある（\cref{fig:mass-balance}(b)）。
-入る量より出る量が多ければ箱の中の質量は減り，少なければ増える。
-以下，「出る量 $-$ 入る量」を\textbf{正味の流出}とよび，向きごとに求める。
+です。小さな箱でも同じで，箱には $x$，$y$，$z$ の3つの向きの面が2枚ずつ，合わせて6枚あり，
+それぞれの向きで「入る量」と「出る量」があります（\cref{fig:mass-balance}(b)）。
+入る量より出る量が多ければ箱の中の質量は減り，少なければ増えます。
+以下，「出る量 $-$ 入る量」を\textbf{正味の流出}とよび，向きごとに求めます。
 
 \begin{figure}[!htbp]
   \centering
@@ -207,17 +207,17 @@ $q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では 
   \qty{q(x+\delta x) - q(x)}\delta y\,\delta z
   = \qty[\pdv{q}{x} + \frac{1}{2}\pdv[2]{q}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
 \end{equation*}
-となる（$q(x)$ は打ち消し合う）。$q=\rho u$ に戻すと
+となります（$q(x)$ は打ち消し合う）。$q=\rho u$ に戻すと
 \begin{equation}
   \text{（$x$ 方向の正味の流出）} = \qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
 \end{equation}
-である。$y$ 軸，$z$ 軸に垂直な面についても，同じく
+です。$y$ 軸，$z$ 軸に垂直な面についても，同じく
 \begin{equation}
   \qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z,\qquad
   \qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
 \end{equation}
-である。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その1秒あたりの増加は
-$\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ である（箱は動かないので $\delta x\,\delta y\,\delta z$ は一定）。
+です。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その1秒あたりの増加は
+$\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ です（箱は動かないので $\delta x\,\delta y\,\delta z$ は一定）。
 質量は湧き出したり消えたりしないので，「箱の中の質量の増加 $=$ 入る量 $-$ 出る量 $= -(\text{正味の流出})$」より
 \begin{multline}
   \pdv{\rho}{t}\,\delta x\,\delta y\,\delta z
@@ -225,50 +225,50 @@ $\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ である（箱は動か
     -\qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z
     -\qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
 \end{multline}
-となる。両辺を箱の体積 $\delta x\,\delta y\,\delta z$ で割り，
+となります。両辺を箱の体積 $\delta x\,\delta y\,\delta z$ で割り，
 \begin{equation}
   \pdv{\rho}{t}
   = -\qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]
     -\qty[\pdv{(\rho v)}{y} + \cdots]
     -\qty[\pdv{(\rho w)}{z} + \cdots]
 \end{equation}
-箱を小さくする（$\delta x,\delta y,\delta z\to0$）と，$\delta x$ などを掛けた2次以上の項はすべて 0 になる。
+箱を小さくする（$\delta x,\delta y,\delta z\to0$）と，$\delta x$ などを掛けた2次以上の項はすべて 0 になります。
 こうして近似を含まない式
 \begin{equation}
   \pdv{\rho}{t} + \pdv{(\rho u)}{x} + \pdv{(\rho v)}{y} + \pdv{(\rho w)}{z} = 0
   \label{eq:continuity-compressible}
 \end{equation}
-を得る。テイラー展開で切り捨てた項は，箱を小さくした極限で消えるので，これは近似ではない。
+を得ます。テイラー展開で切り捨てた項は，箱を小さくした極限で消えるので，これは近似ではありません。
 
-水のように密度 $\rho$ が一定とみなせる流体（非圧縮性流体）では，$\partial\rho/\partial t=0$ であり，
-$\partial(\rho u)/\partial x = \rho\,\partial u/\partial x$ などと $\rho$ を微分の外に出せる。両辺を $\rho$ で割って
+水のように密度 $\rho$ が一定とみなせる流体（非圧縮性流体）では，$\partial\rho/\partial t=0$ で，
+$\partial(\rho u)/\partial x = \rho\,\partial u/\partial x$ などと $\rho$ を微分の外に出せます。両辺を $\rho$ で割って
 \begin{equation}
   \boxed{\;\div{\uvec} = \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z} = 0\;}
   \label{eq:continuity}
 \end{equation}
-となる。これが非圧縮性流体の連続の式である。
-左辺は，単位体積の箱から単位時間に正味で流れ出す水の体積（速度の発散）であり，
-連続の式は「どの点でも，入る水と出る水の体積が等しい」ことを表す。
+となります。これが非圧縮性流体の連続の式です。
+左辺は，単位体積の箱から単位時間に正味で流れ出す水の体積（速度の発散）で，
+連続の式は「どの点でも，入る水と出る水の体積が等しい」ことを表します。
 
 % ---------------------------------------------------------------------
 \section{ナビエ・ストークス方程式}\label{sec:ns}
-ナビエ・ストークス方程式は，水や空気のように粘性をもつ流体の動きを支配する方程式である。
-流体の微小な要素に，ニュートンの運動の第2法則「質量 $\times$ 加速度 $=$ 力」を当てはめたものである。
+ナビエ・ストークス方程式は，水や空気のように粘性をもつ流体の動きを支配する方程式です。
+流体の微小な要素に，ニュートンの運動の第2法則「質量 $\times$ 加速度 $=$ 力」を当てはめたものです。
 1822年にフランスの技術者ナビエ（C.-L. Navier）が分子の間に働く力の考えから導き\cite{navier1827}，
 1845年にイギリスの数学者・物理学者ストークス（G. G. Stokes）が，分子の仮定によらず流体を連続体とみなす考えから改めて導いた\cite{stokes1845}。
-二人の名をとってナビエ・ストークス方程式と呼ぶ。
+二人の名をとってナビエ・ストークス方程式と呼びます。
 
-要素に働く力は，周りの流体が要素の表面に及ぼす\textbf{応力}と，重力などの体積力である。
-以下，まず応力の形を決め，次に運動方程式を立てる。
-はじめに二次元（$x,y$ 平面，速度 $u,v$）で考え，最後に三次元に拡張する。
+要素に働く力は，周りの流体が要素の表面に及ぼす\textbf{応力}と，重力などの体積力です。
+以下，まず応力の形を決め，次に運動方程式を立てます。
+はじめに二次元（$x,y$ 平面，速度 $u,v$）で考え，最後に三次元に拡張します。
 
 \subsection{応力}
-流体の中に小さな長方形の要素を考える（\cref{fig:stress}）。
-要素の各面には，面に垂直な力（法線応力）と面に沿った力（せん断応力）が働く。
-1つの面に縦と横の2方向の力を考えれば，その比によってどの向きの力も表せる。
+流体の中に小さな長方形の要素を考えます（\cref{fig:stress}）。
+要素の各面には，面に垂直な力（法線応力）と面に沿った力（せん断応力）が働きます。
+1つの面に縦と横の2方向の力を考えれば，その比によってどの向きの力も表せます。
 $x$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{xx}$，$y$ 方向成分を $\sigma_{xy}$，
-$y$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{yx}$，$y$ 方向成分を $\sigma_{yy}$ と書く（いずれも単位面積あたり）。
-右向き・上向きを正とする（要素の左面・下面では，外向きの面に働く力の向きが逆になるので符号が反転する）。
+$y$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{yx}$，$y$ 方向成分を $\sigma_{yy}$ と書きます（いずれも単位面積あたり）。
+右向き・上向きを正とします（要素の左面・下面では，外向きの面に働く力の向きが逆になるので符号が反転する）。
 これらをまとめて，応力を行列
 \begin{equation}
   \bm{\sigma} =
@@ -277,7 +277,7 @@ $y$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{yx}$，$y$ �
     \sigma_{yx} & \sigma_{yy}
   \end{pmatrix}
 \end{equation}
-で表す。これを応力テンソルと呼ぶ。
+で表します。これを応力テンソルと呼びます。
 
 \begin{figure}[!htbp]
   \centering
@@ -307,25 +307,25 @@ $y$ 軸に垂直な面に働く力の $x$ 方向成分を $\sigma_{yx}$，$y$ �
 \end{figure}
 
 \paragraph{せん断応力の対称性}
-要素の中心まわりの力のモーメントを考える。
+要素の中心まわりの力のモーメントを考えます。
 $\sigma_{xy}$ は $x$ に垂直な2つの面（面積 $\Delta y$，中心からの腕の長さ $\Delta x/2$）に逆向きに働き，
-$\sigma_{yx}$ は $y$ に垂直な2つの面（面積 $\Delta x$，腕の長さ $\Delta y/2$）に逆向きに働く。
+$\sigma_{yx}$ は $y$ に垂直な2つの面（面積 $\Delta x$，腕の長さ $\Delta y/2$）に逆向きに働きます。
 左回りと右回りのモーメントが釣り合うことから
 \begin{equation}
   \qty(\sigma_{xy}\,\Delta y)\times\Delta x = \qty(\sigma_{yx}\,\Delta x)\times\Delta y
   \qquad\Longrightarrow\qquad
   \sigma_{xy} = \sigma_{yx}
 \end{equation}
-となる（釣り合わなければ，大きさが 0 に近づく要素が無限に速く回転してしまう）。
-したがって応力テンソルは\textbf{対称行列}である。
+となります（釣り合わなければ，大きさが 0 に近づく要素が無限に速く回転してしまう）。
+したがって応力テンソルは\textbf{対称行列}です。
 
 \paragraph{圧力}
-面に垂直な力（法線応力）の平均を，符号を反転して圧力 $p$ と定義する。
+面に垂直な力（法線応力）の平均を，符号を反転して圧力 $p$ と定義します。
 \begin{equation}
   \bar\sigma = \frac{\sigma_{xx}+\sigma_{yy}}{2} = -p
   \qquad\qquad\qty(\text{三次元では } \frac{\sigma_{xx}+\sigma_{yy}+\sigma_{zz}}{3} = -p)
 \end{equation}
-圧力は面を押す向き（内向き）に働くので，引っ張りを正とする法線応力とは符号が逆になる。
+圧力は面を押す向き（内向き）に働くので，引っ張りを正とする法線応力とは符号が逆になります。
 
 \paragraph{ひずみ速度とニュートン流体}
 流体の変形の速さは速度勾配
@@ -341,17 +341,17 @@ $\sigma_{yx}$ は $y$ に垂直な2つの面（面積 $\Delta x$，腕の長さ 
     \pdv{v}{x} & \pdv{v}{y}
   \end{pmatrix}
 \end{equation}
-で表される。粘性による応力 $\bm{\tau}$ がひずみ速度に比例する流体を\textbf{ニュートン流体}と呼ぶ。
-一次元の単純せん断流では $\tau = \mu\,du/dy$ であり，比例係数 $\mu$ が粘性係数である。
-この比例関係は式から導かれるものではなく，実験から確かめられた性質である。
+で表されます。粘性による応力 $\bm{\tau}$ がひずみ速度に比例する流体を\textbf{ニュートン流体}と呼びます。
+一次元の単純せん断流では $\tau = \mu\,du/dy$ で，比例係数 $\mu$ が粘性係数です。
+この比例関係は式から導かれるものではなく，実験から確かめられた性質です。
 粘性応力は回転（$\grad\uvec$ の反対称な部分）には生じないので，
-$\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比例させる。
-応力テンソルが対称であること（$\sigma_{xy}=\sigma_{yx}$）とも合う。
+$\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比例させます。
+応力テンソルが対称であること（$\sigma_{xy}=\sigma_{yx}$）とも合います。
 
 \paragraph{応力の式（構成方程式）}
 以上の3つの条件
 \begin{itemize}
-  \item $\sigma_{xy}=\sigma_{yx}$ であり，$\tau_{xy}=\tau_{yx}=\mu\qty(\partial u/\partial y+\partial v/\partial x)$，
+  \item $\sigma_{xy}=\sigma_{yx}$ で，$\tau_{xy}=\tau_{yx}=\mu\qty(\partial u/\partial y+\partial v/\partial x)$，
   \item 面に垂直に $-p$ がかかる，
   \item 粘性応力は速度勾配の対称な部分に比例する，
 \end{itemize}
@@ -375,56 +375,56 @@ $\grad\uvec$ と $(\grad\uvec)^{\mathsf{T}}$ の和（対称な部分）に比�
     + \underbrace{\mu\qty{\grad\uvec + (\grad\uvec)^{\mathsf{T}}}}_{\text{粘性応力 } \bm{\tau}}
   \label{eq:newtonian}
 \end{align}
-となる。成分で書けば
+となります。成分で書けば
 \begin{equation}
   \sigma_{xx} = -p + 2\mu\pdv{u}{x},\qquad
   \sigma_{xy} = \sigma_{yx} = \mu\qty(\pdv{v}{x}+\pdv{u}{y}),\qquad
   \sigma_{yy} = -p + 2\mu\pdv{v}{y}
   \label{eq:stress-2d}
 \end{equation}
-である。$\mu$ は粘性係数，$\nu=\mu/\rho$ は動粘性係数である。
+です。$\mu$ は粘性係数，$\nu=\mu/\rho$ は動粘性係数です。
 
 \subsection{運動方程式}
 \paragraph{要素の加速度}
-速度は，空間に固定した点 $(x,y)$ で観測した $u(x,y,t)$，$v(x,y,t)$ として表す。
-要素の加速度は，その点での時間変化 $\partial u/\partial t$ だけではない。
+速度は，空間に固定した点 $(x,y)$ で観測した $u(x,y,t)$，$v(x,y,t)$ として表します。
+要素の加速度は，その点での時間変化 $\partial u/\partial t$ だけではありません。
 時刻 $t$ に点 $(x,y)$ にあった要素は，$\delta t$ 後には $(x+u\,\delta t,\ y+v\,\delta t)$ に移っており，
-移った先では速度が違うからである。
+移った先では速度が違うからです。
 テイラー展開 \cref{eq:taylor} を $x$，$y$，$t$ のそれぞれについて1次の項まで用いると，要素の速度の変化は
 \begin{equation*}
   u(x+u\,\delta t,\ y+v\,\delta t,\ t+\delta t) - u(x,y,t)
   \approx \qty(\pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y})\delta t
 \end{equation*}
-である。$\delta t$ で割って $\delta t\to0$ とすると，要素の加速度は
+です。$\delta t$ で割って $\delta t\to0$ とすると，要素の加速度は
 \begin{equation}
   \frac{Du}{Dt} = \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y},\qquad
   \frac{Dv}{Dt} = \pdv{v}{t} + u\pdv{v}{x} + v\pdv{v}{y}
   \label{eq:material-derivative}
 \end{equation}
-となる（実質微分という）。第1項はその点での時間変化，第2項以降は要素が移動すること（移流）による変化である。
+となります（実質微分という）。第1項はその点での時間変化，第2項以降は要素が移動すること（移流）による変化です。
 
 \paragraph{力の釣り合い}
-\cref{fig:stress} の要素（質量 $\rho\,\Delta x\Delta y$）について，$x$ 方向の力を数える。
-$x$ 方向の力は，右面と左面の $\sigma_{xx}$ と，上面と下面の $\sigma_{yx}$ である。
+\cref{fig:stress} の要素（質量 $\rho\,\Delta x\Delta y$）について，$x$ 方向の力を数えます。
+$x$ 方向の力は，右面と左面の $\sigma_{xx}$ と，上面と下面の $\sigma_{yx}$ です。
 「質量 $\times$ 加速度 $=$ 力」より
 \begin{align}
   \rho\,\Delta x\Delta y\,\frac{Du}{Dt}
   &= \sigma_{xx}(x+\Delta x,y)\,\Delta y - \sigma_{xx}(x,y)\,\Delta y\notag\\
   &\quad + \sigma_{yx}(x,y+\Delta y)\,\Delta x - \sigma_{yx}(x,y)\,\Delta x
 \end{align}
-となる。両辺を $\Delta x\Delta y$ で割ると
+となります。両辺を $\Delta x\Delta y$ で割ると
 \begin{equation}
   \rho\frac{Du}{Dt}
   = \frac{\sigma_{xx}(x+\Delta x,y)-\sigma_{xx}(x,y)}{\Delta x}
   + \frac{\sigma_{yx}(x,y+\Delta y)-\sigma_{yx}(x,y)}{\Delta y}
 \end{equation}
-であり，$\Delta x,\Delta y\to0$ とすると右辺の差分の商は偏微分になる。
+で，$\Delta x,\Delta y\to0$ とすると右辺の差分の商は偏微分になります。
 $y$ 方向も同じように数えて，
 \begin{equation}
   \rho\frac{Du}{Dt} = \pdv{\sigma_{xx}}{x} + \pdv{\sigma_{yx}}{y},\qquad
   \rho\frac{Dv}{Dt} = \pdv{\sigma_{xy}}{x} + \pdv{\sigma_{yy}}{y}
 \end{equation}
-を得る。右辺をまとめて
+を得ます。右辺をまとめて
 \begin{equation}
   \div{\bm{\sigma}} =
   \begin{pmatrix}
@@ -434,10 +434,10 @@ $y$ 方向も同じように数えて，
   \rho\frac{D\uvec}{Dt} = \div{\bm{\sigma}} + \rho\bm{f}
   \label{eq:cauchy}
 \end{equation}
-と書く（重力などの体積力 $\rho\bm{f}$ も加えた）。これをコーシーの運動方程式と呼ぶ。
+と書きます（重力などの体積力 $\rho\bm{f}$ も加えた）。これをコーシーの運動方程式と呼びます。
 
 \subsection{応力の式の代入}
-\cref{eq:stress-2d} を \cref{eq:cauchy} に代入する。$\mu$ は一定とする。
+\cref{eq:stress-2d} を \cref{eq:cauchy} に代入します。$\mu$ は一定とします。
 \begin{align}
   \pdv{\sigma_{xx}}{x} + \pdv{\sigma_{yx}}{y}
   &= -\pdv{p}{x} + \pdv{x}\qty(2\mu\pdv{u}{x})
@@ -456,7 +456,7 @@ $y$ 方向も同じように数えて，
   &= -\pdv{p}{y}
    + \mu\qty{\pdv[2]{v}{x}+\pdv[2]{v}{y} + \pdv{y}\qty(\pdv{u}{x}+\pdv{v}{y})}
 \end{align}
-となる。ここで連続の式 \eqref{eq:continuity}
+となります。ここで連続の式 \eqref{eq:continuity}
 $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の中の発散の項が消えて
 \begin{equation}
 \begin{split}
@@ -480,15 +480,15 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
   = -\grad p + \mu\laplacian\uvec
 \end{split}
 \end{equation}
-を得る。$\laplacian = \div\grad = \partial^2/\partial x^2 + \partial^2/\partial y^2$ はラプラシアンである。
+を得ます。$\laplacian = \div\grad = \partial^2/\partial x^2 + \partial^2/\partial y^2$ はラプラシアンです。
 したがって
 \begin{equation}
   \rho\frac{D\uvec}{Dt} = \underbrace{-\grad p}_{\text{圧力勾配}} + \underbrace{\mu\laplacian\uvec}_{\text{粘性拡散}} + \rho\bm{f}
 \end{equation}
-となる。
+となります。
 
 \subsection{三次元の式}
-三次元でも，要素の $z$ に垂直な2面の力を加え，加速度 \cref{eq:material-derivative} に $w\,\partial/\partial z$ の項を加えるだけで，手順は全く同じである。
+三次元でも，要素の $z$ に垂直な2面の力を加え，加速度 \cref{eq:material-derivative} に $w\,\partial/\partial z$ の項を加えるだけで，手順は全く同じです。
 応力は
 \begin{equation}
   \bm{\sigma} =
@@ -508,7 +508,7 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
     \pdv{u}{z}+\pdv{w}{x} & \pdv{v}{z}+\pdv{w}{y} & 2\pdv{w}{z}
   \end{pmatrix}
 \end{equation}
-であり，$\rho$ で割って $u,v,w$ の3つの式を書き出すと，
+で，$\rho$ で割って $u,v,w$ の3つの式を書き出すと，
 \begin{align}
   \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}
   &= -\frac1\rho\pdv{p}{x} + \nu\qty(\pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z}) + f_x, \label{eq:ns-u}\\
@@ -517,71 +517,71 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
   \pdv{w}{t} + u\pdv{w}{x} + v\pdv{w}{y} + w\pdv{w}{z}
   &= -\frac1\rho\pdv{p}{z} + \nu\qty(\pdv[2]{w}{x}+\pdv[2]{w}{y}+\pdv[2]{w}{z}) + f_z
 \end{align}
-となる。ベクトルで書くと
+となります。ベクトルで書くと
 \begin{equation}
   \boxed{\;\pdv{\uvec}{t} + (\uvec\cdot\grad)\uvec
     = -\frac{1}{\rho}\grad p + \nu\laplacian\uvec + \bm{f}\;}
   \label{eq:ns}
 \end{equation}
-である。これが非圧縮性流体のナビエ・ストークス（Navier--Stokes, NS）方程式である。
+です。これが非圧縮性流体のナビエ・ストークス（Navier--Stokes, NS）方程式です。
 
 \subsection{各項の意味}
-$u$ の式 \eqref{eq:ns-u} の各項には，次の名前が付いている。
+$u$ の式 \eqref{eq:ns-u} の各項には，次の名前が付いています。
 \begin{equation}
   \underbrace{\pdv{u}{t}}_{\text{時間項}}
   + \underbrace{u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}}_{\text{移流項（対流項）}}
   = \underbrace{-\frac1\rho\pdv{p}{x}}_{\text{圧力項}}
   + \underbrace{\nu\qty(\pdv[2]{u}{x}+\pdv[2]{u}{y}+\pdv[2]{u}{z})}_{\text{粘性項（拡散項）}}
 \end{equation}
-時間項と移流項を合わせて慣性項とも呼ぶ。
-NS 方程式には，性質の異なる3種類の偏微分方程式が含まれている。
+時間項と移流項を合わせて慣性項とも呼びます。
+NS 方程式には，性質の異なる3種類の偏微分方程式が含まれています。
 \begin{itemize}
   \item \textbf{双曲型}（移流方程式 $\partial\phi/\partial t + c\,\partial\phi/\partial x = 0$）：
         慣性項（$\partial u/\partial t + u\,\partial u/\partial x$）。
-        情報は流れに乗って一方向に伝わる。初期条件と上流の境界条件が必要である。
+        情報は流れに乗って一方向に伝わります。初期条件と上流の境界条件が必要です。
   \item \textbf{放物型}（非定常拡散方程式 $\partial\phi/\partial t = \alpha\,\partial^2\phi/\partial x^2$）：
         時間項と粘性項（$\partial u/\partial t = \nu\,\partial^2u/\partial x^2$）。
-        情報は時間とともに周りへ広がる。初期条件と境界条件が必要である。
+        情報は時間とともに周りへ広がります。初期条件と境界条件が必要です。
   \item \textbf{楕円型}（ラプラス方程式 $\partial^2\phi/\partial x^2 + \partial^2\phi/\partial y^2 = 0$ など）：
         定常の粘性項，および非圧縮性流れの圧力（ポアソン方程式，\cref{ch:mac,ch:fs}）。
-        領域のすべての点が互いに影響し合い，境界条件から解が決まる。
+        領域のすべての点が互いに影響し合い，境界条件から解が決まります。
 \end{itemize}
-このように移流と拡散を含む方程式を移流拡散形と呼ぶ。
+このように移流と拡散を含む方程式を移流拡散形と呼びます。
 離散化では，移流項と拡散項にそれぞれ適した手法（移流項には風上差分，拡散項には中心差分など）を用い，
-圧力項はソース項として扱うことが多い。本書のソルバもこの考え方による（\cref{sec:nsv}）。
+圧力項はソース項として扱うことが多いです。本書のソルバもこの考え方によります（\cref{sec:nsv}）。
 
 % ---------------------------------------------------------------------
 \section{レイノルズ平均ナビエ・ストークス方程式（RANS）}\label{sec:rans}
 \subsection{RANS とは}
-船の模型試験のレイノルズ数は $10^6\sim10^7$ であり，船体まわりの境界層と伴流は乱流である。
-乱流では，速度と圧力が時間的にも空間的にも不規則に激しく変動している。
+船の模型試験のレイノルズ数は $10^6\sim10^7$ で，船体まわりの境界層と伴流は乱流です。
+乱流では，速度と圧力が時間的にも空間的にも不規則に激しく変動しています。
 この変動の最も小さい渦まで格子で解く（直接数値計算，DNS）には，
-レイノルズ数の $9/4$ 乗程度の格子点が必要で，船の計算では現実的ではない。
+レイノルズ数の $9/4$ 乗程度の格子点が必要で，船の計算では現実的ではありません。
 
-工学で必要なのは，抵抗や伴流のような\textbf{平均的な流れ}である。
+工学で必要なのは，抵抗や伴流のような\textbf{平均的な流れ}です。
 そこで，速度と圧力を時間平均（またはアンサンブル平均）の部分と，そこからの変動の部分に分け，
-NS 方程式を平均して，平均の流れだけについての方程式を作る。
-これがレイノルズ平均ナビエ・ストークス方程式（Reynolds-Averaged Navier--Stokes equations, \textbf{RANS}）\cite{reynolds1895}である。
-平均の流れは変動よりはるかに滑らかなので，粗い格子で解ける。
+NS 方程式を平均して，平均の流れだけについての方程式を作ります。
+これがレイノルズ平均ナビエ・ストークス方程式（Reynolds-Averaged Navier--Stokes equations, \textbf{RANS}）\cite{reynolds1895}です。
+平均の流れは変動よりはるかに滑らかなので，粗い格子で解けます。
 
-平均をとると，変動の積の平均 $\overline{u'u'}$，$\overline{u'v'}$，$\overline{u'w'}$ などが新しい未知数として残る。
-これは変動による運動量の輸送であり，応力と同じ形で式に入るので\textbf{レイノルズ応力}と呼ぶ。
-レイノルズ応力は平均の流れの式だけからは決まらないので，平均の流れから近似的に求める式（乱流モデル）が必要になる。
-本書のソルバでは Baldwin--Lomax モデル（\cref{sec:bl}）を用いる。
+平均をとると，変動の積の平均 $\overline{u'u'}$，$\overline{u'v'}$，$\overline{u'w'}$ などが新しい未知数として残ります。
+これは変動による運動量の輸送で，応力と同じ形で式に入るので\textbf{レイノルズ応力}と呼びます。
+レイノルズ応力は平均の流れの式だけからは決まらないので，平均の流れから近似的に求める式（乱流モデル）が必要になります。
+本書のソルバでは Baldwin--Lomax モデル（\cref{sec:bl}）を用います。
 
 \subsection{レイノルズ分解と平均の規則}
-速度と圧力を平均と変動に分ける（レイノルズ分解）。
+速度と圧力を平均と変動に分けます（レイノルズ分解）。
 \begin{equation}
   u = \bar u + u',\qquad v = \bar v + v',\qquad w = \bar w + w',\qquad p = \bar p + p'
 \end{equation}
-上付きの棒が平均，ダッシュが変動である。$\Theta,\Omega$ を任意の量，$\theta,\omega$ をその変動とすると，平均には次の規則がある。
+上付きの棒が平均，ダッシュが変動です。$\Theta,\Omega$ を任意の量，$\theta,\omega$ をその変動とすると，平均には次の規則があります。
 \begin{enumerate}
   \item[I.] 変動の平均は 0：$\overline{\theta} = \overline{\omega} = 0$
   \item[II.] 積の平均：$\overline{\Theta\,\Omega} = \bar\Theta\,\bar\Omega + \overline{\theta\,\omega}$
              （変動の積の平均は一般に 0 にならない）
   \item[III.] 平均と変動の積の平均は 0：$\overline{\bar\Theta\,\omega} = \bar\Theta\,\overline{\omega} = 0$
 \end{enumerate}
-また，平均と微分は順序を入れ替えられる（$\overline{\partial\Theta/\partial x} = \partial\bar\Theta/\partial x$）。
+また，平均と微分は順序を入れ替えられます（$\overline{\partial\Theta/\partial x} = \partial\bar\Theta/\partial x$）。
 
 \subsection{連続の式の平均}
 連続の式に分解を代入すると
@@ -589,20 +589,20 @@ NS 方程式を平均して，平均の流れだけについての方程式を�
   \pdv{u}{x} + \pdv{v}{y} + \pdv{w}{z}
   = \pdv{\bar u}{x} + \pdv{u'}{x} + \pdv{\bar v}{y} + \pdv{v'}{y} + \pdv{\bar w}{z} + \pdv{w'}{z} = 0
 \end{equation}
-である。これを平均すると，規則 I により変動の項が消えて
+です。これを平均すると，規則 I により変動の項が消えて
 \begin{equation}
   \pdv{\bar u}{x} + \pdv{\bar v}{y} + \pdv{\bar w}{z} = 0
   \label{eq:continuity-mean}
 \end{equation}
-を得る。元の式からこれを引くと，変動も連続の式を満たす：
+を得ます。元の式からこれを引くと，変動も連続の式を満たす：
 \begin{equation}
   \pdv{u'}{x} + \pdv{v'}{y} + \pdv{w'}{z} = 0.
   \label{eq:continuity-fluct}
 \end{equation}
-（個々の項 $\partial u'/\partial x$ などが 0 になるのではなく，和が 0 になることに注意する。）
+（個々の項 $\partial u'/\partial x$ などが 0 になるのではなく，和が 0 になることに注意します。）
 
 \subsection{運動方程式の平均}
-$u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入する。
+$u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入します。
 \begin{align*}
   \text{左辺第1項}\quad & \pdv{u}{t} = \pdv{\bar u}{t} + \pdv{u'}{t}\\
   \text{左辺第2項}\quad & u\pdv{u}{x} = (\bar u + u')\pdv{(\bar u+u')}{x}
@@ -615,8 +615,8 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入す
   \text{右辺第2項}\quad & \nu\pdv[2]{u}{x} = \nu\pdv[2]{\bar u}{x} + \nu\pdv[2]{u'}{x}
      \qquad(\text{第3, 4項の } y,z \text{ 微分も同じ})
 \end{align*}
-これらすべての平均をとる。変動を1つだけ含む項は規則 I・III により 0 になり，
-変動を2つ含む項だけが残る。
+これらすべての平均をとります。変動を1つだけ含む項は規則 I・III により 0 になり，
+変動を2つ含む項だけが残ります。
 \begin{align*}
   \text{左辺第1項}\quad & \overline{\pdv{u}{t}} = \pdv{\bar u}{t}\\
   \text{左辺第2項}\quad & \overline{u\pdv{u}{x}} = \bar u\pdv{\bar u}{x} + \overline{u'\pdv{u'}{x}}\\
@@ -624,7 +624,7 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入す
   \text{左辺第4項}\quad & \overline{w\pdv{u}{z}} = \bar w\pdv{\bar u}{z} + \overline{w'\pdv{u'}{z}}\\
   \text{右辺}\quad & -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})
 \end{align*}
-左辺に残った変動の積の3つの項を，積の微分と変動の連続の式 \eqref{eq:continuity-fluct} を使って書き換える。
+左辺に残った変動の積の3つの項を，積の微分と変動の連続の式 \eqref{eq:continuity-fluct} を使って書き換えます。
 \begin{align}
   u'\pdv{u'}{x} + v'\pdv{u'}{y} + w'\pdv{u'}{z}
   &= \qty{\pdv{(u'u')}{x} - u'\pdv{u'}{x}} + \qty{\pdv{(u'v')}{y} - u'\pdv{v'}{y}}\notag\\
@@ -632,14 +632,14 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入す
   &= \pdv{(u'u')}{x} + \pdv{(u'v')}{y} + \pdv{(u'w')}{z}
      - u'\underbrace{\qty(\pdv{u'}{x}+\pdv{v'}{y}+\pdv{w'}{z})}_{=0}
 \end{align}
-（$\partial(u'u')/\partial x = 2u'\,\partial u'/\partial x$ なので，1つ目の括弧は $u'\,\partial u'/\partial x$ に等しい。）
+（$\partial(u'u')/\partial x = 2u'\,\partial u'/\partial x$ なので，1つ目の括弧は $u'\,\partial u'/\partial x$ に等しくなります。）
 平均をとって右辺に移すと，$u$ の平均の式は
 \begin{equation}
   \pdv{\bar u}{t} + \bar u\pdv{\bar u}{x} + \bar v\pdv{\bar u}{y} + \bar w\pdv{\bar u}{z}
   = -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})
     \underbrace{- \pdv{\overline{u'u'}}{x} - \pdv{\overline{u'v'}}{y} - \pdv{\overline{u'w'}}{z}}_{\text{レイノルズ応力の項}}
 \end{equation}
-となる。$v,w$ の式も同じ手順で求まる。まとめると，RANS 方程式は
+となります。$v,w$ の式も同じ手順で求まります。まとめると，RANS 方程式は
 \begin{align}
   \pdv{\bar u}{t} + \bar u\pdv{\bar u}{x} + \bar v\pdv{\bar u}{y} + \bar w\pdv{\bar u}{z}
   &= -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})\notag\\
@@ -653,11 +653,11 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入す
   &\qquad - \pdv{\overline{w'u'}}{x} - \pdv{\overline{w'v'}}{y} - \pdv{\overline{w'w'}}{z}\notag
 \end{align}
 と，平均の連続の式 \eqref{eq:continuity-mean} 
-である。元の NS 方程式と比べると，平均の量についての同じ形の式に，レイノルズ応力の項が加わっただけである。
-$-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}$，$\tau_{xy}$ などと同じ形で式に入り，乱流による見かけの応力を表す。
+です。元の NS 方程式と比べると，平均の量についての同じ形の式に，レイノルズ応力の項が加わっただけです。
+$-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}$，$\tau_{xy}$ などと同じ形で式に入り，乱流による見かけの応力を表します。
 
 \subsection{渦粘性モデル}
-レイノルズ応力を，粘性応力 \cref{eq:newtonian} と同じ形で平均の速度勾配に比例させる（ブシネスクの渦粘性近似\cite{boussinesq1877}）。
+レイノルズ応力を，粘性応力 \cref{eq:newtonian} と同じ形で平均の速度勾配に比例させます（ブシネスクの渦粘性近似\cite{boussinesq1877}）。
 \begin{align*}
   -\overline{u'u'} &= 2\nut\pdv{\bar u}{x}, &
   -\overline{u'v'} &= \nut\qty(\pdv{\bar u}{y}+\pdv{\bar v}{x}), &
@@ -666,12 +666,12 @@ $-\rho\overline{u'u'}$，$-\rho\overline{u'v'}$ などは粘性応力 $\tau_{xx}
   -\overline{v'w'} &= \nut\qty(\pdv{\bar v}{z}+\pdv{\bar w}{y}), &
   -\overline{w'w'} &= 2\nut\pdv{\bar w}{z}
 \end{align*}
-である（$\overline{u'v'}=\overline{v'u'}$ など，順序を入れ替えても同じ値）。
-$\nut$ は渦動粘性係数で，流体の性質ではなく流れの状態で決まる量である
+です（$\overline{u'v'}=\overline{v'u'}$ など，順序を入れ替えても同じ値）。
+$\nut$ は渦動粘性係数で，流体の性質ではなく流れの状態で決まる量です
 （$-\overline{u'u'}$，$-\overline{v'v'}$，$-\overline{w'w'}$ に共通に加わる乱れのエネルギー $k$ の項は，圧力に含めて省く）。
-これを代入すれば，未知数は平均の速度と圧力，および $\nut$ だけになる。
-$\nut$ を平均の流れから決める式が乱流モデルであり，本書では Baldwin--Lomax モデル（\cref{sec:bl}）を用いる。
-以下，平均の記号（棒）は省略する。
+これを代入すれば，未知数は平均の速度と圧力，および $\nut$ だけになります。
+$\nut$ を平均の流れから決める式が乱流モデルで，本書では Baldwin--Lomax モデル（\cref{sec:bl}）を用います。
+以下，平均の記号（棒）は省略します。
 
 \section{無次元化}\label{sec:nondim}
 代表長さ $L$，代表速度 $U$ を用いて
@@ -687,16 +687,16 @@ $\nut$ を平均の流れから決める式が乱流モデルであり，本書�
   = -\nabla^* p^* + \frac{1}{\Rey}\nabla^{*2}\uvec^* - \frac{1}{\Fr^2}\bm{e}_z
   \label{eq:ns-nondim}
 \end{equation}
-を得る。ここで
+を得ます。ここで
 \begin{equation}
   \Rey = \frac{UL}{\nu}, \qquad \Fr = \frac{U}{\sqrt{gL}}
 \end{equation}
-はそれぞれレイノルズ数，フルード数である。以下，混乱のない限り $^*$ を省略する。
-本書で扱う流れの $\Rey$ と $\Fr$ を\cref{tab:nondim}に示す。
+はそれぞれレイノルズ数，フルード数です。以下，混乱のない限り $^*$ を省略します。
+本書で扱う流れの $\Rey$ と $\Fr$ を\cref{tab:nondim}に示します。
 
 自由表面がない場合，重力項は静水圧と釣り合うだけなので，
-$p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
-自由表面がある場合には，重力の影響は次節の境界条件を通じて現れる。
+$p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できます。
+自由表面がある場合には，重力の影響は次節の境界条件を通じて現れます。
 
 \begin{table}[!htbp]
   \centering
@@ -713,12 +713,12 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
 % ---------------------------------------------------------------------
 \section{自由表面の境界条件}\label{sec:fs-bc}
 船舶が造る波のように，水と空気の境界（自由表面）を含む流れを解くには，
-自由表面上で2種類の境界条件が必要となる。
+自由表面上で2種類の境界条件が必要となります。
 自由表面の位置を
 \begin{equation}
   z = h(x,y,t)
 \end{equation}
-と表す（\cref{fig:fs-bc}）。
+と表します（\cref{fig:fs-bc}）。
 
 \begin{figure}[!htbp]
   \centering
@@ -755,33 +755,33 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できる。
       \draw[->,thick,orange!80!black] (5.9+\dx,1.2)--(5.9+\dx,\hx+0.06);}
     \node[font=\scriptsize,orange!80!black,anchor=south] at (5.9,1.25) {力学的条件：水面の圧力 $p=p_a$（大気圧）};
   \end{tikzpicture}
-  \caption{自由表面と2つの境界条件。運動学的条件：水面上の粒子は水面上に留まる。力学的条件：水面で水の圧力が大気圧に等しい（応力が連続する）}\label{fig:fs-bc}
+  \caption{自由表面と2つの境界条件。運動学的条件：水面上の粒子は水面上に留まります。力学的条件：水面で水の圧力が大気圧に等しい（応力が連続する）}\label{fig:fs-bc}
 \end{figure}
 
 \subsection{運動学的条件}
-自由表面上の流体粒子は常に自由表面上に留まる，という条件である。
+自由表面上の流体粒子は常に自由表面上に留まる，という条件です。
 $F(x,y,z,t) = z - h(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
 \begin{equation}
   \boxed{\;\pdv{h}{t} + u\pdv{h}{x} + v\pdv{h}{y} = w
     \quad\text{on}\ z=h\;}
   \label{eq:kinematic}
 \end{equation}
-を得る。これは水面の高さ $h$ の時間発展方程式として用いられる。
+を得ます。これは水面の高さ $h$ の時間発展方程式として用いられます。
 
 \subsection{力学的条件}
-自由表面を挟んで応力が連続するという条件である。
+自由表面を挟んで応力が連続するという条件です。
 空気側の圧力を大気圧 $p_a$，表面張力係数を $\gamma$，表面の曲率を $\kappa$ とすると，
 \begin{equation}
   \bm{\sigma}\cdot\bm{n} = -p_a\bm{n} + \gamma\kappa\bm{n}
   \quad\text{on}\ z=h
   \label{eq:dynamic-full}
 \end{equation}
-となる。法線方向・接線方向成分に分けると，
+となります。法線方向・接線方向成分に分けると，
 \begin{align}
   -p + 2\mu\,\bm{n}\cdot\bm{D}\cdot\bm{n} &= -p_a + \gamma\kappa, \label{eq:dynamic-normal}\\
   \bm{t}\cdot\bm{D}\cdot\bm{n} &= 0 \label{eq:dynamic-tangent}
 \end{align}
-である（$\bm{t}$ は接線ベクトル）。
+です（$\bm{t}$ は接線ベクトル）。
 
 船舶の造波のように波長が十分長く高レイノルズ数の流れでは，
 表面張力と法線方向の粘性応力は圧力に比べて小さいので，これらを無視して
@@ -789,11 +789,11 @@ $F(x,y,z,t) = z - h(x,y,t) = 0$ に対して $DF/Dt = 0$ より，
   \boxed{\;p = p_a \quad\text{on}\ z=h\;}
   \label{eq:dynamic}
 \end{equation}
-とすることが多い。$p_a = 0$ とし，前節の $p_d = p + z/\Fr^2$ を用いれば，
+とすることが多いです。$p_a = 0$ とし，前節の $p_d = p + z/\Fr^2$ を用いれば，
 無次元形で
 \begin{equation}
   p_d = \frac{h}{\Fr^2}\quad\text{on}\ z=h
   \label{eq:dynamic-nondim}
 \end{equation}
-となる。重力の効果（フルード数）はこの条件を通じて流れ場に入る。
+となります。重力の効果（フルード数）はこの条件を通じて流れ場に入ります。
 

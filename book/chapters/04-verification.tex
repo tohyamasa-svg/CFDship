@@ -4,9 +4,9 @@
 \chapter{基礎検証}\label{ch:verification}
 
 \cref{ch:fs} の CFDShip CLASSICAL を船体まわりの流れに適用する前に，
-解析解や信頼できる参照解がある基本的な流れで精度を確認する。
-本章では，平板の摩擦抵抗とその境界層の速度分布を取り上げる。
-自由表面のない流れであり，自由表面に関する部分（\cref{ch:freesurface}）は使わない。
+解析解や信頼できる参照解がある基本的な流れで精度を確認します。
+本章では，平板の摩擦抵抗とその境界層の速度分布を取り上げます。
+自由表面のない流れで，自由表面に関する部分（\cref{ch:freesurface}）は使いません。
 
 % ---------------------------------------------------------------------
 \section{誤差の評価方法}\label{sec:error-measure}
@@ -15,7 +15,7 @@
   E = \frac{S-D}{D}\times100\ [\%]
   \label{eq:comparison-error}
 \end{equation}
-で定義する。分布の比較には，参照値の点での差の二乗平均の平方根（rms）を用いる。
+で定義します。分布の比較には，参照値の点での差の二乗平均の平方根（rms）を用います。
 
 % ---------------------------------------------------------------------
 \section{平板の摩擦抵抗}\label{sec:flatplate}
@@ -24,12 +24,12 @@
 \begin{equation}
   \Cf = \frac{R_F}{\frac12\rho U^2 S}
 \end{equation}
-（$R_F$：摩擦抵抗，$S$：浸水表面積）を経験式と比較する。
-この検証は，乱流モデル（Baldwin--Lomax）と壁面近傍の格子の妥当性を確認するうえで重要であり，
-\crefrange{ch:wigley}{ch:ships} の船体の摩擦抵抗の精度に直結する。
+（$R_F$：摩擦抵抗，$S$：浸水表面積）を経験式と比較します。
+この検証は，乱流モデル（Baldwin--Lomax）と壁面近傍の格子の妥当性を確認するうえで重要で，
+\crefrange{ch:wigley}{ch:ships} の船体の摩擦抵抗の精度に直結します。
 
 \subsection{摩擦抵抗の経験式}
-平板の摩擦抵抗係数として，次の式が知られている（$\Rey=UL/\nu$）。
+平板の摩擦抵抗係数として，次の式が知られています（$\Rey=UL/\nu$）。
 \begin{align}
   \text{層流（Blasius）：}\quad
     & \Cf = \frac{1.328}{\sqrt{\Rey}} \label{eq:blasius}\\
@@ -39,19 +39,19 @@
     & \Cf = \frac{0.075}{(\log_{10}\Rey-2)^2} \label{eq:ittc57}
 \end{align}
 ITTC 1957 の式\cite{ittc1957}は平板の摩擦抵抗そのものではなく，
-模型船と実船の相関をとるために定められた線である点に注意する。
+模型船と実船の相関をとるために定められた線である点に注意します。
 
 \subsection{計算条件}
-層流は $\Rey = 10^5$，$3\times10^5$，乱流は $10^6$，$3\times10^6$，$10^7$，$3\times10^7$ の6点を計算した。
-乱流の範囲は，\crefrange{ch:wigley}{ch:ships} の模型船のレイノルズ数（$2.8\times10^6$～$1.3\times10^7$）を挟むように選んだ。
-格子は $x$ 方向 96 点（平板上 61 点），$z$ 方向5点である。
+層流は $\Rey = 10^5$，$3\times10^5$，乱流は $10^6$，$3\times10^6$，$10^7$，$3\times10^7$ の6点を計算しました。
+乱流の範囲は，\crefrange{ch:wigley}{ch:ships} の模型船のレイノルズ数（$2.8\times10^6$～$1.3\times10^7$）を挟むように選びました。
+格子は $x$ 方向 96 点（平板上 61 点），$z$ 方向5点です。
 $y$ 方向の第1格子幅は，乱流では壁の第1点の $y^+$ が約1になるように
 （$3\times10^6$ で $8.14\times10^{-6}$，$j$ 方向 66 点；$3\times10^7$ で $1.0\times10^{-6}$，$j$ 方向 76 点），
-層流 $3\times10^5$ では境界層の厚さ $\propto 1/\sqrt{\Rey}$ に合わせて $1.24\times10^{-4}$（$j$ 方向 51 点）とした。
-$\Cf$ は計算履歴の後半 $1/3$ の平均である。
+層流 $3\times10^5$ では境界層の厚さ $\propto 1/\sqrt{\Rey}$ に合わせて $1.24\times10^{-4}$（$j$ 方向 51 点）としました。
+$\Cf$ は計算履歴の後半 $1/3$ の平均です。
 
 \subsection{結果}
-計算した摩擦抵抗係数を\cref{tab:flatplate,fig:flatplate-cf}に，Blasius の式（層流），Schoenherr の式と ITTC 1957 の線（乱流）と比較して示す。
+計算した摩擦抵抗係数を\cref{tab:flatplate,fig:flatplate-cf}に，Blasius の式（層流），Schoenherr の式と ITTC 1957 の線（乱流）と比較して示します。
 
 \begin{table}[!htbp]
   \centering
@@ -86,25 +86,25 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
   \caption{平板の摩擦抵抗係数}\label{fig:flatplate-cf}
 \end{figure}
 
-層流では Blasius の式と 1\% 以内で一致した。
+層流では Blasius の式と 1\% 以内で一致しました。
 乱流では計算値が Schoenherr の式より 1～4\% 小さく，
-レイノルズ数が大きいほど差が小さくなる。
-船の模型の範囲（$\Rey = 3\times10^6\sim10^7$）では $-2\sim-3\%$ の過小評価であり，
-これは \crefrange{ch:wigley}{ch:ships} の船体の摩擦抵抗 $C_F$ にもほぼそのまま現れると考えられる。
+レイノルズ数が大きいほど差が小さくなります。
+船の模型の範囲（$\Rey = 3\times10^6\sim10^7$）では $-2\sim-3\%$ の過小評価で，
+これは \crefrange{ch:wigley}{ch:ships} の船体の摩擦抵抗 $C_F$ にもほぼそのまま現れると考えられます。
 
 % ---------------------------------------------------------------------
 \section{平板の境界層の速度分布}\label{sec:plate-bl}
-\cref{sec:flatplate}では，平板全体の摩擦抵抗 $\Cf$ という1つの数で計算を確かめた。
-しかし $\Cf$ が合っていても，境界層の中の速度分布まで正しいとは限らない。
-本節では，同じ平板の計算（層流 $\Rey=10^5$，$3\times10^5$，乱流 $10^6$～$3\times10^7$）の境界層の中の速度分布を，理論と比べる。
-座標は板の長さ $L=1$，一様流の速さ $U=1$ で無次元化し，$x$ は前縁からの距離，$y$ は壁からの距離，$\nu=1/\Rey$ である。
-局所のレイノルズ数を $\Rey_x = Ux/\nu$ と書く。
+\cref{sec:flatplate}では，平板全体の摩擦抵抗 $\Cf$ という1つの数で計算を確かめました。
+しかし $\Cf$ が合っていても，境界層の中の速度分布まで正しいとは限りません。
+本節では，同じ平板の計算（層流 $\Rey=10^5$，$3\times10^5$，乱流 $10^6$～$3\times10^7$）の境界層の中の速度分布を，理論と比べます。
+座標は板の長さ $L=1$，一様流の速さ $U=1$ で無次元化し，$x$ は前縁からの距離，$y$ は壁からの距離，$\nu=1/\Rey$ です。
+局所のレイノルズ数を $\Rey_x = Ux/\nu$ と書きます。
 
 % 境界層のデータの描画用（凡例なし）
 \NewDocumentCommand{\bldata}{O{} m m m}{\addplot[#1] table[col sep=comma,comment chars={\#},x=#3,y=#4]{data/ch4/#2};}
 
 \subsection{速度分布から求める量}
-板の上の格子の断面（$x=$ 一定）ごとに，次の量を求める。
+板の上の格子の断面（$x=$ 一定）ごとに，次の量を求めます。
 \begin{itemize}
   \item 境界層の外の速さ $U_e$ と，境界層の厚さ $\delta_{99}$（$u=0.99U_e$ となる $y$）。
   \item 排除厚さ $\delta^*$，運動量厚さ $\theta$ と形状係数 $H$：
@@ -113,17 +113,17 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
       \theta = \int_0^\infty\frac{u}{U_e}\qty(1-\frac{u}{U_e})dy,\qquad
       H = \frac{\delta^*}{\theta}
     \end{equation}
-    $\delta^*$ は境界層のために流れが外へ押しのけられる厚さ，$\theta$ は境界層で失われた運動量に相当する厚さである。
-    積分は $y=3\delta_{99}$ まで台形公式で行う。
+    $\delta^*$ は境界層のために流れが外へ押しのけられる厚さ，$\theta$ は境界層で失われた運動量に相当する厚さです。
+    積分は $y=3\delta_{99}$ まで台形公式で行います。
   \item 局所の摩擦係数 $c_f$ と摩擦速度 $u_\tau$：壁のせん断応力 $\tau_w = \nu\,\partial u/\partial y|_w$ から
-    $c_f = 2\tau_w$，$u_\tau = \sqrt{\tau_w}$ とする（$\rho=U=1$）。
+    $c_f = 2\tau_w$，$u_\tau = \sqrt{\tau_w}$ とします（$\rho=U=1$）。
 \end{itemize}
-壁での速度勾配は，壁（$u=0$）と壁から2つの点（$j=2,3$）を通る2次式 $u = ay + by^2$ の傾き $a$ として求める。
+壁での速度勾配は，壁（$u=0$）と壁から2つの点（$j=2,3$）を通る2次式 $u = ay + by^2$ の傾き $a$ として求めます。
 壁から $j=2$ の点までの距離を $h_1$，$j=2$ から $j=3$ までを $h_2$ とすると
 \begin{equation*}
   u_2 = ah_1 + bh_1^2,\qquad u_3 = a(h_1+h_2) + b(h_1+h_2)^2
 \end{equation*}
-である。$b$ を消すために，1つ目の式に $(h_1+h_2)^2$，2つ目の式に $h_1^2$ を掛けて引くと
+です。$b$ を消すために，1つ目の式に $(h_1+h_2)^2$，2つ目の式に $h_1^2$ を掛けて引くと
 \begin{equation*}
   u_2(h_1+h_2)^2 - u_3h_1^2 = a\qty{h_1(h_1+h_2)^2 - (h_1+h_2)h_1^2} = a\,h_1h_2(h_1+h_2)
 \end{equation*}
@@ -131,30 +131,30 @@ $\Cf$ は計算履歴の後半 $1/3$ の平均である。
 \begin{equation}
   \eval{\pdv{u}{y}}_w = a = \frac{u_2(h_1+h_2)^2 - u_3h_1^2}{h_1h_2(h_1+h_2)}
 \end{equation}
-である。間隔が不等でも2次精度で勾配が求まる。
+です。間隔が不等でも2次精度で勾配が求まります。
 
 \subsection{層流：Blasius 解との比較}
-圧力勾配のない平板の層流境界層では，速度分布は $x$ によらず同じ形になる（相似）。
+圧力勾配のない平板の層流境界層では，速度分布は $x$ によらず同じ形になります（相似）。
 相似変数 $\eta = y\sqrt{U/(\nu x)}$ と流れ関数 $\psi = \sqrt{\nu Ux}\,f(\eta)$ を用いると，
 境界層の方程式は常微分方程式
 \begin{equation}
   f''' + \frac12ff'' = 0,\qquad f(0)=f'(0)=0,\quad f'(\infty)=1
   \label{eq:blasius-ode}
 \end{equation}
-になり，速度は $u/U = f'(\eta)$ で与えられる（Blasius 解\cite{blasius1908,schlichting2017}）。
+になり，速度は $u/U = f'(\eta)$ で与えられます（Blasius 解\cite{blasius1908,schlichting2017}）。
 この式は，$f''(0)$ を仮に決めて4次の Runge--Kutta 法で $\eta$ の大きいところまで積分し，
-$f'(\infty)=1$ になるまで $f''(0)$ を二分法で直す（試し打ち法）ことで解ける。
-結果は $f''(0) = 0.33206$，$\eta_{99} = 4.910$，$\delta^*\sqrt{\Rey_x}/x = 1.7208$，$\theta\sqrt{\Rey_x}/x = 0.6641$，$H = 2.591$ である。
+$f'(\infty)=1$ になるまで $f''(0)$ を二分法で直す（試し打ち法）ことで解けます。
+結果は $f''(0) = 0.33206$，$\eta_{99} = 4.910$，$\delta^*\sqrt{\Rey_x}/x = 1.7208$，$\theta\sqrt{\Rey_x}/x = 0.6641$，$H = 2.591$ です。
 壁の勾配は $\partial u/\partial y = Uf''(\eta)\,\partial\eta/\partial y = Uf''(0)\sqrt{U/(\nu x)}$ なので
 \begin{equation}
   c_f = \frac{2\nu}{U^2}\eval{\pdv{u}{y}}_w = 2f''(0)\sqrt{\frac{\nu}{Ux}} = \frac{0.664}{\sqrt{\Rey_x}}
 \end{equation}
-となる。これを $x=0$ から $L$ まで平均すると，$\Cf = 1.328/\sqrt{\Rey}$（\cref{eq:blasius}）が得られる。
+となります。これを $x=0$ から $L$ まで平均すると，$\Cf = 1.328/\sqrt{\Rey}$（\cref{eq:blasius}）が得られます。
 
-計算の速度分布を $\eta$ で整理して\cref{fig:bl-lam-u}に示す。
-5つの断面の分布が1本の Blasius 解に重なり，相似の性質がそのまま再現されている。
-$x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示す。$\delta^*$，$\theta$，$H$ は Blasius 解と 0.2\% 以内，$c_f$ は 1\% 以内で一致する。
-境界層の中の格子点は 14～15 点にすぎないが，それで十分な精度が得られている。
+計算の速度分布を $\eta$ で整理して\cref{fig:bl-lam-u}に示します。
+5つの断面の分布が1本の Blasius 解に重なり，相似の性質がそのまま再現されています。
+$x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示します。$\delta^*$，$\theta$，$H$ は Blasius 解と 0.2\% 以内，$c_f$ は 1\% 以内で一致します。
+境界層の中の格子点は 14～15 点にすぎないが，それで十分な精度が得られています。
 
 \begin{figure}[!htbp]
   \centering
@@ -197,11 +197,11 @@ $x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示す。$\delta^*$，$\thet
   \par\smallskip\footnotesize 括弧内は Blasius 解との差。最大の差は $y<3\delta_{99}$ の格子点での $|u/U_e - f'(\eta)|$ の最大値。
 \end{table}
 
-$c_f\sqrt{\Rey_x}$ と $H$ の $x$ 方向の変化を\cref{fig:bl-lam-cf}に示す。
-板の中央部では Blasius 解の一定値に近いが，前縁と後縁の近くではずれる。
-前縁の近くでは境界層が格子の間隔より薄く，壁の勾配を表しきれないので $c_f$ が小さい。
-後縁の近くでは，後縁で壁の条件が対称面に変わる影響が上流へ及び，$c_f$ が大きくなる（後縁の近くの摩擦の増加は理論でも知られている\cite{schlichting2017}）。
-\cref{tab:flatplate}の層流の $\Cf$ が Blasius の式に近い値になるのは，前縁の近くの不足と後縁の近くの超過が打ち消し合うためである。
+$c_f\sqrt{\Rey_x}$ と $H$ の $x$ 方向の変化を\cref{fig:bl-lam-cf}に示します。
+板の中央部では Blasius 解の一定値に近いが，前縁と後縁の近くではずれます。
+前縁の近くでは境界層が格子の間隔より薄く，壁の勾配を表しきれないので $c_f$ が小さいです。
+後縁の近くでは，後縁で壁の条件が対称面に変わる影響が上流へ及び，$c_f$ が大きくなります（後縁の近くの摩擦の増加は理論でも知られている\cite{schlichting2017}）。
+\cref{tab:flatplate}の層流の $\Cf$ が Blasius の式に近い値になるのは，前縁の近くの不足と後縁の近くの超過が打ち消し合うためです。
 
 \begin{figure}[!htbp]
   \centering
@@ -223,7 +223,7 @@ $c_f\sqrt{\Rey_x}$ と $H$ の $x$ 方向の変化を\cref{fig:bl-lam-cf}に示�
 \end{figure}
 
 \subsection{乱流：壁法則との比較}
-乱流境界層の壁の近くでは，速度は壁のせん断応力と粘性だけで決まる。
+乱流境界層の壁の近くでは，速度は壁のせん断応力と粘性だけで決まります。
 摩擦速度 $u_\tau$ で無次元化した
 \begin{equation}
   u^+ = \frac{u}{u_\tau},\qquad y^+ = \frac{yu_\tau}{\nu}
@@ -233,26 +233,26 @@ $c_f\sqrt{\Rey_x}$ と $H$ の $x$ 方向の変化を\cref{fig:bl-lam-cf}に示�
 \begin{equation}
   u^+ = \frac{1}{\kappa}\ln y^+ + B\qquad(\kappa=0.41,\ B=5.0)
 \end{equation}
-である。Spalding の式\cite{spalding1961}は，この2つとその間をつなぐ1本の式である。
+です。Spalding の式\cite{spalding1961}は，この2つとその間をつなぐ1本の式です。
 \begin{equation}
   y^+ = u^+ + e^{-\kappa B}\qty[e^{\kappa u^+} - 1 - \kappa u^+ - \frac{(\kappa u^+)^2}{2} - \frac{(\kappa u^+)^3}{6}]
 \end{equation}
-境界層の外側（外層）では，速度は対数則より少し大きくなる。Coles はこれを後流関数 $w = 2\sin^2(\pi y/2\delta)$ で表した\cite{coles1956}。
+境界層の外側（外層）では，速度は対数則より少し大きくなります。Coles はこれを後流関数 $w = 2\sin^2(\pi y/2\delta)$ で表した\cite{coles1956}。
 \begin{equation}
   u^+ = u^+_{\mathrm{Spalding}}(y^+) + \frac{\Pi}{\kappa}\,w\qty(\frac{y}{\delta})
 \end{equation}
 後流の強さ $\Pi$ は運動量厚さのレイノルズ数 $\Rey_\theta = U\theta/\nu$ が大きいと 0.55 で，
 $\Rey_\theta$ が小さいと小さくなる\cite{cebeci1974}。
-理論の分布は，計算の値を使わずに，Schoenherr の式の局所の形（次項）から $c_f$，$u_\tau$，$\theta$ を求め，$\Pi$ と $\delta$ を決めて作った。
+理論の分布は，計算の値を使わずに，Schoenherr の式の局所の形（次項）から $c_f$，$u_\tau$，$\theta$ を求め，$\Pi$ と $\delta$ を決めて作りました。
 
-$x=0.514$ の断面の $u^+$ と $y^+$ を\cref{fig:bl-turb-uplus}に示す。$u_\tau$ は計算の壁の勾配から求めた。
+$x=0.514$ の断面の $u^+$ と $y^+$ を\cref{fig:bl-turb-uplus}に示します。$u_\tau$ は計算の壁の勾配から求めました。
 \begin{itemize}
-  \item 壁の隣の点は $y^+\approx1$ にあり，粘性底層（$y^+<5$）では4ケースとも $u^+=y^+$ に乗る。Spalding の式との差は 0.07 以下である。
-  \item 対数域では，計算は Spalding の式より $u^+$ で 0.3～0.6 上にある。対数域の点に $u^+=(1/\kappa)\ln y^+ + B$ を当てはめると，
-    $\Rey=10^7$，$3\times10^7$ では $\kappa\approx0.40$，$B\approx5.0$～5.2 となる。
-    Baldwin--Lomax モデルの内層の混合距離の定数 $\kappa=0.40$（\cref{sec:bl}）がそのまま現れており，$B$ も実験のばらつき（5.0～5.5）の範囲内である。
-  \item 外層の盛り上がり（後流）も，Coles の複合則とほぼ同じ高さと位置に現れている。
-    $\Rey=10^6$ では $\Rey_\theta$ が約 1200 と小さく，対数域が狭い。
+  \item 壁の隣の点は $y^+\approx1$ にあり，粘性底層（$y^+<5$）では4ケースとも $u^+=y^+$ に乗ります。Spalding の式との差は 0.07 以下です。
+  \item 対数域では，計算は Spalding の式より $u^+$ で 0.3～0.6 上にあります。対数域の点に $u^+=(1/\kappa)\ln y^+ + B$ を当てはめると，
+    $\Rey=10^7$，$3\times10^7$ では $\kappa\approx0.40$，$B\approx5.0$～5.2 となります。
+    Baldwin--Lomax モデルの内層の混合距離の定数 $\kappa=0.40$（\cref{sec:bl}）がそのまま現れており，$B$ も実験のばらつき（5.0～5.5）の範囲内です。
+  \item 外層の盛り上がり（後流）も，Coles の複合則とほぼ同じ高さと位置に現れています。
+    $\Rey=10^6$ では $\Rey_\theta$ が約 1200 と小さく，対数域が狭いです。
 \end{itemize}
 
 \begin{figure}[!htbp]
@@ -292,22 +292,22 @@ $x=0.514$ の断面の $u^+$ と $y^+$ を\cref{fig:bl-turb-uplus}に示す。$u
 \begin{equation}
   c_f = \frac{0.558\,\Cf}{0.558 + 2\sqrt{\Cf}}
 \end{equation}
-で求められる\cite{schlichting2017}。また，圧力勾配のない平板では運動量の釣り合いから $d\theta/dx = c_f/2$ であり，
-これを積分すると $\theta = x\Cf/2$ となる。
+で求められる\cite{schlichting2017}。また，圧力勾配のない平板では運動量の釣り合いから $d\theta/dx = c_f/2$ で，
+これを積分すると $\theta = x\Cf/2$ となります。
 形状係数は，平衡境界層の Clauser の式\cite{clauser1956}
 \begin{equation}
   H = \frac{1}{1-G\sqrt{c_f/2}}\qquad(G=6.8)
 \end{equation}
-で表される。
+で表されます。
 
-局所の $c_f$ と $H$ を $\Rey_x$ で整理して\cref{fig:bl-turb-cf}に，$x=0.514$ の断面の値を\cref{tab:bl-turb}に示す。
-$\Rey_x$ で並べると4ケースが1本の線に近くなる。
+局所の $c_f$ と $H$ を $\Rey_x$ で整理して\cref{fig:bl-turb-cf}に，$x=0.514$ の断面の値を\cref{tab:bl-turb}に示します。
+$\Rey_x$ で並べると4ケースが1本の線に近くなります。
 \begin{itemize}
-  \item $c_f$ は Schoenherr の式より 1～6\% 小さく，レイノルズ数が大きいほど差が小さい。
-    これが\cref{tab:flatplate}の $\Cf$ の過小評価のもとである。
-  \item $H$ は $\Rey_x>10^6$ では Clauser の式と 1\% 以内で一致する。前縁の近く（$\Rey_\theta<500$）で $H$ が大きいのは，
-    前縁から乱流とした計算で境界層がまだ平衡に達していないためであり，この範囲では理論の式も当てはまらない。
-  \item 断面から求めた $\theta$ と，計算の $c_f$ を前縁から積分した $\theta$ の差は，$\Rey=10^6$ で 5\% 以内，$3\times10^6$ 以上で 3\% 以内であり，運動量の釣り合いが保たれている。
+  \item $c_f$ は Schoenherr の式より 1～6\% 小さく，レイノルズ数が大きいほど差が小さいです。
+    これが\cref{tab:flatplate}の $\Cf$ の過小評価のもとです。
+  \item $H$ は $\Rey_x>10^6$ では Clauser の式と 1\% 以内で一致します。前縁の近く（$\Rey_\theta<500$）で $H$ が大きいのは，
+    前縁から乱流とした計算で境界層がまだ平衡に達していないためで，この範囲では理論の式も当てはまりません。
+  \item 断面から求めた $\theta$ と，計算の $c_f$ を前縁から積分した $\theta$ の差は，$\Rey=10^6$ で 5\% 以内，$3\times10^6$ 以上で 3\% 以内で，運動量の釣り合いが保たれています。
 \end{itemize}
 
 \begin{figure}[!htbp]
@@ -350,17 +350,17 @@ $\Rey_x$ で並べると4ケースが1本の線に近くなる。
   \end{tabular}
   \par\smallskip\footnotesize
   理論：$c_f$ は Schoenherr の局所の形，$H$ は Clauser の式，$\delta_{99}$ は Coles の複合則（$\Pi$ は $\Rey_\theta$ から）。
-  括弧内は理論との差。$\Rey_\theta$ は計算の $\theta$ から求めた。
+  括弧内は理論との差。$\Rey_\theta$ は計算の $\theta$ から求めました。
 \end{table}
 
-$\Rey_\theta$ が 1000 を超えるところでは，$c_f$，$H$，$\delta_{99}$ はいずれも理論と数\% 以内で一致する。
-$\Rey=10^6$ の $\delta_{99}$ の差が大きいのは，$\Rey_\theta$ が小さく，$\Pi$ の式が当てはまりにくい範囲であるためである。
+$\Rey_\theta$ が 1000 を超えるところでは，$c_f$，$H$，$\delta_{99}$ はいずれも理論と数\% 以内で一致します。
+$\Rey=10^6$ の $\delta_{99}$ の差が大きいのは，$\Rey_\theta$ が小さく，$\Pi$ の式が当てはまりにくい範囲であるためです。
 以上から，CFDShip CLASSICAL は $\Cf$ だけでなく境界層の中の速度分布も，層流では Blasius 解どおりに，
-乱流では Baldwin--Lomax モデルの性質（$\kappa=0.40$）の範囲で壁法則どおりに求めていることがわかる。
+乱流では Baldwin--Lomax モデルの性質（$\kappa=0.40$）の範囲で壁法則どおりに求めていることがわかります。
 
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:verif-summary}
-本章の検証の結果を\cref{tab:verif-summary}にまとめる。
+本章の検証の結果を\cref{tab:verif-summary}にまとめます。
 
 \begin{table}[!htbp]
   \centering

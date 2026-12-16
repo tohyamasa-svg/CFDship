@@ -4,13 +4,13 @@
 \chapter{Wigley 船型での検証}\label{ch:wigley}
 
 本章と\cref{ch:ships}の2章では，これまでに構築・検証した CFDShip CLASSICAL を用いて，
-自由表面を伴う船体まわりの流れを計算し，水槽試験の計測値と比較する。
-対象は 8 船型 13 ケースであり，次の二つに分けて述べる。
+自由表面を伴う船体まわりの流れを計算し，水槽試験の計測値と比較します。
+対象は 8 船型 13 ケースで，次の二つに分けて述べます。
 \begin{description}
-  \item[\cref{ch:wigley}] 船の形が数式で与えられる Wigley 船型で，CFDShip CLASSICAL の精度を検証する。
-  \item[\cref{ch:ships}] 実在の船に近い形の多種の船舶（痩せ型船，肥大船，コンテナ船）に応用する。
+  \item[\cref{ch:wigley}] 船の形が数式で与えられる Wigley 船型で，CFDShip CLASSICAL の精度を検証します。
+  \item[\cref{ch:ships}] 実在の船に近い形の多種の船舶（痩せ型船，肥大船，コンテナ船）に応用します。
 \end{description}
-本章では，まず2章に共通する計算条件と抵抗の求め方を説明し，そのあと Wigley 船型の結果を示す。
+本章では，まず2章に共通する計算条件と抵抗の求め方を説明し，そのあと Wigley 船型の結果を示します。
 
 % 波形グラフ用のマクロ: \shipplot[凡例の位置]{データ名}{縦軸}{横軸}{xmin}{xmax}{実験の凡例}
 %   凡例の位置の例: north east（既定）, south east, north west
@@ -48,10 +48,10 @@
 
 % ---------------------------------------------------------------------
 \section{計算対象と条件}\label{sec:ship-condition}
-計算した船型と条件を\cref{tab:ship-cases}に示す。
-条件はすべて沈下・トリム固定，プロペラ・舵なしの模型スケールである。
-模型のレイノルズ数は $2.8\times10^6$～$1.3\times10^7$ の範囲にある。
-各船型の主要目は，それぞれの章で示す（\cref{tab:wigley-dims,tab:ships-dims}）。
+計算した船型と条件を\cref{tab:ship-cases}に示します。
+条件はすべて沈下・トリム固定，プロペラ・舵なしの模型スケールです。
+模型のレイノルズ数は $2.8\times10^6$～$1.3\times10^7$ の範囲にあります。
+各船型の主要目は，それぞれの章で示します（\cref{tab:wigley-dims,tab:ships-dims}）。
 
 \begin{table}[!htbp]
   \centering
@@ -70,21 +70,21 @@
   \end{tabular}
 \end{table}
 
-格子はすべて同じ方法で作った H-H 型の格子であり，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）である。
+格子はすべて同じ方法で作った H-H 型の格子で，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）です。
 H-H 型とは，上から見た水平面でも，船の前から見た横断面でも，格子線が H の字のように並ぶ格子のことで，
-$i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かう（\cref{sec:curvilinear}）。
-入力パラメータも全船型で共通である（\cref{tab:fs-input}）。
-Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は各章の対象船型の節（\cref{sec:ships-target}）に示す。
-計算では，船の大きさは $\Rey$ と $\Fr$ として与えている。
+$i$ が流れの向き，$j$ が船体から外へ，$k$ が水面から下へ向かいます（\cref{sec:curvilinear}）。
+入力パラメータも全船型で共通です（\cref{tab:fs-input}）。
+Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は各章の対象船型の節（\cref{sec:ships-target}）に示します。
+計算では，船の大きさは $\Rey$ と $\Fr$ として与えています。
 
 % ---------------------------------------------------------------------
 \section{抵抗の評価}\label{sec:resistance}
 船体表面（種類0の $j=1$ の格子面）を，隣り合う4つの格子点 $(i,k)$，$(i+1,k)$，$(i,k+1)$，$(i+1,k+1)$ で囲まれた面要素に分け，
-面要素ごとの力の和で表面積分を近似する。力は $\frac12\rho U^2S$ で割って係数にする
+面要素ごとの力の和で表面積分を近似します。力は $\frac12\rho U^2S$ で割って係数にします
 （$S$ は浸水表面積。無次元では $\rho=U=1$ なので，和に $2/S$ を掛ける）。
 
 \subsection{面要素の面積と法線}
-面要素と対角線の関係を\cref{fig:ship-panel}に示す。
+面要素と対角線の関係を\cref{fig:ship-panel}に示します。
 \begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.46\linewidth}\centering
@@ -131,16 +131,16 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
   \bm{E} = \bm{d}_1\times\bm{d}_2
   = \qty(d_{1y}d_{2z}-d_{1z}d_{2y},\ d_{1z}d_{2x}-d_{1x}d_{2z},\ d_{1x}d_{2y}-d_{1y}d_{2x})
 \end{equation}
-は面要素に垂直で，その大きさの半分が面要素の面積である（平らな四角形なら厳密）。
+は面要素に垂直で，その大きさの半分が面要素の面積です（平らな四角形なら厳密）。
 \begin{equation}
   \Delta A = \frac12|\bm{E}|,\qquad
   \Delta A_{yz} = \frac12 E_x = \frac12\qty(d_{1y}d_{2z}-d_{1z}d_{2y})
 \end{equation}
-$\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で，圧力の $x$ 方向の力に使う。
-2辺のベクトルの外積で面積を求めると1次精度で，Wigley 船では $C_P$ が 3\% 大きく出た。
+$\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で，圧力の $x$ 方向の力に使います。
+2辺のベクトルの外積で面積を求めると1次精度で，Wigley 船では $C_P$ が 3\% 大きく出ました。
 
 \subsection{摩擦抵抗}
-摩擦抵抗は，壁の点（$j=1$）とその隣の点（$j=2$）の間の速度の変化から求める（\cref{fig:ship-friction}）。
+摩擦抵抗は，壁の点（$j=1$）とその隣の点（$j=2$）の間の速度の変化から求めます（\cref{fig:ship-friction}）。
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
@@ -166,13 +166,13 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
     \fill[red] (P1) circle (1.6pt);
     \node[align=left] at (-0.3,2.4) [anchor=west] {壁では $\uvec=0$};
   \end{tikzpicture}
-  \caption{壁のせん断応力の近似。壁の隣の点 $(i,2,k)$ の速度の壁に沿う成分を，壁からの距離 $\delta_n$ で割って速度勾配とする。
+  \caption{壁のせん断応力の近似。壁の隣の点 $(i,2,k)$ の速度の壁に沿う成分を，壁からの距離 $\delta_n$ で割って速度勾配とします。
     格子線は壁に垂直とは限らないので，$\delta_n$ は2点の差のベクトルを法線に射影した長さとする}\label{fig:ship-friction}
 \end{figure}
 
-壁のせん断応力は，壁に沿う向きの速度が壁から離れるにつれてどれだけ増えるか（速度勾配）に粘性係数を掛けたものである。
-壁の上では速度は 0 なので，壁の隣の点（$j=2$）の「壁に沿う向きの速度」を壁からの距離で割れば，速度勾配が近似できる。
-そのために，点 $(i,2,k)$ の速度を，格子線の向きの成分に分ける。
+壁のせん断応力は，壁に沿う向きの速度が壁から離れるにつれてどれだけ増えるか（速度勾配）に粘性係数を掛けたものです。
+壁の上では速度は 0 なので，壁の隣の点（$j=2$）の「壁に沿う向きの速度」を壁からの距離で割れば，速度勾配が近似できます。
+そのために，点 $(i,2,k)$ の速度を，格子線の向きの成分に分けます。
 
 \paragraph{速度を格子線の向きに分ける}
 点 $(i,2,k)$ を通る3本の格子線の接線のベクトルを
@@ -181,8 +181,8 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
   \bm{r}_\eta = \qty(x_\eta,\ y_\eta,\ z_\eta),\qquad
   \bm{r}_\zeta = \qty(x_\zeta,\ y_\zeta,\ z_\zeta)
 \end{equation}
-とする。$\bm{r}_\xi$ は $i$ の向き（船の前後），$\bm{r}_\zeta$ は $k$ の向き（深さ）の格子線に沿い，
-どちらも船体表面（$j=1$）とほぼ平行な $j=2$ の格子面の中にある。$\bm{r}_\eta$ は $j$ の向き，すなわち壁から離れる向きである。
+とします。$\bm{r}_\xi$ は $i$ の向き（船の前後），$\bm{r}_\zeta$ は $k$ の向き（深さ）の格子線に沿い，
+どちらも船体表面（$j=1$）とほぼ平行な $j=2$ の格子面の中にあります。$\bm{r}_\eta$ は $j$ の向き，すなわち壁から離れる向きです。
 速度 $\uvec=(u,v,w)$ を，この3本のベクトルの和
 \begin{equation}
   \uvec = U\bm{r}_\xi + V\bm{r}_\eta + W\bm{r}_\zeta
@@ -195,14 +195,14 @@ $\Delta A_{yz}$ は面要素の $yz$ 面への投影面積（符号付き）で�
   W = \zeta_x u + \zeta_y v + \zeta_z w
   \label{eq:ship-contra}
 \end{equation}
-である。これを確かめる。\cref{sec:curvilinear}で見たように，計量の行列 $N$ は $M$ の逆行列なので，$NM$ も単位行列である。
+です。これを確かめます。\cref{sec:curvilinear}で見たように，計量の行列 $N$ は $M$ の逆行列なので，$NM$ も単位行列です。
 $NM$ の成分を書くと
 \begin{equation*}
   \xi_x x_\xi + \eta_x x_\eta + \zeta_x x_\zeta = 1,\quad
   \xi_y x_\xi + \eta_y x_\eta + \zeta_y x_\zeta = 0,\quad
   \xi_z x_\xi + \eta_z x_\eta + \zeta_z x_\zeta = 0
 \end{equation*}
-などである（$y$，$z$ の列も同様）。\cref{eq:ship-udecomp} の右辺の $x$ 成分に \cref{eq:ship-contra} を代入して $u,v,w$ でくくると
+などです（$y$，$z$ の列も同様）。\cref{eq:ship-udecomp} の右辺の $x$ 成分に \cref{eq:ship-contra} を代入して $u,v,w$ でくくると
 \begin{align}
   U x_\xi + V x_\eta + W x_\zeta
   &= \qty(\xi_x u + \xi_y v + \xi_z w)x_\xi + \qty(\eta_x u + \eta_y v + \eta_z w)x_\eta \notag\\
@@ -212,38 +212,38 @@ $NM$ の成分を書くと
   &\quad + w\qty(\xi_z x_\xi + \eta_z x_\eta + \zeta_z x_\zeta) \notag\\
   &= u\cdot1 + v\cdot0 + w\cdot0 = u
 \end{align}
-となり，たしかに $u$ に戻る。$y$，$z$ 成分も同様に
+となり，たしかに $u$ に戻ります。$y$，$z$ 成分も同様に
 \begin{equation}
   u = U x_\xi + V x_\eta + W x_\zeta,\qquad
   v = U y_\xi + V y_\eta + W y_\zeta,\qquad
   w = U z_\xi + V z_\eta + W z_\zeta
 \end{equation}
-である。
+です。
 
 \paragraph{壁に沿う成分}
-\cref{eq:ship-udecomp} の3つの項のうち，$U\bm{r}_\xi$ と $W\bm{r}_\zeta$ は格子面の中の向き，すなわち壁に沿う向きの速度であり，
-$V\bm{r}_\eta$ は壁から離れる向きの速度である。そこで，壁に沿う速度を
+\cref{eq:ship-udecomp} の3つの項のうち，$U\bm{r}_\xi$ と $W\bm{r}_\zeta$ は格子面の中の向き，すなわち壁に沿う向きの速度で，
+$V\bm{r}_\eta$ は壁から離れる向きの速度です。そこで，壁に沿う速度を
 \begin{equation}
   \uvec_t = U_2\bm{r}_\xi + W_2\bm{r}_\zeta
 \end{equation}
-とする（添字 2 は点 $(i,2,k)$ の値）。抵抗に必要なのは船の前後（$x$）の向きの成分なので，
+とします（添字 2 は点 $(i,2,k)$ の値）。抵抗に必要なのは船の前後（$x$）の向きの成分なので，
 $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
 \begin{equation}
   u_t = U_2x_\xi + W_2x_\zeta
 \end{equation}
-となる。$x_\xi$，$x_\zeta$ は点 $(i,2,k)$ での中心差分
+となります。$x_\xi$，$x_\zeta$ は点 $(i,2,k)$ での中心差分
 \begin{equation}
   x_\xi = \frac{x_{i+1,2,k}-x_{i-1,2,k}}{2},\qquad x_\zeta = \frac{x_{i,2,k+1}-x_{i,2,k-1}}{2}
 \end{equation}
-で求める。水線（$k=1$）では $k-1$ の点がないので，片側差分 $x_\zeta = x_{i,2,2}-x_{i,2,1}$ とする。
-なお，格子線 $\bm{r}_\eta$ が壁に垂直でないときは $V\bm{r}_\eta$ にも壁に沿う向きの成分がわずかに含まれるが，ここでは含めない。
+で求めます。水線（$k=1$）では $k-1$ の点がないので，片側差分 $x_\zeta = x_{i,2,2}-x_{i,2,1}$ とします。
+なお，格子線 $\bm{r}_\eta$ が壁に垂直でないときは $V\bm{r}_\eta$ にも壁に沿う向きの成分がわずかに含まれますが，ここでは含めません。
 
 \paragraph{壁からの距離}
 壁からの距離は，点 $(i,2,k)$ と $(i,1,k)$ の差のベクトルを面要素の法線 $\bm{E}/|\bm{E}|$ に射影して
 \begin{equation}
   \delta_n = \frac{\qty|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|}{|\bm{E}|}
 \end{equation}
-とする（\cref{fig:ship-friction}）。格子線は壁に垂直とは限らないので，2点の距離そのものではなく，壁に垂直な成分を使う。
+とします（\cref{fig:ship-friction}）。格子線は壁に垂直とは限らないので，2点の距離そのものではなく，壁に垂直な成分を使います。
 
 \paragraph{摩擦抵抗係数}
 壁のせん断応力の $x$ 成分を $\nu u_t/\delta_n$ で近似し（無次元では $\nu=1/\Rey$），面積 $\Delta A$ を掛けて足し合わせると
@@ -251,12 +251,12 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
   C_F = \frac{2}{S}\sum_{i,k}\nu\,\frac{U_2x_\xi + W_2x_\zeta}{\delta_n}\,\Delta A
   \label{eq:ship-cf}
 \end{equation}
-である。
+です。
 
 \paragraph{コードとの対応}
-この計算のコードを\cref{lst:ship-cf}に，式の記号とコードの名前の対応を\cref{tab:ship-cf-names}に示す。
-コードでは $1/\delta_n$ を $\Delta A = |\bm{E}|/2$ を使って $1/\delta_n = 2\Delta A/|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|$ と計算している。
-また，$2/S$ の 2 は面要素ごとの \texttt{cfcv\_e}，\texttt{cfcv\_s} に掛けておき，最後に面積の和 \texttt{area}（$S$）で割る。
+この計算のコードを\cref{lst:ship-cf}に，式の記号とコードの名前の対応を\cref{tab:ship-cf-names}に示します。
+コードでは $1/\delta_n$ を $\Delta A = |\bm{E}|/2$ を使って $1/\delta_n = 2\Delta A/|(\bm{r}_{i,2,k}-\bm{r}_{i,1,k})\cdot\bm{E}|$ と計算しています。
+また，$2/S$ の 2 は面要素ごとの \texttt{cfcv\_e}，\texttt{cfcv\_s} に掛けておき，最後に面積の和 \texttt{area}（$S$）で割ります。
 
 \placecode{fortran}{ch6/friction.f}{摩擦抵抗の計算}{lst:ship-cf}
 
@@ -282,16 +282,16 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
 \end{table}
 
 \subsection{圧力抵抗}
-圧力抵抗は，船体表面に働く圧力の力の $x$ 成分（船の前後の向きの成分）を足し合わせて求める。
-ただし，計算の圧力 $p$ は静水圧を除いた圧力である（\cref{sec:fs-eq}）。
-船体の格子が静止水面より下にだけある部分では，静水圧による力は浮力として上向きに働くだけで $x$ 成分をもたないので，$p$ だけを積分すればよい。
-しかし，水面の付近では，波で水面が上下するので静水圧の分も考える必要がある。
-そのため，圧力抵抗係数は次の4つの項の和とする。
+圧力抵抗は，船体表面に働く圧力の力の $x$ 成分（船の前後の向きの成分）を足し合わせて求めます。
+ただし，計算の圧力 $p$ は静水圧を除いた圧力です（\cref{sec:fs-eq}）。
+船体の格子が静止水面より下にだけある部分では，静水圧による力は浮力として上向きに働くだけで $x$ 成分をもたないので，$p$ だけを積分すればよいです。
+しかし，水面の付近では，波で水面が上下するので静水圧の分も考える必要があります。
+そのため，圧力抵抗係数は次の4つの項の和とします。
 \begin{equation}
   C_P = \frac{2}{S}\qty[\sum_{i,k}\bar p\,\Delta A_{yz} + F_{\mathrm{wl}} + F_{\mathrm{mg}} + F_{\mathrm{lid}}]
   \label{eq:ship-coef}
 \end{equation}
-全抵抗係数は $C_T = C_F + C_P$ である。各項の意味と，どの船で使うかを\cref{tab:ship-cp-terms}にまとめる。
+全抵抗係数は $C_T = C_F + C_P$ です。各項の意味と，どの船で使うかを\cref{tab:ship-cp-terms}にまとめます。
 
 \begin{table}[!htbp]
   \centering
@@ -306,7 +306,7 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
   \end{tabular}
   \par\smallskip
   \parbox{\linewidth}{\footnotesize 本書の計算では，格子は移動格子とし（\cref{sec:movegrid}），固定格子とふたはトランサムありの船（KCS，DTC）の
-  船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使う。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わる。}
+  船尾側（$w_i<1$ の断面，\cref{sec:transom}）だけで使います。したがって，$F_{\mathrm{wl}}$ と $F_{\mathrm{lid}}$ はこれらの船だけで加わります。}
 \end{table}
 
 \paragraph{面要素に働く圧力 $\sum\bar p\,\Delta A_{yz}$}
@@ -314,8 +314,8 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
 \begin{equation}
   \bar p = \frac14\qty(p_{i,1,k}+p_{i+1,1,k}+p_{i,1,k+1}+p_{i+1,1,k+1})
 \end{equation}
-が面要素を垂直に押す。その力は $\bar p\,\Delta A$ であり，$x$ 成分は，面要素を $yz$ 面に投影した面積 $\Delta A_{yz}$ を使って $\bar p\,\Delta A_{yz}$ となる
-（\cref{fig:ship-p-panel}）。船首のように水の流れに向かい合う面では正の圧力が船を後ろへ押し，抵抗になる。
+が面要素を垂直に押します。その力は $\bar p\,\Delta A$ で，$x$ 成分は，面要素を $yz$ 面に投影した面積 $\Delta A_{yz}$ を使って $\bar p\,\Delta A_{yz}$ となります
+（\cref{fig:ship-p-panel}）。船首のように水の流れに向かい合う面では正の圧力が船を後ろへ押し，抵抗になります。
 
 \begin{figure}[!htbp]
   \centering
@@ -335,13 +335,13 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
 \end{figure}
 
 \paragraph{固定格子の水線の補正 $F_{\mathrm{wl}}$}
-格子を動かさない部分（固定格子）では，船体の格子は静止水面 $z=0$ までしかない。
-波の山では水面が $h$ だけ上がり，格子のない $0<-z<h$ の帯にも水が接している（\cref{fig:ship-p-wl}）。
+格子を動かさない部分（固定格子）では，船体の格子は静止水面 $z=0$ までしかありません。
+波の山では水面が $h$ だけ上がり，格子のない $0<-z<h$ の帯にも水が接しています（\cref{fig:ship-p-wl}）。
 この帯に働く全圧力（静水圧）は水面で 0，$z=0$ で $h/\Fr^2$ と直線的に変わるので，水線の単位長さあたりの力は
 \begin{equation*}
   \int_0^h \frac{h-\zeta}{\Fr^2}\,d\zeta = \frac{h^2}{2\Fr^2}
 \end{equation*}
-である。波の谷では逆に，格子の上端より下まで水面が下がり，水に触れていない帯の分を引く（式の形は同じ）。
+です。波の谷では逆に，格子の上端より下まで水面が下がり，水に触れていない帯の分を引きます（式の形は同じ）。
 
 \begin{figure}[!htbp]
   \centering
@@ -368,29 +368,29 @@ $\bm{a} = \bm{r}_{i+1,1,1}-\bm{r}_{i,1,1}$，$\bm{b} = \bm{r}_{i,1,2}-\bm{r}_{i,
   \Delta l = \sqrt{a_x^2+a_y^2},\quad
   \overline{h^2} = \frac12\qty(h_i^2 + h_{i+1}^2)
 \end{equation}
-を作る。$\Delta l$ は水線の長さ，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$ は水平面内の法線の $x$ 成分（の符号を変えたもの）なので，
+を作ります。$\Delta l$ は水線の長さ，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$ は水平面内の法線の $x$ 成分（の符号を変えたもの）なので，
 帯の力の $x$ 成分を水線に沿って足して
 \begin{equation}
   F_{\mathrm{wl}} = \sum_i \frac{A_{yz}}{\sqrt{A_{yz}^2+A_{zx}^2}}\,\frac{\overline{h^2}}{2\Fr^2}\,\Delta l
 \end{equation}
-となる。格子を一部だけ動かす断面（$0<w_i<1$）では，格子の上端が $-w_ih$ にあるので，
-帯の高さは $(1-w_i)h$ になり，$\overline{h^2} = \frac12\qty{((1-w_i)h_i)^2 + ((1-w_{i+1})h_{i+1})^2}$ とする。
-$w_i=1$（格子を水面まで動かす断面）では帯の高さは 0 となり，この項は加わらない。
+となります。格子を一部だけ動かす断面（$0<w_i<1$）では，格子の上端が $-w_ih$ にあるので，
+帯の高さは $(1-w_i)h$ になり，$\overline{h^2} = \frac12\qty{((1-w_i)h_i)^2 + ((1-w_{i+1})h_{i+1})^2}$ とします。
+$w_i=1$（格子を水面まで動かす断面）では帯の高さは 0 となり，この項は加わりません。
 
 \placecode{fortran}{ch6/waterline.f}{水線の補正項}{lst:ship-wl}
 
 \paragraph{移動格子の静水圧 $F_{\mathrm{mg}}$}
-格子を水面まで動かした部分では，船体の格子がすでに波面まで届いている（\cref{fig:ship-p-mg}）。
-そこで，動いた面要素の上で静水圧を含む全圧力 $p + z/\Fr^2$（$z$ は下向き）を積分する。
-$p$ の分は $\sum\bar p\,\Delta A_{yz}$ に含まれているので，加えるのは静水圧の分 $z/\Fr^2$ である。
-ただし，静止時の格子（添字 0）で同じ積分をすると，閉じた物体では本来 0 になるはずが，差分で計算すると小さな値が残る。
+格子を水面まで動かした部分では，船体の格子がすでに波面まで届いています（\cref{fig:ship-p-mg}）。
+そこで，動いた面要素の上で静水圧を含む全圧力 $p + z/\Fr^2$（$z$ は下向き）を積分します。
+$p$ の分は $\sum\bar p\,\Delta A_{yz}$ に含まれているので，加えるのは静水圧の分 $z/\Fr^2$ です。
+ただし，静止時の格子（添字 0）で同じ積分をすると，閉じた物体では本来 0 になるはずが，差分で計算すると小さな値が残ります。
 この誤差を除くため，静止時の格子での値を引いて
 \begin{gather}
   F_{\mathrm{mg}} = \sum_{i,k}\qty(\Delta A_{yz}\frac{\bar z}{\Fr^2} - \Delta A^0_{yz}\frac{\bar z^0}{\Fr^2}),\\
   \bar z = \frac14\qty(z_{i,1,k}+z_{i+1,1,k}+z_{i,1,k+1}+z_{i+1,1,k+1}) \notag
 \end{gather}
-とする。格子を動かさない断面（$w_i=0$）では $\bar z=\bar z^0$，$\Delta A_{yz}=\Delta A^0_{yz}$ なので，この項は 0 になる。
-移動格子では，基準の面積 $S$ にも静止時の格子の面積を使う。
+とします。格子を動かさない断面（$w_i=0$）では $\bar z=\bar z^0$，$\Delta A_{yz}=\Delta A^0_{yz}$ なので，この項は 0 になります。
+移動格子では，基準の面積 $S$ にも静止時の格子の面積を使います。
 
 \begin{figure}[!htbp]
   \centering
@@ -414,18 +414,18 @@ $p$ の分は $\sum\bar p\,\Delta A_{yz}$ に含まれているので，加え�
 \end{figure}
 
 \paragraph{ふたの所でカウンターを押す力 $F_{\mathrm{lid}}$}
-トランサムのある船の船尾では，水面のふた（\cref{sec:lid}）が効いている所で，水が水線より上の船体（カウンターの下面）に触れて押している（\cref{fig:ship-p-lid}）。
+トランサムのある船の船尾では，水面のふた（\cref{sec:lid}）が効いている所で，水が水線より上の船体（カウンターの下面）に触れて押しています（\cref{fig:ship-p-lid}）。
 4隅がすべて接触している水面の区画では，ふたの面を押す圧力（接触圧）は，静水圧を除いた $p$ からふたの高さの分の静水圧を引いた
 \begin{equation}
   P_c = \bar p - \frac{\bar h_{\mathrm{lid}}}{\Fr^2}
 \end{equation}
-である。ふたの面が傾き $\Delta h_{\mathrm{lid}}/\Delta x$ をもつと，面に垂直な力の $x$ 成分は，水平面の面積 $\Delta A_h$ を使って
-$-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足して
+です。ふたの面が傾き $\Delta h_{\mathrm{lid}}/\Delta x$ をもつと，面に垂直な力の $x$ 成分は，水平面の面積 $\Delta A_h$ を使って
+$-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となります。これを足して
 \begin{equation}
   F_{\mathrm{lid}} = -\sum_{i,j}P_c\,\frac{\Delta h_{\mathrm{lid}}}{\Delta x}\,\Delta A_h
 \end{equation}
-とする。$\Delta h_{\mathrm{lid}}/\Delta x$ は区画の $i$ 方向の両辺の平均の差，$\Delta A_h$ は区画の対角線の外積の半分である。
-船尾に向かって上がるカウンターの下面を押す力は，船を前へ押す向き（$-x$）に働く。
+とします。$\Delta h_{\mathrm{lid}}/\Delta x$ は区画の $i$ 方向の両辺の平均の差，$\Delta A_h$ は区画の対角線の外積の半分です。
+船尾に向かって上がるカウンターの下面を押す力は，船を前へ押す向き（$-x$）に働きます。
 
 \begin{figure}[!htbp]
   \centering
@@ -445,7 +445,7 @@ $-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足�
     \draw[<->] (2.75,0.55) -- (2.75,0.83) node[midway,right]{$\Delta h_{\mathrm{lid}}$};
     \draw[->] (3.6,1.9) -- (2.4,1.9) node[left]{船の進む向き};
   \end{tikzpicture}
-  \caption{ふたの所でカウンターを押す力（縦断面）。水が触れているカウンターの下面（ふた）を接触圧 $P_c$ が垂直に押す。
+  \caption{ふたの所でカウンターを押す力（縦断面）。水が触れているカウンターの下面（ふた）を接触圧 $P_c$ が垂直に押します。
     面が傾き $\Delta h_{\mathrm{lid}}/\Delta x$ をもつので，その力は $x$ 成分をもつ}\label{fig:ship-p-lid}
 \end{figure}
 
@@ -453,36 +453,36 @@ $-P_c\,(\Delta h_{\mathrm{lid}}/\Delta x)\,\Delta A_h$ となる。これを足�
 \begin{equation}
   C_T = (1+k)\,C_{F0} + C_W
 \end{equation}
-と分解する（$C_{F0}$：ITTC 1957 の式 \eqref{eq:ittc57}，$C_W$：造波抵抗係数）。
+と分解します（$C_{F0}$：ITTC 1957 の式 \eqref{eq:ittc57}，$C_W$：造波抵抗係数）。
 $1+k$ は自由表面を扱わない二重模型の計算から $1+k = C_T^{db}/C_{F0}$ として求め，
-$C_W = C_T - C_T^{db}$ とする。
+$C_W = C_T - C_T^{db}$ とします。
 
 
 % ---------------------------------------------------------------------
 \section{Wigley 船型とは}\label{sec:wigley-hull}
-実際の船の形は，図面と多数の点の座標（オフセット）で与えられる。
-これに対して \textbf{Wigley 船型}は，船体の表面全体が1本の数式で与えられる船型（数式船型）である。
-1930 年代に英国の Wigley\cite{wigley1934} が，造波抵抗の理論計算と水槽試験を比べるために用いた。
-式で形が決まるので，だれでも同じ形の船を正確に作ることができ，その後も理論計算や CFD の検証の標準問題として広く使われている。
-1980 年代には ITTC（国際試験水槽会議）の協同試験\cite{kajitani1983}として，各国の水槽で同じ形の模型の抵抗と波形が計測された。
+実際の船の形は，図面と多数の点の座標（オフセット）で与えられます。
+これに対して \textbf{Wigley 船型}は，船体の表面全体が1本の数式で与えられる船型（数式船型）です。
+1930 年代に英国の Wigley\cite{wigley1934} が，造波抵抗の理論計算と水槽試験を比べるために用いました。
+式で形が決まるので，だれでも同じ形の船を正確に作ることができ，その後も理論計算や CFD の検証の標準問題として広く使われています。
+1980 年代には ITTC（国際試験水槽会議）の協同試験\cite{kajitani1983}として，各国の水槽で同じ形の模型の抵抗と波形が計測されました。
 
 \subsection{船型を表す式}
-船体中央の静止水面上に原点をとり，$x$ を船長方向，$y$ を幅方向，$z$ を鉛直上向きとする。
+船体中央の静止水面上に原点をとり，$x$ を船長方向，$y$ を幅方向，$z$ を鉛直上向きとします。
 船の長さを $L$，幅を $B$，喫水を $d$ とすると，Wigley 船型の船体表面は
 \begin{equation}
   y = \frac{B}{2}\qty{1-\qty(\frac{2x}{L})^2}\qty{1-\qty(\frac{z}{d})^2}
   \qquad \qty(-\frac{L}{2}\le x\le\frac{L}{2},\ -d\le z\le 0)
   \label{eq:wigley}
 \end{equation}
-で表される（$y\ge0$ の片舷。反対舷は $y$ の符号を変える）。この式の意味を順に見る。
+で表されます（$y\ge0$ の片舷。反対舷は $y$ の符号を変える）。この式の意味を順に見ます。
 \begin{itemize}
-  \item 水線（$z=0$）では $y = (B/2)\{1-(2x/L)^2\}$ となり，上から見た水線の形は放物線である。
-  \item 船体中央（$x=0$）では $y = (B/2)\{1-(z/d)^2\}$ となり，横断面も放物線である。
-  \item 任意の位置 $x$ の横断面は，船体中央の断面を幅方向に $1-(2x/L)^2$ 倍に縮めた形であり，すべての断面が相似である。
-  \item 船首・船尾（$x=\pm L/2$）と船底（$z=-d$）では $y=0$ となり，船首・船尾はとがった刃の形，船底は1本の線になる。
+  \item 水線（$z=0$）では $y = (B/2)\{1-(2x/L)^2\}$ となり，上から見た水線の形は放物線です。
+  \item 船体中央（$x=0$）では $y = (B/2)\{1-(z/d)^2\}$ となり，横断面も放物線です。
+  \item 任意の位置 $x$ の横断面は，船体中央の断面を幅方向に $1-(2x/L)^2$ 倍に縮めた形で，すべての断面が相似です。
+  \item 船首・船尾（$x=\pm L/2$）と船底（$z=-d$）では $y=0$ となり，船首・船尾はとがった刃の形，船底は1本の線になります。
 \end{itemize}
-本書では，標準的な $L/B=10$，$B/d=1.6$ の模型（$L=2.5$\,m，$B=0.25$\,m，$d=0.15625$\,m）を用いる。
-この船型の水線と横断面を\cref{fig:wigley-lines}に示す。
+本書では，標準的な $L/B=10$，$B/d=1.6$ の模型（$L=2.5$\,m，$B=0.25$\,m，$d=0.15625$\,m）を用います。
+この船型の水線と横断面を\cref{fig:wigley-lines}に示します。
 
 \begin{figure}[!htbp]
   \centering
@@ -516,8 +516,8 @@ $C_W = C_T - C_T^{db}$ とする。
   \caption{Wigley 船型の水線と横断面（横断面は右から $2x/L=0,0.2,\dots,0.8$。$L/B=10$ なので，実際の幅は図の 1/10 に細い）}\label{fig:wigley-lines}
 \end{figure}
 
-船の太り具合は，船を囲む直方体の体積 $LBd$ に対する排水容積 $\nabla$ の比，\textbf{方形係数} $C_B = \nabla/(LBd)$ で表す。
-Wigley 船型の $C_B$ は 0.444 である。主要目を\cref{tab:wigley-dims}にまとめる。
+船の太り具合は，船を囲む直方体の体積 $LBd$ に対する排水容積 $\nabla$ の比，\textbf{方形係数} $C_B = \nabla/(LBd)$ で表します。
+Wigley 船型の $C_B$ は 0.444 です。主要目を\cref{tab:wigley-dims}にまとめます。
 
 \begin{table}[!htbp]
   \centering
@@ -529,16 +529,16 @@ Wigley 船型の $C_B$ は 0.444 である。主要目を\cref{tab:wigley-dims}�
   \end{tabular}
 \end{table}
 
-Wigley 船型は，トランサムも船首のふくらみ（バルバスバウ）もない，滑らかで細い船である。
-船尾で流れがはく離することもほとんどないので，自由表面の扱いと抵抗の計算そのものの精度を確かめるのに適している。
-本章ではフルード数を $\Fr=0.25$～0.408 の6種に変えて計算し，抵抗と波形がフルード数によってどう変わるかを実験と比べる。
+Wigley 船型は，トランサムも船首のふくらみ（バルバスバウ）もない，滑らかで細い船です。
+船尾で流れがはく離することもほとんどないので，自由表面の扱いと抵抗の計算そのものの精度を確かめるのに適しています。
+本章ではフルード数を $\Fr=0.25$～0.408 の6種に変えて計算し，抵抗と波形がフルード数によってどう変わるかを実験と比べます。
 
 \subsection{計算格子}\label{sec:wigley-grid}
-Wigley 船型の計算格子を\cref{fig:wigley-grid-near,fig:wigley-grid-domain}に示す（$\Fr=0.25$ の計算の後の格子）。
-格子は H-H 型で，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）である。
-船体と水面の近くでは格子を細かくし，離れるほど粗くしている。
+Wigley 船型の計算格子を\cref{fig:wigley-grid-near,fig:wigley-grid-domain}に示します（$\Fr=0.25$ の計算の後の格子）。
+格子は H-H 型で，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）です。
+船体と水面の近くでは格子を細かくし，離れるほど粗くしています。
 水面の格子は計算した波の高さに合わせて上下に動くので（\cref{sec:movegrid}），
-\cref{fig:wigley-grid-near}の水面と船体の格子は波の形に沿って曲がっている。
+\cref{fig:wigley-grid-near}の水面と船体の格子は波の形に沿って曲がっています。
 
 \begin{figure}[!htbp]
   \centering
@@ -551,8 +551,8 @@ Wigley 船型の計算格子を\cref{fig:wigley-grid-near,fig:wigley-grid-domain
 
 % ---------------------------------------------------------------------
 \section{全抵抗}\label{sec:wigley-ct}
-全抵抗係数の計算値と実験値を\cref{tab:wigley-ct}に，フルード数に対する変化を\cref{fig:wigley-ct}に示す。
-$C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後のステップの値である（以下の章も同じ）。
+全抵抗係数の計算値と実験値を\cref{tab:wigley-ct}に，フルード数に対する変化を\cref{fig:wigley-ct}に示します。
+$C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後のステップの値です（以下の章も同じ）。
 
 \begin{figure}[!htbp]
   \centering
@@ -590,14 +590,14 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
   \caption{Wigley 船型の抵抗係数のフルード数による変化（$C_W$ は\cref{sec:wigley-k}）}\label{fig:wigley-ct}
 \end{figure}
 
-6 ケースすべてで差は $\pm2.5\%$ 以内であり，差の絶対値の平均は 1.1\% である。
-摩擦抵抗 $C_F$ はフルード数（すなわち $\Rey$）が大きいほど少しずつ小さくなる。
-一方，圧力抵抗 $C_P$ は波が大きくなるにつれて増えるが，単調ではなく，$\Fr=0.316$ 付近の山と $\Fr=0.354$ 付近の谷をもつ。
-これは船首と船尾が作る波の山と谷が重なったり打ち消したりするためで，計算はこの山と谷を実験どおりに捉えている。
+6 ケースすべてで差は $\pm2.5\%$ 以内で，差の絶対値の平均は 1.1\% です。
+摩擦抵抗 $C_F$ はフルード数（すなわち $\Rey$）が大きいほど少しずつ小さくなります。
+一方，圧力抵抗 $C_P$ は波が大きくなるにつれて増えますが，単調ではなく，$\Fr=0.316$ 付近の山と $\Fr=0.354$ 付近の谷をもちます。
+これは船首と船尾が作る波の山と谷が重なったり打ち消したりするためで，計算はこの山と谷を実験どおりに捉えています。
 
 % ---------------------------------------------------------------------
 \section{形状影響係数と造波抵抗}\label{sec:wigley-k}
-\cref{sec:resistance}の $1+k$ 法で求めた形状影響係数 $1+k$ と造波抵抗係数 $C_W$ を\cref{tab:wigley-k}に示す。
+\cref{sec:resistance}の $1+k$ 法で求めた形状影響係数 $1+k$ と造波抵抗係数 $C_W$ を\cref{tab:wigley-k}に示します。
 
 \begin{table}[!htbp]
   \centering
@@ -617,16 +617,16 @@ $C_T$ は計算履歴の最後の $1/3$ の平均，$C_F$，$C_P$ は最後の�
   実験の $C_W$ は $C_T - (1+k)C_{F0}$。
 \end{table}
 
-$1+k$ は実験の 1.002 に対して 0.983（$-1.9\%$）である。
-Wigley 船型は細く滑らかなので，二重模型の抵抗は平板の摩擦抵抗 $C_{F0}$ とほとんど同じであり，$1+k$ は 1 に近い。
-計算の $1+k$ がフルード数とともに少し大きくなるのは，フルード数に合わせて $\Rey$ が変わるためである。
-$C_W$ は 0.78～2.31 とフルード数によって3倍近く変わるが，計算はその変化を，山と谷も含めて実験とよく合わせている（\cref{fig:wigley-ct}）。
+$1+k$ は実験の 1.002 に対して 0.983（$-1.9\%$）です。
+Wigley 船型は細く滑らかなので，二重模型の抵抗は平板の摩擦抵抗 $C_{F0}$ とほとんど同じで，$1+k$ は 1 に近いです。
+計算の $1+k$ がフルード数とともに少し大きくなるのは，フルード数に合わせて $\Rey$ が変わるためです。
+$C_W$ は 0.78～2.31 とフルード数によって3倍近く変わるが，計算はその変化を，山と谷も含めて実験とよく合わせています（\cref{fig:wigley-ct}）。
 
 % ---------------------------------------------------------------------
 \section{波形}\label{sec:wigley-wave}
 \subsection{船側波形}
-船側波形（船体表面に沿った波高）を実験と比較して\cref{fig:wave-wigley}に示す。
-横軸は $x/L_{pp}$（$-0.5$ が F.P.，$0.5$ が A.P.）である。
+船側波形（船体表面に沿った波高）を実験と比較して\cref{fig:wave-wigley}に示します。
+横軸は $x/L_{pp}$（$-0.5$ が F.P.，$0.5$ が A.P.）です。
 
 \begin{figure}[!htbp]
   \centering
@@ -639,8 +639,8 @@ $C_W$ は 0.78～2.31 とフルード数によって3倍近く変わるが，計
   \caption{Wigley 船型の船側波形}\label{fig:wave-wigley}
 \end{figure}
 
-船首の波の山の高さと，実験の点での差の rms を\cref{tab:wigley-wave}にまとめる。
-船首の山は $x/L_{pp}<-0.3$ の船側波形の最大値である。
+船首の波の山の高さと，実験の点での差の rms を\cref{tab:wigley-wave}にまとめます。
+船首の山は $x/L_{pp}<-0.3$ の船側波形の最大値です。
 
 \begin{table}[!htbp]
   \centering
@@ -655,29 +655,29 @@ $C_W$ は 0.78～2.31 とフルード数によって3倍近く変わるが，計
     0.354 & 0.3051 & 89\% & 0.0265 \\
     0.408 & 0.2889 & 81\% & 0.0373 \\\bottomrule
   \end{tabular}
-  \par\smallskip\footnotesize \cref{fig:wave-wigley}(a)（$\Fr=0.25$）の実験点は ITTC 協同試験（1983）のデータであり，本表の船首の山（塩谷・児玉 Fig.~5）とは出典が異なる。
+  \par\smallskip\footnotesize \cref{fig:wave-wigley}(a)（$\Fr=0.25$）の実験点は ITTC 協同試験（1983）のデータで，本表の船首の山（塩谷・児玉 Fig.~5）とは出典が異なります。
 \end{table}
 
-$\Fr\le0.316$ では船首の山は実験の 92～98\% に達し，船の中ほどの谷や船尾の山の位置も実験と合っている。
-フルード数が大きいほど山が低めに出て，$\Fr=0.408$ では 81\% となる。
+$\Fr\le0.316$ では船首の山は実験の 92～98\% に達し，船の中ほどの谷や船尾の山の位置も実験と合っています。
+フルード数が大きいほど山が低めに出て，$\Fr=0.408$ では 81\% となります。
 
 \subsection{波紋}
-$\Fr=0.25$ の計算の波紋（水面の波高の分布）を\cref{fig:wave-pattern-wigley}に示す。
+$\Fr=0.25$ の計算の波紋（水面の波高の分布）を\cref{fig:wave-pattern-wigley}に示します。
 \placefig[0.95\linewidth]{ch6/wave_pattern_wigley.jpg}{Wigley 船型の波紋（$\Fr=0.25$，計算，真上から，船首は左。水面の色と等高線は波高 $2gh/U^2$，船体の色は圧力係数 $C_p$）}{fig:wave-pattern-wigley}
   {}
 
 船首と船尾のそれぞれから，斜め後ろへ八の字に広がる波の列（発散波）と，
-その内側で船の進む向きに直角に並ぶ波（横波）が現れている。
-これは船が作る波として知られるケルビン波\cite{thomson1887}の模様であり，計算はこれをよく再現できている。
-船首の波の山（赤）と，その後ろの船側の谷（青）は，\cref{fig:wave-wigley}(a) の船側波形の山と谷に対応している。
+その内側で船の進む向きに直角に並ぶ波（横波）が現れています。
+これは船が作る波として知られるケルビン波\cite{thomson1887}の模様で，計算はこれをよく再現できています。
+船首の波の山（赤）と，その後ろの船側の谷（青）は，\cref{fig:wave-wigley}(a) の船側波形の山と谷に対応しています。
 
 % ---------------------------------------------------------------------
 \section{船体表面の圧力}\label{sec:wigley-cp}
-$\Fr=0.25$ の船体表面の圧力係数 $C_p$ の分布を，実験\cite{kajitani1983}と比較して\cref{fig:wigley-cp}に示す。
+$\Fr=0.25$ の船体表面の圧力係数 $C_p$ の分布を，実験\cite{kajitani1983}と比較して\cref{fig:wigley-cp}に示します。
 実験の 6\,m 模型の圧力孔の位置で比べると，船首の端（船首材の線）を除く 198 点で，
-計算と実験の相関係数は 0.99，差の rms は 0.015 である。
+計算と実験の相関係数は 0.99，差の rms は 0.015 です。
 船首の正圧，船首の後ろの負圧，船体中央部の分布，船尾の圧力の回復のいずれも実験と一致しており，
-船体表面における圧力の傾向を捉えられている。
+船体表面における圧力の傾向を捉えられています。
 
 \begin{figure}[!htbp]
   \centering
@@ -689,8 +689,8 @@ $\Fr=0.25$ の船体表面の圧力係数 $C_p$ の分布を，実験\cite{kajit
 % ---------------------------------------------------------------------
 \section{まとめ}\label{sec:wigley-summary}
 \begin{itemize}
-  \item Wigley 船型は，船体表面が\cref{eq:wigley}の1本の式で表される数式船型である。
-  \item 6 種のフルード数の全抵抗は，実験との差の絶対値の平均 1.1\%（最大 2.4\%）で推定できた。
-  \item 造波抵抗 $C_W$ のフルード数による山と谷を，実験どおりに捉えた。
-  \item 船首の波の山は $\Fr\le0.316$ で実験の 9 割以上を再現したが，フルード数が大きいほど低めに出る。
+  \item Wigley 船型は，船体表面が\cref{eq:wigley}の1本の式で表される数式船型です。
+  \item 6 種のフルード数の全抵抗は，実験との差の絶対値の平均 1.1\%（最大 2.4\%）で推定できました。
+  \item 造波抵抗 $C_W$ のフルード数による山と谷を，実験どおりに捉えました。
+  \item 船首の波の山は $\Fr\le0.316$ で実験の 9 割以上を再現しましたが，フルード数が大きいほど低めに出ます。
 \end{itemize}
