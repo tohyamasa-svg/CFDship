@@ -1,0 +1,32 @@
+% !TEX program = lualatex
+% =====================================================================
+%  入稿用の見開き表紙（左とじ）：左から 裏表紙・背・表表紙
+%  ビルド: latexmk -lualatex -outdir=build-print cover-spread.tex
+%  出力:   build-print/cover-spread.pdf（これを 350 dpi の JPG にして入稿する）
+%  寸法（製本直送.com の表紙用画像サイズ計算ツール：A5，書籍用紙【白色】，224 ページ）
+%    全体 314.5 x 216 mm = 塗り足し 3 + 裏表紙 148 + 背 12.5 + 表表紙 148 + 塗り足し 3
+%  ページ数や用紙を変えて背幅が変わったら \covspine を直す
+% =====================================================================
+\documentclass[paper={314.5mm,216mm},fontsize=10pt]{jlreq}
+\usepackage{cfdbook}
+\newcommand{\covbleed}{3}     % 塗り足し [mm]
+\newcommand{\covspine}{12.5}  % 背幅 [mm]
+\pagestyle{empty}
+\begin{document}
+\input{cover/front-design}
+\begin{tikzpicture}[remember picture,overlay,x=1mm,y=1mm]
+  % 背景：クリーム（塗り足しまで全面）
+  \fill[covcream] (current page.south west) rectangle (current page.north east);
+  % 表表紙：仕上がり枠の左上 (3+148+背幅, 上から 3 mm)。B5 のデザインを縮小し，上下の中央に置く
+  \begin{scope}[shift={([xshift={(\covbleed+148+\covspine)*1mm},yshift={-(\covbleed+0.5)*1mm}]current page.north west)}]
+    \cfdcoverfront{0.81319}
+  \end{scope}
+  % 背：題名と著者名を縦書きで（背の左右に 1.5 mm 以上の余白）
+  \coordinate (spine) at ([xshift={(\covbleed+148+\covspine/2)*1mm}]current page.north west);
+  \node[anchor=north,inner sep=0pt,text=covnavy] at ([yshift=-22mm]spine)
+    {\hbox{\tate\gtfamily\bfseries\fontsize{19}{19}\selectfont\textcolor{covred}{一}から自作する流体解析プログラム}};
+  \node[anchor=south,inner sep=0pt,text=covnavy] at ([yshift={-(216-22)*1mm}]spine)
+    {\hbox{\tate\gtfamily\bfseries\fontsize{13}{13}\selectfont 遠山 智志}};
+\end{tikzpicture}
+\null
+\end{document}
