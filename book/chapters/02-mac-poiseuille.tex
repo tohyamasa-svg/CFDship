@@ -195,10 +195,10 @@ $101\times21$ の格子では約2000元です。これを消去法でまとも�
 
 \paragraph{手順3：適当な初期値から繰り返す}
 $x_1^0 = 1$，$x_2^0 = 0$，$x_3^0 = 0$ から始めると，
-\begin{equation*}
-  \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(1\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 0\\ 1),\qquad
+\begin{gather*}
+  \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(1\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 0\\ 1),\\
   \mqty(0 & -\frac12 & 0 & 0\\ 0 & 0 & -1 & 0\\ -1 & 0 & 0 & 1\\ 0 & 0 & 0 & 1)\mqty(0\\ 0\\ 0\\ 1) = \mqty(0\\ 0\\ 1\\ 1),\ \dots
-\end{equation*}
+\end{gather*}
 となります。これを繰り返した結果を\cref{tab:jacobi-ex}に示します。
 13回目で $x_1 = 5/16 = 0.3125$，$x_2 = -5/8$，$x_3 = 5/8$ となり，正解にかなり近づきます。
 30回で，3つとも正解との差が $10^{-3}$ より小さくなります。
@@ -380,13 +380,13 @@ $v$ の式では，$y$ 方向のペクレ数による切り替え $a_y$ を用�
 
 \subsection{緩和付き Gauss--Seidel 法}
 \cref{eq:mac-poisson} を5点差分 \eqref{eq:mac-laplacian} で近似すると，点 $(i,j)$ の式は
-\begin{equation}
+\begin{multline}
   \underbrace{-2\qty(\frac{1}{\Dx^2}+\frac{1}{\Dy^2})}_{a_P\ (\texttt{c2})}p_{i,j}
-  + \underbrace{\frac{1}{\Dx^2}}_{a_E}p_{i+1,j} + \underbrace{\frac{1}{\Dx^2}}_{a_W}p_{i-1,j}
+  + \underbrace{\frac{1}{\Dx^2}}_{a_E}p_{i+1,j} + \underbrace{\frac{1}{\Dx^2}}_{a_W}p_{i-1,j}\\
   + \underbrace{\frac{1}{\Dy^2}}_{a_N}p_{i,j+1} + \underbrace{\frac{1}{\Dy^2}}_{a_S}p_{i,j-1}
   = r_{i,j}
   \label{eq:mac-point}
-\end{equation}
+\end{multline}
 となります。係数の名前（$a_P$，$a_E$ など）は\cref{ch:fs}の圧力方程式（\cref{sec:fs-sor}）と同じにしてあります。
 これを $p_{i,j}$ について解くと
 \begin{equation}
@@ -410,7 +410,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたります。本章の計算で�
 \begin{table}[!htbp]
   \centering
   \caption{速度の境界条件の種類}\label{tab:mac-bctype}
-  \small
+  \footnotesize
   \begin{tabular}{cll}\toprule
     種類 & 速度 & 本章での使い方 \\\midrule
     1 & $u = 1$，$v = 0$（$x$ 方向の流入） & 流入 $i=1$，キャビティのふた \\
@@ -424,6 +424,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたります。本章の計算で�
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=0.8]
     \fill[pattern=north east lines] (0,-0.2) rectangle (10,0);
     \fill[pattern=north east lines] (0,2) rectangle (10,2.2);
@@ -443,6 +444,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたります。本章の計算で�
     \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (0,0.05)--(2.5,0.05);
     \node[font=\scriptsize] at (1.3,0.45) {助走区間};
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{ポアズイユ流れの計算領域と境界条件}\label{fig:poiseuille-domain}
 \end{figure}
 
@@ -451,6 +453,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたります。本章の計算で�
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=0.95,
       inner/.style={circle,draw,inner sep=1.6pt},
       wall/.style={rectangle,fill=black,inner sep=2.2pt},
@@ -491,6 +494,7 @@ $a_{cp}$ は \cref{eq:sor} の $\omega$ にあたります。本章の計算で�
       \node[font=\small] at (1.5,-1.0) {(b) 流出と下の壁の付近};
     \end{scope}
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{境界の格子点と与える値（○：運動方程式・圧力の式を解く点，■：壁 $u=v=0$，▲：流入 $u=1$，$v=0$，◆：流出。赤の矢印：圧力の値を写す向き）}\label{fig:mac-bc-grid}
 \end{figure}
 
@@ -633,6 +637,7 @@ $H$ と断面平均流速 $U$ で無次元化します（$H=1$，$\Rey = UH/\nu$
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=0.85]
     % physical space
     \begin{scope}
@@ -662,6 +667,7 @@ $H$ と断面平均流速 $U$ で無次元化します（$H=1$，$\Rey = UH/\nu$
     \end{scope}
     \draw[<->,thick] (6.4,2)--node[above,font=\scriptsize,align=center]{$x(\xi,\eta)$\\$y(\xi,\eta)$}(7.8,2);
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{物理空間の曲がった格子と計算空間の正方格子}\label{fig:mac-curv-map}
 \end{figure}
 
@@ -901,6 +907,7 @@ $\Dt$ は\cref{sec:mac-dt}の粘性項の制限から決め（\cref{tab:mac-cavi
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}
     \begin{groupplot}[group style={group size=3 by 1,horizontal sep=4mm},
         x=2.45cm,y=2.45cm,hide axis,ymin=0,ymax=1,title style={font=\small}]
@@ -918,6 +925,7 @@ $\Dt$ は\cref{sec:mac-dt}の粘性項の制限から決め（\cref{tab:mac-cavi
         \addplot[black,thick] coordinates {(0,0)(1,0)(1.8660,0.5)(0.8660,0.5)(0,0)};
     \end{groupplot}
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{傾いたキャビティ流れの流れ関数の等値線（$\Rey=100$，$129\times129$）。青：主渦（最小値の $1/28$～$27/28$ を14本），橙：$\psi=0.001\psi_{\min}$}\label{fig:mac-cavity-psi}
 \end{figure}
 

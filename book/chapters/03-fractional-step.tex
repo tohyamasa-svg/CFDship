@@ -147,7 +147,7 @@ $w$ は下向きの速度なので，水面を押し上げる速度は $-w$ で�
 \begin{table}[!htbp]
   \centering
   \caption{記号とコードの変数名}\label{tab:fs-names}
-  \small
+  \footnotesize
   \begin{tabular}{lll}\toprule
     記号 & 意味（差分式） & コードの名前 \\\midrule
     $\xi_x,\xi_y,\xi_z$ & 計量（\cref{sec:curvilinear}） & \texttt{ex, ey, ez} \\
@@ -184,6 +184,7 @@ $j=1$ の面は，船体の上では壁，船体の外では中心面（対称�
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=0.82]
     % side view
     \begin{scope}
@@ -212,6 +213,7 @@ $j=1$ の面は，船体の上では壁，船体の外では中心面（対称�
       \node[font=\scriptsize,below] at (1.6,-2.8) {$j_{\max}$：外側の境界};
     \end{scope}
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{H 型格子の番号の向き}\label{fig:hgrid}
 \end{figure}
 
@@ -306,12 +308,12 @@ $-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zet
 以上の計量を使えば，物理空間の1階微分は
 \begin{equation}
 \begin{aligned}
-  \pdv{u}{x} &= \xi_x\pdv{u}{\xi} + \eta_x\pdv{u}{\eta} + \zeta_x\pdv{u}{\zeta}
-  \approx \xi_x\underbrace{\frac{u_{i+1}-u_{i-1}}{2}}_{\texttt{uem}}
+  \pdv{u}{x} &= \xi_x\pdv{u}{\xi} + \eta_x\pdv{u}{\eta} + \zeta_x\pdv{u}{\zeta}\\
+  &\approx \xi_x\underbrace{\frac{u_{i+1}-u_{i-1}}{2}}_{\texttt{uem}}
         + \eta_x\underbrace{\frac{u_{j+1}-u_{j-1}}{2}}_{\texttt{uhm}}
         + \zeta_x\underbrace{\frac{u_{k+1}-u_{k-1}}{2}}_{\texttt{usm}},\\
-  \pdv{u}{y} &= \xi_y\pdv{u}{\xi} + \eta_y\pdv{u}{\eta} + \zeta_y\pdv{u}{\zeta},\qquad
-  \pdv{u}{z} = \xi_z\pdv{u}{\xi} + \eta_z\pdv{u}{\eta} + \zeta_z\pdv{u}{\zeta}
+  \pdv{u}{y} &= \xi_y\pdv{u}{\xi} + \eta_y\pdv{u}{\eta} + \zeta_y\pdv{u}{\zeta},\\
+  \pdv{u}{z} &= \xi_z\pdv{u}{\xi} + \eta_z\pdv{u}{\eta} + \zeta_z\pdv{u}{\zeta}
 \end{aligned}
 \label{eq:chain3d}
 \end{equation}
@@ -322,13 +324,13 @@ $-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zet
 粘性項のラプラシアン $\partial^2u/\partial x^2 + \partial^2u/\partial y^2 + \partial^2u/\partial z^2$ を計算空間の微分で表します。
 まず $\partial^2u/\partial x^2$ を求めます。\cref{eq:chain3d} をもう一度 $x$ で微分すると，
 右辺は「計量 × 微分」の積の和なので，3つの項それぞれに積の微分を使って
-\begin{equation}
+\begin{multline}
   \pdv[2]{u}{x}
-  = \pdv{x}\qty(\xi_x u_\xi + \eta_x u_\eta + \zeta_x u_\zeta)
+  = \pdv{x}\qty(\xi_x u_\xi + \eta_x u_\eta + \zeta_x u_\zeta)\\
   = \pdv{\xi_x}{x}u_\xi + \xi_x\pdv{u_\xi}{x}
   + \pdv{\eta_x}{x}u_\eta + \eta_x\pdv{u_\eta}{x}
   + \pdv{\zeta_x}{x}u_\zeta + \zeta_x\pdv{u_\zeta}{x}
-\end{equation}
+\end{multline}
 となります。$u_\xi$ も $\xi,\eta,\zeta$ を通して $x$ に依存するので，もう一度連鎖律を使うと
 \begin{equation}
 \begin{aligned}
@@ -338,12 +340,12 @@ $-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zet
 \end{aligned}
 \end{equation}
 です。これらを代入し，$u_{\eta\xi}=u_{\xi\eta}$ などを使って整理すると
-\begin{equation}
+\begin{multline}
   \pdv[2]{u}{x}
-  = \xi_x^2 u_{\xi\xi} + \eta_x^2 u_{\eta\eta} + \zeta_x^2 u_{\zeta\zeta}
+  = \xi_x^2 u_{\xi\xi} + \eta_x^2 u_{\eta\eta} + \zeta_x^2 u_{\zeta\zeta}\\
   + 2\qty(\xi_x\eta_x u_{\xi\eta} + \eta_x\zeta_x u_{\eta\zeta} + \zeta_x\xi_x u_{\zeta\xi})
   + \xi_{xx}u_\xi + \eta_{xx}u_\eta + \zeta_{xx}u_\zeta
-\end{equation}
+\end{multline}
 となります（$\xi_{xx} = \partial\xi_x/\partial x$ など）。
 同じ計算を $y$（$\xi_x\to\xi_y$ など）と $z$（$\xi_x\to\xi_z$ など）で行い，3つを足すと
 \begin{multline}
@@ -355,9 +357,9 @@ $-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zet
 \end{multline}
 を得ます。係数は
 \begin{equation}
-\begin{aligned}
-  \alpha_1 &= \xi_x^2+\xi_y^2+\xi_z^2, &
-  \alpha_2 &= \eta_x^2+\eta_y^2+\eta_z^2, &
+\begin{alignedat}{3}
+  \alpha_1 &= \xi_x^2+\xi_y^2+\xi_z^2, &\;\;
+  \alpha_2 &= \eta_x^2+\eta_y^2+\eta_z^2, &\;\;
   \alpha_3 &= \zeta_x^2+\zeta_y^2+\zeta_z^2, \\
   \beta_1 &= \xi_x\eta_x+\xi_y\eta_y+\xi_z\eta_z, &
   \beta_2 &= \eta_x\zeta_x+\eta_y\zeta_y+\eta_z\zeta_z, &
@@ -365,7 +367,7 @@ $-\qty|\mqty{y_\xi & z_\xi \\ y_\zeta & z_\zeta}| = y_\zeta z_\xi - y_\xi z_\zet
   \gamma_1 &= \xi_{xx}+\xi_{yy}+\xi_{zz}, &
   \gamma_2 &= \eta_{xx}+\eta_{yy}+\eta_{zz}, &
   \gamma_3 &= \zeta_{xx}+\zeta_{yy}+\zeta_{zz}
-\end{aligned}
+\end{alignedat}
 \label{eq:fs-abg}
 \end{equation}
 です。$\alpha$ は格子の各方向の「細かさ」（格子幅の2乗の逆数程度），
@@ -374,12 +376,12 @@ $\beta$ は格子線の非直交性，$\gamma$ は格子幅の変化（伸縮）
 
 $\gamma$ に現れる $\xi_{xx}$ などは，計量 $\xi_x$ を $x$ で微分したものなので，
 \cref{eq:chain3d} の $u$ を $\xi_x$ に置き換えて
-\begin{equation}
+\begin{multline}
   \xi_{xx} = \pdv{\xi_x}{x}
   = \underbrace{\frac{(\xi_x)_{i+1}-(\xi_x)_{i-1}}{2}}_{\texttt{exe}}\xi_x
-  + \underbrace{\frac{(\xi_x)_{j+1}-(\xi_x)_{j-1}}{2}}_{\texttt{exh}}\eta_x
+  + \underbrace{\frac{(\xi_x)_{j+1}-(\xi_x)_{j-1}}{2}}_{\texttt{exh}}\eta_x\\
   + \underbrace{\frac{(\xi_x)_{k+1}-(\xi_x)_{k-1}}{2}}_{\texttt{exs}}\zeta_x
-\end{equation}
+\end{multline}
 と計算します（コードの \texttt{exx=exe*ex+exh*hx+exs*sx}）。
 $\xi_{yy}$（\texttt{eyy}）は $\xi_y$ の微分に $\xi_y,\eta_y,\zeta_y$ を掛けたもの，などです。
 
@@ -741,10 +743,10 @@ $(p_{i+1}-p_{i-1})/2 = 0$，$(p_{i+2}-2p_i+p_{i-2})/4 = 0$ となって，勾配
 
 \paragraph{補正の項}
 そこで，右辺の $L p^n$ の各方向の幅の狭い2階差分の一部を，幅の広いものに置き換える項を加えます（Rhie--Chow 型）。
-\begin{equation}
-  \alpha_1\,c_{rc}\qty[\frac{p^n_{i+2}-2p^n_i+p^n_{i-2}}{4} - \qty(p^n_{i+1}-2p^n_i+p^n_{i-1})]
-  \qquad(c_{rc}=0.02，\ 3\le i\le i_{\max}-2)
-\end{equation}
+\begin{multline}
+  \alpha_1\,c_{rc}\qty[\frac{p^n_{i+2}-2p^n_i+p^n_{i-2}}{4} - \qty(p^n_{i+1}-2p^n_i+p^n_{i-1})]\\
+  (c_{rc}=0.02，\ 3\le i\le i_{\max}-2)
+\end{multline}
 $\eta,\zeta$ 方向も同様に $\alpha_2,\alpha_3$ を掛けて加えます。両隣の点の外に点がない境界の隣（$i=2$ など）では加えません。
 括弧の中を展開すると
 \begin{equation}
@@ -799,8 +801,8 @@ $\eta$ 方向，$\zeta$ 方向も同じで，
 です。まとめると，点 $(i,j,k)$ の式は
 \begin{multline}
   \underbrace{-2(\alpha_1+\alpha_2+\alpha_3)}_{a_P}q_{i,j,k}
-  + a_E q_{i+1} + a_W q_{i-1} + a_N q_{j+1} + a_S q_{j-1} + a_T q_{k+1} + a_B q_{k-1} \\
-  + 2\qty(\beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi}) = r_{i,j,k}
+  + a_E q_{i+1} + a_W q_{i-1} + a_N q_{j+1} + a_S q_{j-1} \\
+  + a_T q_{k+1} + a_B q_{k-1} + 2\qty(\beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi}) = r_{i,j,k}
   \label{eq:fs-point}
 \end{multline}
 となります（$r$ は \cref{eq:fs-poisson} の右辺，配列 \texttt{dp}）。
@@ -903,10 +905,10 @@ $(i,k)$ を固定した1列について，\cref{eq:fs-point} を $q_{j-1},q_j,q_
 \begin{equation}
 \begin{aligned}
   a_j &= \alpha_2 - \frac12\gamma_2\ (\texttt{aa}),\qquad
-  b_j = -2(\alpha_1+\alpha_2+\alpha_3)\ (\texttt{bb}),\qquad
-  c_j = \alpha_2 + \frac12\gamma_2\ (\texttt{cc}),\\
-  \mathrm{rest}_j &= 2\qty(\alpha_1 q_{\xi+} + \alpha_3 q_{\zeta+} + \beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi})
-  + \gamma_1 q_{\xi-} + \gamma_3 q_{\zeta-}\ (\texttt{rest})
+  b_j = -2(\alpha_1+\alpha_2+\alpha_3)\ (\texttt{bb}),\\
+  c_j &= \alpha_2 + \frac12\gamma_2\ (\texttt{cc}),\\
+  \mathrm{rest}_j &= 2\qty(\alpha_1 q_{\xi+} + \alpha_3 q_{\zeta+} + \beta_1 q_{\xi\eta} + \beta_2 q_{\eta\zeta} + \beta_3 q_{\zeta\xi})\\
+  &\qquad + \gamma_1 q_{\xi-} + \gamma_3 q_{\zeta-}\ (\texttt{rest})
 \end{aligned}
 \end{equation}
 です（$\mathrm{rest}_j$ の中の $2\alpha_1 q_{\xi+} + \gamma_1 q_{\xi-}$ は $a_E q_{i+1} + a_W q_{i-1}$ と同じもの）。
@@ -1046,10 +1048,10 @@ TDMA は特別な解法ではなく，ふつうの消去法（ガウスの消去
 \paragraph{一般の形（$j=2\sim j_m$）}
 \begin{equation}
 \begin{aligned}
-  &\text{前進消去}\ (j=3,4,\dots,j_m)： &
-  f &= \frac{a_j}{b_{j-1}},\quad b_j \leftarrow b_j - fc_{j-1},\quad r_j \leftarrow r_j - fr_{j-1},\\
-  &\text{後退代入}： &
-  q_{j_m} &= \frac{r_{j_m}}{b_{j_m}},\quad q_j = \frac{r_j - c_jq_{j+1}}{b_j}\quad(j=j_m-1,\dots,3,2)
+  &\text{前進消去}\ (j=3,4,\dots,j_m)：\\
+  &\qquad f = \frac{a_j}{b_{j-1}},\quad b_j \leftarrow b_j - fc_{j-1},\quad r_j \leftarrow r_j - fr_{j-1},\\
+  &\text{後退代入}：\\
+  &\qquad q_{j_m} = \frac{r_{j_m}}{b_{j_m}},\quad q_j = \frac{r_j - c_jq_{j+1}}{b_j}\quad(j=j_m-1,\dots,3,2)
 \end{aligned}
 \label{eq:fs-tdma}
 \end{equation}
@@ -1154,10 +1156,10 @@ H 型格子では船底近くで $j$ 方向の格子線が壁に垂直でない�
   U_{\mathrm{dif}} = \max_j|\uvec_j| - \min_j|\uvec_j|
 \end{equation}
 とします。これらから
-\begin{equation}
-  F_{\mathrm{wake}} = \min\qty(y_{\max}F_{\max},\ C_{wk}\frac{y_{\max}U_{\mathrm{dif}}^2}{F_{\max}}),\qquad
+\begin{gather}
+  F_{\mathrm{wake}} = \min\qty(y_{\max}F_{\max},\ C_{wk}\frac{y_{\max}U_{\mathrm{dif}}^2}{F_{\max}}),\notag\\
   F_{\mathrm{Kleb}}(y) = \qty[1 + 5.5\qty(\frac{C_{\mathrm{Kleb}}\,y}{y_{\max}})^6]^{-1}
-\end{equation}
+\end{gather}
 を作ります。$F_{\mathrm{Kleb}}$ は境界層の外縁で渦粘性を 0 に近づける間欠関数です。
 
 \subsection{内層と外層の渦粘性}
@@ -1209,6 +1211,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
 \begin{figure}[!htbp]
   \centering
   
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=0.78,
       pt/.style={circle,draw,fill=white,inner sep=1.4pt},
       hull/.style={rectangle,fill=black,inner sep=2pt},
@@ -1258,6 +1261,7 @@ $j=1$ の面は，船体（滑りなし壁）の上では $\nut=0$，船体の�
       \node[font=\small] at (0,-5.5) {(b) 対称面の考え方};
     \end{scope}
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{速度の境界条件。(a) 横断面での各面の種類（■：壁，▲：対称面，●：自由表面，◆：外側の境界，○：運動方程式を解く点）。(b) 中心面をはさんだ鏡像の点}\label{fig:fs-bc-grid}
   \par\bigskip
   \centering
@@ -1334,6 +1338,7 @@ $u_{i,j,k_{\max}} = u_{i,j,k_{\max}-1}$，$v_{i,j,k_{\max}} = v_{i,j,k_{\max}-1}
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[node distance=4mm,
       box/.style={draw,rounded corners,minimum width=30mm,minimum height=6.5mm,align=center,font=\small\ttfamily},
       lab/.style={right,font=\footnotesize,align=left},
@@ -1360,6 +1365,7 @@ $u_{i,j,k_{\max}} = u_{i,j,k_{\max}-1}$，$v_{i,j,k_{\max}} = v_{i,j,k_{\max}-1}
     \draw[->] (mg)--(pr); \draw[->] (pr)--(bl); \draw[->] (bl)--(dv); \draw[->] (dv)--(out);
     \draw[->] (dv.west)--++(-6mm,0)|-node[pos=0.25,left,font=\small]{$n=1\dots n_{\max}$}(res.west);
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{1ステップの処理の順序}\label{fig:fs-flow}
 \end{figure}
 

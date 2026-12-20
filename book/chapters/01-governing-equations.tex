@@ -55,6 +55,7 @@
 \section{連続の式}\label{sec:continuity}
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},x={(1cm,0cm)},y={(0.6cm,0.45cm)},z={(0cm,1cm)}]
     \def\dx{3.2}\def\dy{2.2}\def\dz{2}
     % 左の面（位置 x）と右の面（位置 x+dx）
@@ -85,6 +86,7 @@
       \draw[->] (0,0,0)--(0,0,0.9) node[above,font=\small]{$z$};
     \end{scope}
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{微小な直方体の箱と，$x$ 方向の2つの面を出入りする質量（1秒あたり）。$q=\rho u$}\label{fig:element}
 \end{figure}
 
@@ -157,6 +159,7 @@ $q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では 
 \begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.42\linewidth}\centering
+    \begin{adjustbox}{max width=\linewidth}
     \begin{tikzpicture}[>={Stealth}]
       % 水槽
       \fill[blue!15] (0,0) rectangle (2.6,1.4);
@@ -172,6 +175,7 @@ $q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では 
       \node[font=\scriptsize,orange!90!black,anchor=south] at (3.2,0.35) {出る量};
       \node[font=\scriptsize,align=center] at (1.3,-0.5) {たまる量 $=$ 入る量 $-$ 出る量};
     \end{tikzpicture}
+    \end{adjustbox}
     \caption{水槽のたとえ}
   \end{subfigure}\hfill
   \begin{subfigure}{0.55\linewidth}\centering
@@ -212,17 +216,17 @@ $q=\rho u$ は本当は $x,y,z,t$ の関数だが，右の面と左の面では 
   \text{（$x$ 方向の正味の流出）} = \qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z
 \end{equation}
 です。$y$ 軸，$z$ 軸に垂直な面についても，同じく
-\begin{equation}
-  \qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z,\qquad
+\begin{gather}
+  \qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z,\notag\\
   \qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
-\end{equation}
+\end{gather}
 です。一方，箱の中の質量は $\rho\,\delta x\,\delta y\,\delta z$ で，その1秒あたりの増加は
 $\partial\rho/\partial t\;\delta x\,\delta y\,\delta z$ です（箱は動かないので $\delta x\,\delta y\,\delta z$ は一定）。
 質量は湧き出したり消えたりしないので，「箱の中の質量の増加 $=$ 入る量 $-$ 出る量 $= -(\text{正味の流出})$」より
 \begin{multline}
   \pdv{\rho}{t}\,\delta x\,\delta y\,\delta z
   = -\qty[\pdv{(\rho u)}{x} + \frac{1}{2}\pdv[2]{(\rho u)}{x}\,\delta x + \cdots]\delta x\,\delta y\,\delta z \\
-    -\qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z
+    -\qty[\pdv{(\rho v)}{y} + \frac{1}{2}\pdv[2]{(\rho v)}{y}\,\delta y + \cdots]\delta x\,\delta y\,\delta z \\
     -\qty[\pdv{(\rho w)}{z} + \frac{1}{2}\pdv[2]{(\rho w)}{z}\,\delta z + \cdots]\delta x\,\delta y\,\delta z
 \end{multline}
 となります。両辺を箱の体積 $\delta x\,\delta y\,\delta z$ で割り，
@@ -490,7 +494,7 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
 \subsection{三次元の式}
 三次元でも，要素の $z$ に垂直な2面の力を加え，加速度 \cref{eq:material-derivative} に $w\,\partial/\partial z$ の項を加えるだけで，手順は全く同じです。
 応力は
-\begin{equation}
+\begin{multline}
   \bm{\sigma} =
   \begin{pmatrix}
     \sigma_{xx} & \sigma_{xy} & \sigma_{xz}\\
@@ -500,14 +504,14 @@ $\partial u/\partial x + \partial v/\partial y = 0$ を用いると，括弧の�
   = -p
   \begin{pmatrix}
     1&0&0\\0&1&0\\0&0&1
-  \end{pmatrix}
+  \end{pmatrix}\\
   + \mu
   \begin{pmatrix}
     2\pdv{u}{x} & \pdv{v}{x}+\pdv{u}{y} & \pdv{w}{x}+\pdv{u}{z}\\[2mm]
     \pdv{u}{y}+\pdv{v}{x} & 2\pdv{v}{y} & \pdv{w}{y}+\pdv{v}{z}\\[2mm]
     \pdv{u}{z}+\pdv{w}{x} & \pdv{v}{z}+\pdv{w}{y} & 2\pdv{w}{z}
   \end{pmatrix}
-\end{equation}
+\end{multline}
 で，$\rho$ で割って $u,v,w$ の3つの式を書き出すと，
 \begin{align}
   \pdv{u}{t} + u\pdv{u}{x} + v\pdv{u}{y} + w\pdv{u}{z}
@@ -629,16 +633,16 @@ $u$ の式 \eqref{eq:ns-u}（体積力は省く）の各項に分解を代入し
   u'\pdv{u'}{x} + v'\pdv{u'}{y} + w'\pdv{u'}{z}
   &= \qty{\pdv{(u'u')}{x} - u'\pdv{u'}{x}} + \qty{\pdv{(u'v')}{y} - u'\pdv{v'}{y}}\notag\\
   &\qquad + \qty{\pdv{(u'w')}{z} - u'\pdv{w'}{z}}\notag\\
-  &= \pdv{(u'u')}{x} + \pdv{(u'v')}{y} + \pdv{(u'w')}{z}
-     - u'\underbrace{\qty(\pdv{u'}{x}+\pdv{v'}{y}+\pdv{w'}{z})}_{=0}
+  &= \pdv{(u'u')}{x} + \pdv{(u'v')}{y} + \pdv{(u'w')}{z}\notag\\
+  &\qquad - u'\underbrace{\qty(\pdv{u'}{x}+\pdv{v'}{y}+\pdv{w'}{z})}_{=0}
 \end{align}
 （$\partial(u'u')/\partial x = 2u'\,\partial u'/\partial x$ なので，1つ目の括弧は $u'\,\partial u'/\partial x$ に等しくなります。）
 平均をとって右辺に移すと，$u$ の平均の式は
-\begin{equation}
+\begin{multline}
   \pdv{\bar u}{t} + \bar u\pdv{\bar u}{x} + \bar v\pdv{\bar u}{y} + \bar w\pdv{\bar u}{z}
-  = -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})
+  = -\frac1\rho\pdv{\bar p}{x} + \nu\qty(\pdv[2]{\bar u}{x}+\pdv[2]{\bar u}{y}+\pdv[2]{\bar u}{z})\\
     \underbrace{- \pdv{\overline{u'u'}}{x} - \pdv{\overline{u'v'}}{y} - \pdv{\overline{u'w'}}{z}}_{\text{レイノルズ応力の項}}
-\end{equation}
+\end{multline}
 となります。$v,w$ の式も同じ手順で求まります。まとめると，RANS 方程式は
 \begin{align}
   \pdv{\bar u}{t} + \bar u\pdv{\bar u}{x} + \bar v\pdv{\bar u}{y} + \bar w\pdv{\bar u}{z}
@@ -722,6 +726,7 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できます。
 
 \begin{figure}[!htbp]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[>={Stealth},scale=1.0,
       declare function={hh(\x)=0.5*sin(deg(\x*0.85))+0.12*sin(deg(\x*2.0+0.5));}]
     % water
@@ -755,6 +760,7 @@ $p_d = p + z/\Fr^2$ と置き換えれば方程式から消去できます。
       \draw[->,thick,orange!80!black] (5.9+\dx,1.2)--(5.9+\dx,\hx+0.06);}
     \node[font=\scriptsize,orange!80!black,anchor=south] at (5.9,1.25) {力学的条件：水面の圧力 $p=p_a$（大気圧）};
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{自由表面と2つの境界条件。運動学的条件：水面上の粒子は水面上に留まります。力学的条件：水面で水の圧力が大気圧に等しい（応力が連続する）}\label{fig:fs-bc}
 \end{figure}
 

@@ -292,12 +292,14 @@ $C_T$ は JBC でも $-5.7\%$ にとどまるのに，伴流の差は大きい�
   \centering
   \caption{流線を描いたプロペラ円盤}\label{tab:prop-disk}
   \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{lccccccc}\toprule
     船型 & $\Fr$ & \shortstack{円盤の位置\\$x/L$（F.P. から）} & \shortstack{軸心の深さ\\$z_c/L$} & \shortstack{半径\\$R/L$} & ボス比 & \shortstack{$1-w_n$\\（計算）} & \shortstack{描けた流線\\／出発点} \\\midrule
     Series 60 & 0.16 & 0.9602 & 0.03114 & 0.01757 & 0.20 & 0.665 & 20／28 \\
     青雲丸 & 0.25 & 0.9336 & 0.03370 & 0.01607 & 0.197 & 0.747 & 27／28 \\
     JBC & 0.142 & 0.9680 & 0.03886 & 0.01394 & 0.18 & 0.431 & 28／28 \\\bottomrule
   \end{tabular}
+  \end{adjustbox}
   \par\smallskip\footnotesize
   Series 60 の格子の船体はプロペラの開口部を閉じた形なので，
   円盤の中心面の近くの薄い帯が船体の中に入り，そこから出す流線は描けません（出発点28のうち8）。
@@ -355,7 +357,7 @@ $C_B=0.444$ の Wigley 船型（\cref{sec:wigley-cp}）に加えて，$C_B=0.810
 \begin{figure}[!htbp]
   \centering
   \cpmap{figures/ch7/cp_kvlcc2m}{水線からの周長 $s/L$}{0}{0.155}{0.4}{3.0cm}{y dir=reverse}{\cite{hino2005}}\\[1mm]
-  \includegraphics[width=0.62\linewidth]{figures/cover/s4_hull_cp_wide.png}\\
+  \includegraphics[width=0.5\linewidth]{figures/cover/s4_hull_cp_wide.png}\\
   {\small 計算の船体圧力の俯瞰図}
   \caption{KVLCC2M の船体表面の圧力係数 $C_p$（$\Fr=0.142$。船体の表面を水線からの周長 $s$ で展開した図で，
     上端が水線，下端が船底の中心線，縦は 2 倍に拡大。破線はビルジ（これより下が平らな船底）。

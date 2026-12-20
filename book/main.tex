@@ -2,11 +2,11 @@
 % =====================================================================
 %  一から自作する流体解析プログラム ― 微分・積分，行列，ベクトルで解く船の流れ
 % =====================================================================
-\documentclass[book,paper=b5,fontsize=10pt,openany]{jlreq}
+\documentclass[book,paper=a5,fontsize=9pt,openany]{jlreq}
 \usepackage{cfdbook}   % 設定・執筆用マクロは cfdbook.sty に集約
 
 % 下書き表示: 著者メモ(\memo)・TODO を表示する。完成版では \cfddraftfalse に変更
-\cfddrafttrue
+\cfddraftfalse
 
 \title{一から自作する流体解析プログラム\\[0.5em]
   \large ― 微分・積分，行列，ベクトルで解く船の流れ ―}
@@ -15,7 +15,7 @@
 
 \begin{document}
 \frontmatter
-\input{cover/front}                      % 表表紙
+\ifdefined\cfdprintmode\else\input{cover/front}\fi % 表表紙（入稿用 print.tex では入れない）
 \maketitle
 \include{chapters/00-introduction}      % はじめに
 \tableofcontents
@@ -39,5 +39,14 @@
 \nocite{tanahashi_cfd,utp_incompressible,koshizuka_cfd,kawamura_flow1,fujii_numerical,yagawa_pc,jsme_flowsim}% 本文で引用していない参考図書
 \printbibliography[heading=bibintoc,title={参考文献}]
 \include{chapters/B1-profile}               % 著者プロフィール
-\input{cover/back}                       % 裏表紙
+\ifdefined\cfdprintmode
+  % 入稿用: 裏表紙は入れず，総ページ数が4の倍数になるまで白ページを足す
+  \clearpage
+  \newcount\cfdpad \cfdpad=\ReadonlyShipoutCounter
+  \loop\ifnum\numexpr\cfdpad-((\cfdpad-2)/4)*4\relax>0
+    \null\thispagestyle{empty}\clearpage \advance\cfdpad by 1
+  \repeat
+\else
+  \input{cover/back}                       % 裏表紙
+\fi
 \end{document}

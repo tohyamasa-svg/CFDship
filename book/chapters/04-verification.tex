@@ -186,6 +186,7 @@ $x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示します。$\delta^*$，
   \centering
   \caption{層流境界層の諸量（$x=0.514$）}\label{tab:bl-lam}
   \small\setlength{\tabcolsep}{2.5pt}
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{lcccccc}\toprule
     & $\delta_{99}\sqrt{\Rey_x}/x$ & $\delta^*\sqrt{\Rey_x}/x$ & $\theta\sqrt{\Rey_x}/x$ & $H$ & $c_f\sqrt{\Rey_x}$ & $u/U_e$ の最大の差 \\\midrule
     Blasius 解 & 4.910 & 1.7208 & 0.6641 & 2.591 & 0.6641 & --- \\
@@ -194,6 +195,7 @@ $x\approx0.5$ の断面の値を\cref{tab:bl-lam}に示します。$\delta^*$，
     $\Rey=3\times10^5$ & 4.986 & 1.7247 & 0.6645 & 2.595 & 0.6608 & 0.0023 \\
     & & ($+0.2\%$) & ($+0.1\%$) & ($+0.2\%$) & ($-0.5\%$) & \\\bottomrule
   \end{tabular}
+  \end{adjustbox}
   \par\smallskip\footnotesize 括弧内は Blasius 解との差。最大の差は $y<3\delta_{99}$ の格子点での $|u/U_e - f'(\eta)|$ の最大値。
 \end{table}
 
@@ -337,6 +339,7 @@ $\Rey_x$ で並べると4ケースが1本の線に近くなります。
   \centering
   \caption{乱流境界層の諸量（$x=0.514$。上段：計算，下段：理論）}\label{tab:bl-turb}
   \small\setlength{\tabcolsep}{4pt}
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{lccccc}\toprule
     $\Rey$ & $\Rey_\theta$ & $c_f\times10^3$ & $H$ & $\delta_{99}\times10^3$ & 対数域の $\kappa$，$B$ \\\midrule
     $10^6$ & 1235 & 3.794 & 1.472 & 10.79 & 0.351，3.68 \\
@@ -348,6 +351,7 @@ $\Rey_x$ で並べると4ケースが1本の線に近くなります。
     $3\times10^7$ & 20331 & 2.279 & 1.290 & 6.64 & 0.402，5.18 \\
     & & 2.305（$-1.2\%$） & 1.300（$-0.8\%$） & 6.73（$-1.4\%$） & 0.41，5.0 \\\bottomrule
   \end{tabular}
+  \end{adjustbox}
   \par\smallskip\footnotesize
   理論：$c_f$ は Schoenherr の局所の形，$H$ は Clauser の式，$\delta_{99}$ は Coles の複合則（$\Pi$ は $\Rey_\theta$ から）。
   括弧内は理論との差。$\Rey_\theta$ は計算の $\theta$ から求めました。

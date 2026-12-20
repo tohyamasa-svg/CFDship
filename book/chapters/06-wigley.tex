@@ -57,6 +57,7 @@
   \centering
   \caption{計算した船型と条件}\label{tab:ship-cases}
   \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{lllll}\toprule
     章 & 船型 & 船尾 & フルード数 $\Fr$ & 船尾の扱い（\cref{sec:transom,sec:lid}） \\\midrule
     \cref{ch:wigley} & Wigley & とがった船尾 & 0.25～0.408（6 種） & 全体を移動格子 \\\midrule
@@ -68,6 +69,7 @@
     & KCS & 幅の広いトランサム & 0.26 & トランサムあり＋ふた \\
     & DTC & 幅の広いトランサム & 0.218 & トランサムあり＋ふた \\\bottomrule
   \end{tabular}
+  \end{adjustbox}
 \end{table}
 
 格子はすべて同じ方法で作った H-H 型の格子で，格子点数は $i\times j\times k = 97\times45\times27$（117,855 点）です。
@@ -88,6 +90,7 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
 \begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.46\linewidth}\centering
+    \begin{adjustbox}{max width=\linewidth}
     \begin{tikzpicture}[x=0.88cm,y=0.88cm,font=\scriptsize]
       % 船体の側面（右舷を横から見る）と格子
       \draw[thick] (0,0) -- (5,0) -- (4.6,-1.8) -- (0.4,-1.8) -- cycle;
@@ -99,9 +102,11 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
       \draw[->] (5.45,-0.4) -- (5.45,-1.3) node[below]{$k$（下へ）};
       \node at (2.5,-2.15) {船体表面（$j=1$）の格子};
     \end{tikzpicture}
+    \end{adjustbox}
     \caption{船体表面の格子と面要素（色の部分）}
   \end{subfigure}\hfill
   \begin{subfigure}{0.5\linewidth}\centering
+    \begin{adjustbox}{max width=\linewidth}
     \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
       \coordinate (A) at (0,0); \coordinate (B) at (3,0.35);
       \coordinate (C) at (0.25,-2); \coordinate (D) at (3.35,-1.75);
@@ -116,6 +121,7 @@ Wigley 船型の格子は\cref{sec:wigley-grid}に，ほかの船型の格子は
       \draw[gray] (E) -- (EL.north);
       \node[align=center] at (1.7,-3.0) {面要素の面積 $\Delta A=\frac12|\bm{E}|$};
     \end{tikzpicture}
+    \end{adjustbox}
     \caption{面要素の4隅の格子点と対角線}
   \end{subfigure}
   \caption{船体表面の面要素。4つの格子点で囲まれた面要素の2本の対角線の外積 $\bm{E}$ は面に垂直で，その大きさの半分が面積になる}\label{fig:ship-panel}
@@ -363,11 +369,11 @@ $\bm{r}_\xi$，$\bm{r}_\zeta$ の $x$ 成分 $x_\xi$，$x_\zeta$ を使って
 
 水線の面要素（$k=1$）の2辺のベクトル
 $\bm{a} = \bm{r}_{i+1,1,1}-\bm{r}_{i,1,1}$，$\bm{b} = \bm{r}_{i,1,2}-\bm{r}_{i,1,1}$ から
-\begin{equation}
-  A_{yz} = a_yb_z - a_zb_y,\quad A_{zx} = a_zb_x - a_xb_z,\quad
+\begin{gather}
+  A_{yz} = a_yb_z - a_zb_y,\quad A_{zx} = a_zb_x - a_xb_z,\notag\\
   \Delta l = \sqrt{a_x^2+a_y^2},\quad
   \overline{h^2} = \frac12\qty(h_i^2 + h_{i+1}^2)
-\end{equation}
+\end{gather}
 を作ります。$\Delta l$ は水線の長さ，$A_{yz}/\sqrt{A_{yz}^2+A_{zx}^2} = -n_x$ は水平面内の法線の $x$ 成分（の符号を変えたもの）なので，
 帯の力の $x$ 成分を水線に沿って足して
 \begin{equation}
