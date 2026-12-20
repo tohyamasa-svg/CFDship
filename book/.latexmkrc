@@ -3,4 +3,4 @@ $lualatex = 'lualatex -shell-escape -synctex=1 -interaction=nonstopmode -file-li
 $bibtex_use = 2; # biber
 $out_dir = 'build';
 # \include の .aux 用にサブフォルダを作成
-system("mkdir -p build/chapters");
+system("mkdir -p build/chapters build-print/chapters");
